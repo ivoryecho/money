@@ -7,7 +7,8 @@ export function water(card) {
   const css = k => getComputedStyle(document.documentElement).getPropertyValue(k).trim();
   const size = () => { dpr = Math.min(2, devicePixelRatio || 1); W = card.clientWidth; H = card.clientHeight; cv.width = W * dpr; cv.height = H * dpr; edge = shore(); col = [css('--water-1'), css('--water-2'), css('--water-3')]; };
   const poke = (x, f) => { const i = Math.round(x / W * (N - 1)); for (let k = -3; k <= 3; k++) if (y[i + k] !== undefined) v[i + k] += f * (1 - Math.abs(k) / 4); };
-  const eq = card.querySelector('.eq'), shore = () => eq ? eq.getBoundingClientRect().top - card.getBoundingClientRect().top - 19 : H * .6;
+  const scale = () => card.offsetWidth / card.getBoundingClientRect().width || 1; // big screens are zoomed
+  const eq = card.querySelector('.eq'), shore = () => eq ? (eq.getBoundingClientRect().top - card.getBoundingClientRect().top) * scale() - 19 : H * .6;
   // what is already promised sits under the surface; what is free lifts it. With nothing free, the water drains to a puddle.
   let edge = 0; const top = lv => lv < .05 ? H * .9 + (edge - H * .9) * Math.max(0, lv / .05) : edge - (lv - .05) * 40;
   const wave = (x, t, k) => Math.sin(x * .013 + t * .9 + k) * 3.2 + Math.sin(x * .027 - t * 1.3 + k * 2) * 1.8;
@@ -28,8 +29,8 @@ export function water(card) {
   const io = new IntersectionObserver(e => e[0].isIntersecting ? start() : (on = false)); const ro = new ResizeObserver(() => { size(); if (calm()) { level = target; } frame(performance.now()); });
   const api = { start, stop, size }; live.add(api); size(); frame(performance.now()); io.observe(cv); ro.observe(card);
   if (old !== undefined && Math.abs(old - target) > .002) { const f = old > target ? 9 : -9; poke(W * .7, f); setTimeout(() => poke(W * .3, f * .6), 90); }
-  let px = null; card.addEventListener('pointermove', e => { const r = card.getBoundingClientRect(), x = e.clientX - r.left, yy = e.clientY - r.top; if (px != null && Math.abs(yy - top(level)) < 60) poke(x, Math.max(-2.2, Math.min(2.2, (x - px) * .07))); px = x; }, { passive: true });
-  card.addEventListener('pointerdown', e => { const r = card.getBoundingClientRect(); poke(e.clientX - r.left, 8); }, { passive: true });
+  let px = null; card.addEventListener('pointermove', e => { const r = card.getBoundingClientRect(), x = (e.clientX - r.left) * scale(), yy = (e.clientY - r.top) * scale(); if (px != null && Math.abs(yy - top(level)) < 60) poke(x, Math.max(-2.2, Math.min(2.2, (x - px) * .07))); px = x; }, { passive: true });
+  card.addEventListener('pointerdown', e => { const r = card.getBoundingClientRect(); poke((e.clientX - r.left) * scale(), 8); }, { passive: true });
 }
 document.addEventListener('visibilitychange', () => live.forEach(a => document.hidden ? a.stop() : a.start()));
 export const repaintWater = () => live.forEach(a => a.size());

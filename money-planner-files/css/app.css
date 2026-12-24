@@ -169,7 +169,7 @@ label.btn { position: relative; }
 .eq dd { white-space: nowrap; } @media (min-width: 700px) and (max-width: 1100px) { .eq { gap: 5px; } .eq div { padding: 8px 7px; } .eq dd { font-size: 14.5px; letter-spacing: -.02em; } }
 
 /* accounts, locks and transfers */
-.alert { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--alert); color: #fff; flex: none; font-style: normal; } .alert .i { font-size: 13px; stroke-width: 2.4; margin-top: -1px; }
+.alert:not(.cat) { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--alert); color: #fff; flex: none; font-style: normal; } .alert:not(.cat) .i { font-size: 13px; stroke-width: 2.4; margin-top: -1px; }
 .accts { display: flex; flex-direction: column; } .acl { display: grid; margin: 2px 0 0; } .acl li + li { border-top: 1px solid var(--hair); } .acl li > button { width: 100%; min-height: 46px; display: flex; align-items: center; justify-content: space-between; gap: 12px; } .an { display: flex; align-items: center; gap: 8px; min-width: 0; } .acl b, .an b { font-weight: 600; } .acl .num { font-weight: 550; } .acl .lk { color: var(--ink-3); font-size: 15px; display: inline-grid; } .acl .dipped .num { color: var(--alert); font-weight: 650; } :root[data-theme=dark] .acl .dipped .num { color: var(--bad); }
 .lockline { font-size: 14px; line-height: 1.35; color: var(--ink-3); margin: -6px 0 11px; } .lockline.bad { display: flex; align-items: center; gap: 10px; background: var(--bad); color: var(--bad-ink); border-radius: 14px; padding: 8px 8px 8px 12px; margin-top: 0; } .lockline.bad > span { flex: 1; } .soonlow { color: var(--ink); display: block; margin-top: 3px; } .soonlow .i { margin-right: 6px; vertical-align: -2px; }
 .act-t { display: flex; justify-content: space-between; align-items: baseline; border-top: 2px solid var(--ink); margin-top: auto; padding-top: 11px; font-weight: 650; font-size: 19px; }
@@ -198,3 +198,10 @@ label.btn { position: relative; }
 .todo { list-style: none; counter-reset: t; display: grid; gap: 14px; margin: 0; padding: 0; } .todo li { counter-increment: t; position: relative; padding-left: 42px; min-height: 30px; } .todo li::before { content: counter(t); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--field); display: grid; place-items: center; font-weight: 650; font-size: 15px; } .todo b { font-weight: 600; display: block; padding-top: 3px; } .todo small { display: block; color: var(--ink-2); margin-top: 3px; font-size: 15px; line-height: 1.45; }
 .codebox { width: 100%; min-height: 96px; border: 0; border-radius: 14px; background: var(--field); color: var(--ink); padding: 12px 14px; font: inherit; font-size: 15px; word-break: break-all; resize: none; } [data-bad]:not([hidden]) { color: var(--ink); background: var(--warn); color: var(--warn-ink); border-radius: 12px; padding: 10px 14px; } .sync .hb { flex-wrap: wrap; } .sync small { display: block; }
 .card .hb + .ln { margin-top: 12px; }
+/* wide screens: use the whole width */
+@media (min-width: 1120px) { main { max-width: none; } }
+@media (max-width: 350px) { #bottom a, #bottom button:not(.fab) { font-size: 11px; } }
+/* very big screens and TVs are read from further away, so everything grows with them */
+@media (min-width: 2200px) { html { zoom: 1.2; } }
+@media (min-width: 2900px) { html { zoom: 1.5; } }
+@media (min-width: 3600px) { html { zoom: 1.9; } }
