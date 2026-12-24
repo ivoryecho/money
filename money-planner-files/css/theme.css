@@ -1,0 +1,38 @@
+/* Every colour in the app lives here. Change these and the whole look changes. */
+:root {
+  color-scheme: light;
+  --sky-1: #a9d8f5; --sky-2: #d9ccf5; --sky-3: #f9d5c6;   /* the page, like light */
+  --ink: #15122e; --ink-2: #4b4768; --ink-3: #625e80;      /* text: main, quiet, quietest */
+  --frost: rgba(255,255,255,.66); --frost-2: rgba(255,255,255,.55); --frost-line: rgba(255,255,255,.85);
+  --solid: #fbf9ff; --stick: #f0ebfb; --field: rgba(21,18,46,.06); --hair: rgba(21,18,46,.1);
+  --btn: #15122e; --btn-ink: #fff;
+
+  --safe-a: #1a1c49; --safe-b: #2743db; --water-1: #2f55f2; --water-2: #2342cf; --water-3: #5f86ff;
+  --bank-a: #3a1535; --bank-b: #e8478f;
+  --goal-a: #2e2160; --goal-b: #6a45e0;
+  --act-a: #1c333b;  --act-b: #1b7a74;
+  --on: #fff; --on-2: rgba(255,255,255,.8); --glass: rgba(255,255,255,.13); --glass-line: rgba(255,255,255,.2);
+
+  --good: #c9f58a; --good-ink: #1d3305; --warn: #ffd37a; --warn-ink: #3d2600; --bad: #ffc4bd; --bad-ink: #5c0f12; --alert: #d9251c; /* the red warning sign */
+  --c1: #ff5c35; --c2: #7a55ee; --c3: #2f63ea; --c4: #1a9e86; --c5: #dd3a86; --c6: #f5a524; /* categories */
+
+  --ember-a: #7a1f16; --ember-b: #ff6a3d; --tide-a: #14235f; --tide-b: #3f74ff; --plum-a: #45103f; --plum-b: #c13b8d;
+  --fern-a: #0f3a3a; --fern-b: #1f9b84; --amber-a: #5b3207; --amber-b: #e8921a; --dusk-a: #2a1d5c; --dusk-b: #7f5cf2; /* credit card faces */
+
+  --paper: #fffdf8; --line: #15122e;                        /* the ink drawings */
+  --glow: 0 24px 50px -24px;                                /* card shadow, tinted per card */
+  --glow-a: 55%;
+}
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --sky-1: #0c1233; --sky-2: #1b1238; --sky-3: #2e1530;
+  --ink: #f4f1ff; --ink-2: #c0b9dd; --ink-3: #a29bc4;
+  --frost: rgba(150,130,235,.12); --frost-2: rgba(150,130,235,.1); --frost-line: rgba(190,175,255,.14);
+  --solid: #1d1640; --stick: #271c4a; --field: rgba(200,190,255,.11); --hair: rgba(200,190,255,.14);
+  --btn: #f4f1ff; --btn-ink: #15122e;
+  --safe-a: #0e1138; --safe-b: #2238c4; --water-1: #2c50ee; --water-2: #1b34ab; --water-3: #6a90ff;
+  --bank-a: #28102b; --bank-b: #d63a83; --goal-a: #1d1548; --goal-b: #5d3ad6; --act-a: #0e2530; --act-b: #16736d;
+  --bad: #ff9d94; --bad-ink: #3d0709; --alert: #e5352b;
+  --c1: #ff7350; --c2: #9b7dff; --c3: #5c88ff; --c4: #2cb89d; --c5: #f0559c; --c6: #f7b144;
+  --glow: 0 18px 60px -14px; --glow-a: 75%;
+}
