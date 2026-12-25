@@ -110,7 +110,7 @@ export const nth = k => `${k}${k % 100 > 10 && k % 100 < 14 ? 'th' : ['th', 'st'
 export const yearsOf = (e, d) => { const k = e.yearly && e.born ? +d.slice(0, 4) - e.born : 0; return k > 0 ? k : 0; };
 export const yearsText = (e, d) => { const k = yearsOf(e, d); return !k ? '' : /birthday/i.test(e.title) ? `Turning ${k}` : `${nth(k)} year`; };
 // Flyers and emails made ahead have two steps: done, then published or sent.
-export const stageText = t => !t.make ? '' : t.done ? (t.by ? `Published by ${t.by}` : 'Sent') : t.made ? (t.by ? `Done. ${t.by} publishes it` : 'Done, ready to send') : 'To make';
+export const stageText = t => !t.make ? '' : t.done ? (t.by ? `Published by ${t.by}` : 'Sent') : t.made ? (t.by ? `Scheduled. ${t.by} publishes it` : 'Scheduled, ready to send') : 'To make';
 export const taskNote = t => [stageText(t), t.memo].filter(Boolean).join('. ');
 export function flip(S, id, today) {
   const t = S.tasks.find(x => x.id === id); if (!t.make) t.done = t.done ? null : today; else if (t.done) { t.done = null; t.made = null; } else if (t.made) t.done = today; else t.made = today;

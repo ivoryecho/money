@@ -141,3 +141,13 @@ test('the big glass: other drinks lie where they came, and it is full when the w
   assert.deepEqual(g, { all: 850, holds: 2100, others: [{ name: 'Coffee', from: 500, to: 600 }] }); // 250 ml came before drinks were kept one by one
   const f = layers({ water: 2000, sips: [{ name: 'Juice', ml: 210 }] }, 2000); assert.equal(f.all, f.holds); assert.deepEqual(layers({ water: 0 }, 2000).others, []);
 });
+
+import { dayAt, daysOff } from '../js/repeat.js';
+test('repeats: working days, spans, and weeks that start fresh each month', () => {
+  const offs = new Set(['2027-01-01', '2027-01-15', '2027-01-26']); assert.deepEqual(['first', 'mid', 'end-2', 'end-1', 'end'].map(k => dayAt('2027-01', k, offs)), ['2027-01-04', '2027-01-14', '2027-01-27', '2027-01-28', '2027-01-29']);
+  assert.deepEqual([dayAt('2027-05', 'mid'), dayAt('2027-08', 'mid')], ['2027-05-14', '2027-08-16']); // a Saturday and a Sunday
+  const m = { id: 'm', name: 'M', kind: 'week', days: [4, 2], every: 2, from: '2026-12-01', anew: true, make: true, by: 'HR' }, of = x => datesIn(m, x, offs).filter(x => x.make).map(x => +x.date.slice(8));
+  assert.deepEqual([of('2026-12'), of('2027-01'), of('2027-02'), of('2027-03')], [[1, 3, 15, 17, 29, 31], [5, 7, 19, 21, 28], [2, 4, 16, 18, 25], [2, 4, 16, 18, 30]]); assert.equal(datesIn(m, '2027-01', offs)[1].by, 'HR');
+  const l = { id: 'l', name: 'L', kind: 'month', steps: [{ id: 'a', text: 'A', day: 'mid' }, { id: 'b', text: 'B', from: 'mid', day: 'end-2' }] }; assert.deepEqual(datesIn(l, '2027-01', offs).map(x => [x.from, x.date]), [[undefined, '2027-01-14'], ['2027-01-14', '2027-01-27']]); assert.equal(rule(l), 'Middle of the month and third last working day, every month');
+  assert.deepEqual([...daysOff({ events: [{ title: 'Holi', look: 'holiday', cal: 'work', date: '2027-03-22' }, { title: 'Wedding leave', look: 'wedding', cal: 'work', date: '2027-04-19', until: '2027-04-20' }, { title: 'My boss is out', look: 'away', cal: 'work', date: '2027-04-01' }] })], ['2027-03-22', '2027-04-19', '2027-04-20']);
+});

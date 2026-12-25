@@ -36,8 +36,8 @@ export const list = {
 };
 export function flipTask(id) {
   let t; const back = commit(S => { t = flip(S, id, today()); });
-  if (t.make) toast(t.done ? `${t.text}: ${t.by ? 'published' : 'sent'}.` : t.made ? `${t.text}: done. Tick it again once it is ${t.by ? 'published' : 'sent'}.` : `${t.text} is back to do.`, back);
-  else if (t.makes && t.done) toast('All of them are marked done. Tick each one when it goes out.', back);
+  if (t.make) toast(t.done ? `${t.text}: ${t.by ? 'published' : 'sent'}.` : t.made ? `${t.text}: scheduled. Tick it again once it is ${t.by ? 'published' : 'sent'}.` : `${t.text} is back to do.`, back);
+  else if (t.makes && t.done) toast('All of them are scheduled now. Tick each one on the day it goes out.', back);
 }
 export function addTask(v) { const id = uid(); commit(S => S.tasks.push({ id, cal: 'home', date: today(), done: null, top: false, pri: 0, ord: Math.max(0, ...S.tasks.map(t => t.ord)) + 1, ...v })); return id; }
 export const listCount = () => { const T = today(), a = todayTasks(store.S, T), h = hair(store.S, T), x = h.doneToday || h.isDue ? 1 : 0; return [a.filter(t => t.done).length + (h.doneToday ? 1 : 0) + (h.doneToday && store.S.hair.serum.includes(T) ? 1 : 0), a.length + x + (h.doneToday ? 1 : 0)]; };

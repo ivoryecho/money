@@ -1,7 +1,7 @@
 // Work: a box on Today, and a page of its own with what's due, what slipped, the week ahead and projects.
 import { store, commit, today } from './store.js';
 import { workDay, workAhead, progress, nextStep, finished, taskNote, stageText } from './logic.js';
-import { rule, nextDate } from './repeat.js';
+import { rule, nextDate, daysOff } from './repeat.js';
 import { live, inJob, off, tag, mainJob } from './jobs.js';
 import { clock, nowMin, near, diff, weekday, short, long, ym } from './dates.js';
 import { icon, track } from './ink.js';
@@ -92,14 +92,14 @@ export const page = {
     $('.meets', el).innerHTML = events.map(e => `<li><button class="meet ${e.end <= now ? 'past' : ''}" data-id="${e.id}"><b>${clock(e.start)}</b><span>${esc(e.title)}</span><small>${e.end <= now ? 'Over' : e.start <= now ? 'On now' : esc(e.place)}</small></button></li>`).join('');
     paintToday(el, tasks, carried, Infinity, job); $('.free', el).hidden = events.length + tasks.length > 0;
     const a = workAhead(S, T, job); $('#w-ahead .ahead', el).innerHTML = a.map(aheadRow).join(''); $('#w-ahead .none', el).hidden = a.length > 0;
-    const R = S.repeats.filter(r => inJob(S, r, job) && !off(S, r)).map(r => [r, nextDate(r, T)]).sort((a, b) => (a[1] || '9').localeCompare(b[1] || '9')); $('#w-rep .none', el).hidden = R.length > 0; $('.reps', el).innerHTML = R.map(([r, d]) => `<li><button class="rep" data-id="${esc(r.id)}"><span><b>${esc(r.name)}</b><small>${!job && tag(S, r) ? `${esc(tag(S, r))}. ` : ''}${rule(r)}</small></span><em>${d ? `Next ${near(d, T)}` : ''}</em></button></li>`).join('');
+    const offs = daysOff(S), R = S.repeats.filter(r => inJob(S, r, job) && !off(S, r)).map(r => [r, nextDate(r, T, offs)]).sort((a, b) => (a[1] || '9').localeCompare(b[1] || '9')); $('#w-rep .none', el).hidden = R.length > 0; $('.reps', el).innerHTML = R.map(([r, d]) => `<li><button class="rep" data-id="${esc(r.id)}"><span><b>${esc(r.name)}</b><small>${!job && tag(S, r) ? `${esc(tag(S, r))}. ` : ''}${rule(r)}</small></span><em>${d ? `Next ${near(d, T)}` : ''}</em></button></li>`).join('');
     const P = projects(), p = current(); $('#w-list .none', el).hidden = P.length > 0; keyed($('#w-list .projs', el), P, x => x.id, projRow, (li, x) => { paintProj(li, x, job); $('.proj', li).setAttribute('aria-pressed', x.id === p?.id); });
     const box = $('#w-proj', el); box.hidden = !p; if (!p) return;
     const pill = () => '<li><button></button></li>', press = (li, name, is) => { const b = $('button', li); setText(b, name); b.setAttribute('aria-pressed', is); };
     const F = families(), M = months(p); $('.tabs', box).hidden = F.length < 2; keyed($('.tabs', box), F, f => f.k, pill, (li, f) => press(li, f.name, f.k === family(p)));
     $('.mons', box).hidden = M.length < 2; keyed($('.mons', box), M.length < 2 ? [] : M, m => m.id, pill, (li, m) => press(li, new Date(`${m.month}-01T12:00`).toLocaleDateString('en-IN', { month: 'long' }), m.id === p.id));
     const { done, all } = progress(S, p.id); setText($('h2', box), p.name); setText($('.say', box), `${dueText(p)}. ${!all ? 'Add the first step.' : done === all ? 'Every step is done.' : `${count(all - done, 'step', 'steps')} to go.`}`); $('.track', box).style.setProperty('--f', all ? done / all : 0);
-    const mk = S.tasks.filter(t => t.project === p.id && t.make); if (mk.length) setText($('.say', box), `${mk.filter(t => t.made || t.done).length} of ${mk.length} done, ${mk.filter(t => t.done).length} ${mk[0].by ? 'published' : 'sent'}. ${dueText(p)}.`);
+    const mk = S.tasks.filter(t => t.project === p.id && t.make); if (mk.length) setText($('.say', box), `${mk.filter(t => t.made || t.done).length} of ${mk.length} scheduled, ${mk.filter(t => t.done).length} ${mk[0].by ? 'published' : 'sent'}. ${dueText(p)}.`);
     const steps = S.tasks.filter(t => t.project === p.id).sort((x, y) => !!x.done - !!y.done || (x.date || '9').localeCompare(y.date || '9') || x.ord - y.ord), long = steps.length > FEW + 2, more = $('.more', box); more.hidden = !long; setText(more, allOf === p.id ? 'Show fewer' : `Show all ${steps.length} steps`);
     keyed($('.ptasks', box), long && allOf !== p.id ? steps.slice(0, FEW) : steps, t => t.id, row, (li, t) => paint(li, { ...t, cal: '', note: [t.done || !t.date ? '' : t.date < T ? `From ${near(t.date, T)}` : near(t.date, T).replace(/^t/, 'T'), taskNote(t)].filter(Boolean).join(', ') }));
     const n = $('.notes textarea', box); if (n.dataset.p !== p.id || !n.dataset.dirty && document.activeElement !== n) { n.dataset.p = p.id; if (n.value !== (p.note || '')) n.value = p.note || ''; }

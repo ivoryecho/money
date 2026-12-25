@@ -2,6 +2,7 @@
 import { add, n, ym, dim, on, addM, clock } from './dates.js';
 import { hair, wentFor, falls, single, yearsText, yearsOf, taskNote } from './logic.js';
 import { off } from './jobs.js';
+import { datesIn, daysOff } from './repeat.js';
 import { isFeast } from './feast.js';
 
 export const weekStart = d => add(d, -((n(d) + 3) % 7)); // weeks start on Monday
@@ -26,7 +27,7 @@ function starts(e, from, to) {
 }
 // Films, concerts and the like turn into something to rate once they are over.
 export const over = (x, today, now = 1440) => { if (x.seen) return true; const last = add(x.day, (x.len || 0) - (x.part || 0)); return last < today || last === today && x.start != null && x.end <= now; };
-const RANK = { event: 0, card: 1, project: 2, bill: 3, hair: 4, task: 5, pin: 6 };
+const RANK = { event: 0, card: 1, project: 2, bill: 3, hair: 4, task: 5, plan: 5, pin: 6 }, rank = x => x.run ? 0 : RANK[x.kind]; // what runs over days lies on top, so it can be one band
 // One list per day: events, tasks, bills, head showers, project ends and pinned pictures.
 export function spread(S, from, to, today, show = { work: true, home: true }) {
   const days = new Map(), shows = e => show[e.cal] || look(e) === 'holiday'; // holidays belong to everyone, so no filter hides them
@@ -39,8 +40,10 @@ export function spread(S, from, to, today, show = { work: true, home: true }) {
   for (const t of S.tasks) if (t.date && show[t.cal] && (t.done || !off(S, t))) {
     // One that runs over several days is there on each of them, and stops on the day it gets done.
     const a = t.from && t.from < t.date ? t.from : t.date, of = n(t.date) - n(a) + 1, z = t.done && of > 1 ? [a, [t.done, t.date].sort()[0]].sort()[1] : t.date;
-    for (let d = a; d <= z; d = add(d, 1)) put(d, { kind: 'task', id: t.id, title: t.text, cal: t.cal, done: !!t.done, make: t.make, made: t.made, note: [of > 1 && `Day ${n(d) - n(a) + 1} of ${of}`, taskNote(t)].filter(Boolean).join('. '), ord: t.ord, project: t.project, job: t.job, again: d > a });
+    for (let d = a; d <= z; d = add(d, 1)) put(d, { kind: 'task', id: t.id, title: t.text, cal: t.cal, done: !!t.done, make: t.make, made: t.made, note: [of > 1 && `Day ${n(d) - n(a) + 1} of ${of}`, taskNote(t)].filter(Boolean).join('. '), ord: t.ord, project: t.project, job: t.job, again: d > a, ...(of > 1 ? { run: n(z) - n(a), part: n(d) - n(a) } : {}) });
   }
+  // Months not laid out yet still show what will come back in them.
+  if (show.work && to > today) { const offs = daysOff(S); for (const r of S.repeats || []) if (!off(S, r)) for (let m = ym(from < today ? today : from); m <= ym(to); m = addM(m, 1)) if (!S.made.includes(`${r.id}:${m}`)) for (const x of datesIn(r, m, offs)) if (x.date > today && x.date >= (r.since || today)) { const a = x.from || x.date, run = n(x.date) - n(a); for (let i = 0; i <= run; i++) put(add(a, i), { kind: 'plan', id: r.id, title: x.text, cal: 'work', job: r.job, ahead: true, part: i, ...(run ? { run } : {}) }); } }
   if (show.work) for (const p of S.projects) if (p.due && !off(S, p)) put(p.due, { kind: 'project', id: p.id, title: p.name, cal: 'work', done: p.done });
   if (show.home) {
     for (const b of S.money.bills) put(b.date, { kind: 'bill', id: b.id, title: b.title, cal: 'home', amt: b.amt, done: !!b.paid });
@@ -52,7 +55,7 @@ export function spread(S, from, to, today, show = { work: true, home: true }) {
     const h = hair(S, today); if (h.due) { let d = h.due < today ? today : h.due; put(d, { kind: 'hair', id: 'hair', title: 'Head shower', cal: 'home', next: true, late: h.late }); while ((d = add(d, S.settings.hair)) <= to) put(d, { kind: 'hair', id: 'hair', title: 'Head shower', cal: 'home', ahead: true }); }
   }
   const lead = x => x.look === 'holiday' ? 3 : x.look === 'wedding' ? (x.len ? 1 : 2) : 0;
-  for (const l of days.values()) l.sort((a, b) => lead(b) - lead(a) || RANK[a.kind] - RANK[b.kind] || (b.len || 0) - (a.len || 0) || (a.start ?? -1) - (b.start ?? -1) || (a.ord || 0) - (b.ord || 0));
+  for (const l of days.values()) l.sort((a, b) => lead(b) - lead(a) || rank(a) - rank(b) || (b.len || b.run || 0) - (a.len || a.run || 0) || (a.start ?? -1) - (b.start ?? -1) || (a.ord || 0) - (b.ord || 0));
   return days;
 }
 // Events that overlap sit side by side. Short ones count as half an hour, so they never cover each other.
