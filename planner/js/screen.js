@@ -7,7 +7,7 @@ export const ROWS = [['now', 'Watching'], ['next', 'Up next'], ['done', 'Finishe
 export const TINTS = ['teal', 'rust', 'olive', 'ochre', 'slate', 'tan'], SCENES = ['hills', 'sea', 'city', 'space', 'light', 'door', 'train', 'road', 'forest', 'house', 'court', 'mask', 'blade', 'palace', 'photo', 'herbs', 'flask', 'shop', 'lantern', 'rooms'];
 export const tintOf = x => x.tone || TINTS[seedOf(x.title) % TINTS.length], sceneOf = x => x.scene || SCENES[seedOf(x.title + 'tv') % 10];
 export const serial = x => x.kind !== 'film';
-export const newTitle = (id, v) => ({ id, kind: 'film', title: '', state: 'next', where: '', about: '', note: '', review: '', rate: 0, season: null, ep: 0, eps: null, air: null, from: null, began: null, ended: null, ev: null, tone: '', scene: '', pic: null, seen: [], back: null, at: Date.now(), ...v });
+export const newTitle = (id, v) => ({ id, kind: 'film', title: '', state: 'next', where: '', about: '', note: '', review: '', rate: 0, season: null, ep: 0, eps: null, air: null, from: null, began: null, ended: null, ev: null, tone: '', scene: '', pic: null, seen: [], back: null, fav: false, at: Date.now(), ...v });
 const bare = s => s.toLowerCase().replace(/^(the|a|an) /, '').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
 export const findTitle = (S, t) => S.shows.find(x => bare(x.title) === bare(t)) || null;
 export function rowOf(S, state, { kind = 'all', q = '' } = {}, today) {
@@ -69,6 +69,18 @@ export const airText = (x, today) => { const w = waiting(x, today), a = nextAir(
 // Everything with a day still to come, soonest first: the next episode of a series, or a film with a ticket.
 export const soon = (S, today, kind = 'all') => S.shows.filter(x => kind === 'all' || x.kind === kind).map(x => [nextAir(x, today)?.date || (x.state === 'next' && x.from >= today ? x.from : null) || (x.back?.date >= today ? x.back.date : null), x]).filter(a => a[0]).sort((a, b) => a[0].localeCompare(b[0])).map(a => a[1]);
 export const topTen = (S, kind = 'all') => S.shows.filter(x => x.state === 'done' && x.rate && (kind === 'all' || x.kind === kind)).sort((a, b) => b.rate - a.rate || (b.ended || '').localeCompare(a.ended || '')).slice(0, 10);
+// The two collections: the ones I love most, and all the anime. Whatever I am watching comes first.
+const order = { now: 0, next: 1, done: 2 };
+export const loved = (S, kind = 'all') => S.shows.filter(x => x.fav && (kind === 'all' || x.kind === kind)).sort((a, b) => (a.favAt || 0) - (b.favAt || 0));
+export const anime = S => S.shows.filter(x => x.kind === 'anime').sort((a, b) => order[a.state] - order[b.state] || (a.from || '9').localeCompare(b.from || '9') || (b.ended || '').localeCompare(a.ended || '') || a.at - b.at);
+export function love(x, yes = !x.fav) { x.fav = yes; if (yes) { x.favAt = Date.now(); delete x.auto; } }
+// The label along the bottom of a card, in two halves: what it is, and whether it is here yet.
+export function flag(x, today) {
+  const w = waiting(x, today), said = d => d > today ? 'Coming Soon' : 'Watch Now'; if (w && x.state === 'now') return [w === 1 ? 'New Episode' : `${w} New Episodes`, 'Watch Now'];
+  if (serial(x) && x.state === 'next' && x.season > 1 && x.from) return ['New Season', said(x.from)]; return x.back ? [/season/i.test(x.back.what) ? 'New Season' : x.back.what, said(x.back.date)] : null;
+}
+// Every season I can look at, the one I am on included, in order. A part still to come sits at the end.
+export const seasons = x => serial(x) ? [...(x.seen || []).map(s => ({ ...s, past: true })), { name: x.back && /part/i.test(x.back.what) ? `Season ${x.season || 1}, part ${(+/\d+/.exec(x.back.what)?.[0] || 2) - 1}` : `Season ${x.season || 1}`, eps: x.eps, now: true }, ...(x.back ? [{ name: x.back.what, date: x.back.date, soon: true }] : [])] : [];
 // Where I watch it, if that place has a page I can open at this title.
 const PLACES = [[/netflix/i, 'https://www.netflix.com/search?q='], [/prime/i, 'https://www.primevideo.com/search/?phrase='], [/crunchyroll/i, 'https://www.crunchyroll.com/search?q='], [/apple ?tv/i, 'https://tv.apple.com/search?term='], [/youtube/i, 'https://www.youtube.com/results?search_query=']];
 export const playAt = x => { const p = PLACES.find(([r]) => r.test(x.where || '')); return p ? p[1] + encodeURIComponent(x.title) : ''; };
