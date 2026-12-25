@@ -2,6 +2,7 @@
 import { MON, add, diff, n, clock, near, hours, short } from './dates.js';
 import { litres } from './logic.js';
 import { findBook, reading } from './shelf.js';
+import { findDish, priced, slotName } from './food.js';
 import { LIMIT, nameOf, readTemp, toF } from './fit.js';
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const FOOD = new Set(('milk curd dahi paneer cheese butter ghee cream yogurt eggs egg bread buns pav rice atta flour maida besan sooji suji poha oats dal daal toor moong chana rajma chole sugar jaggery salt oil mustard turmeric haldi jeera cumin chilli chillies masala garam pepper cinnamon cardamom tea chai coffee biscuits chips namkeen maggi noodles pasta sauce ketchup honey jam peanut almonds cashews walnuts raisins dates seeds makhana banana bananas apple apples orange oranges mango mangoes grapes papaya pomegranate guava lemon lemons lime watermelon strawberries berries avocado avocados onion onions potato potatoes tomato tomatoes garlic ginger carrot carrots beans peas spinach palak methi coriander mint cabbage cauliflower broccoli capsicum cucumber brinjal okra bhindi lauki mushroom mushrooms corn beetroot radish pumpkin tofu chicken fish mutton prawns soap shampoo toothpaste detergent tissues tissue sponge juice water-can soda ice-cream icecream chocolate').split(' '));
@@ -37,7 +38,7 @@ function findTime(t) {
 }
 const isFood = s => { const w = s.toLowerCase().replace(/[^a-z\s-]/g, ' ').split(/\s+/).filter(x => x && !new RegExp(`^(${UNITS}|and|of|some|more|a|the|fresh|brown|white|green|red|baby|sweet|powder|leaves)$`).test(x)); return w.length > 0 && w.length <= 3 && w.every(x => FOOD.has(x) || FOOD.has(x.replace(/s$/, ''))); };
 
-// Returns { to, sure, ... }. "to" is one of: water, drink, note, sticky, book, line, sleep, fit, move, pill, hair, serum, iron, parlour, period, care, again, habit, money, buy, event, task.
+// Returns { to, sure, ... }. "to" is one of: water, drink, note, sticky, book, line, sleep, fit, move, pill, hair, serum, iron, parlour, period, care, again, habit, money, buy, meal, shop, event, task.
 export function parse(line, S, today) {
   const raw = line.trim().replace(/^[-*•]\s*/, ''); let t = raw, m; const low = raw.toLowerCase();
   if (!raw) return null;
@@ -53,6 +54,13 @@ export function parse(line, S, today) {
     let m = raw.match(/^(?:book|library|to read)\s*:\s*(.+)$/i) || raw.match(/^(?:i )?want to read\s+(.+)$/i), split = s => { const k = s.match(/^(.+)\s+by\s+(\S.*)$/i); return { title: cap((k ? k[1] : s).trim()), by: k ? k[2].trim() : '' }; }; if (m) return { to: 'book', sure: true, state: 'next', ...split(m[1]) };
     if ((m = raw.match(/^(?:i )?(?:just )?(started|began|finished|completed) reading\s+(.+)$/i))) { const state = /^(st|b)/i.test(m[1]) ? 'now' : 'done', v = split(m[2]), b = S.books && findBook(S, v.title); return { to: 'book', sure: true, state, ...v, ...(b ? { id: b.id, title: b.title } : {}) }; }
     if ((m = raw.match(/^(?:quote|saved line)\s*:\s*(.+)$/i))) { const b = S.books && reading(S), text = m[1].replace(/^["“]|["”]$/g, ''); return b ? { to: 'line', sure: true, id: b.id, title: b.title, text } : { to: 'note', sure: true, text, sec: S.secs?.[0]?.id }; }
+  }
+  { // Food and Shopping: "dinner: pasta tomorrow", "rajma for lunch on tuesday", "want: desk lamp 4200", "shopping: bulbs"
+    const SLOT = { breakfast: 'am', lunch: 'noon', snack: 'tea', tea: 'tea', dinner: 'pm' }; let m = raw.match(/^(breakfast|lunch|snack|dinner)\s*:\s*(.+)$/i), what = m?.[2], slot = m?.[1]; if (!m && (m = raw.match(/^(?!.*\b(?:with|buy|get|book|table)\b)(.+?) for (breakfast|lunch|snack|dinner)\b(.*)$/i)) && !findTime(raw)) { what = `${m[1]} ${m[3]}`; slot = m[2]; }
+    if (what) { const d = findDate(what, today), text = cap(tidy(d ? d.rest : what)), dish = S.dishes && findDish(S, text); if (text) return { to: 'meal', sure: true, slot: SLOT[slot.toLowerCase()], date: d?.date || today, text: dish ? dish.name : text, dish: dish?.id || null }; }
+    m = raw.match(/^(?:want|wish ?list|i want|wish)\s*:\s*(.+)$/i) || raw.match(/^i want (?:to buy )?(?:a |an |the )?((?!to\b).+)$/i); if (m) { const v = priced(m[1]); return { to: 'shop', sure: true, kind: 'want', ...v, text: cap(v.text) }; }
+    m = raw.match(/^(?:shopping|shop|for (?:the )?(?:home|house))\s*:\s*(.+)$/i); if (m) { const v = priced(m[1]); return { to: 'shop', sure: true, kind: 'home', ...v, text: cap(v.text) }; }
+    m = raw.match(/^(?:grocery|groceries)\s*:\s*(.+)$/i); if (m) return { to: 'buy', sure: true, items: m[1].split(/\s*,\s*/).map(cap).filter(Boolean) };
   }
   { // Fitness: "6000 steps", "walked 4.2 km yesterday", "5 flights", "heart 72", "temp 98.6", "45 min cycling"
     const f = findDate(low, today, true), when = f && f.date <= today ? f.date : null, w = (when ? f.rest : low).replace(/(\d),(?=\d)/g, '$1').replace(/\s+/g, ' ').trim().replace(/^(?:i )?(?:just )?(?:did |had )?/, ''), at = when ? { date: when } : {}, put = (key, v) => (v >= LIMIT[key][0] && v <= LIMIT[key][1] && v > 0 ? { to: 'fit', sure: true, key, val: v, ...at } : null); let q;
@@ -133,7 +141,9 @@ export function describe(p, S, today) {
   if (p.to === 'pill') return `Medicine, ${p.title} taken`;
   if (p.to === 'habit') return `Habits, ${p.title}`;
   if (p.to === 'money') return `Money, ₹${p.amt.toLocaleString('en-IN')} for ${p.title}`;
-  if (p.to === 'buy') return `To buy, ${p.items.join(', ')}`;
+  if (p.to === 'buy') return `Groceries, ${p.items.join(', ')}`;
+  if (p.to === 'meal') return `Food, ${p.text}, ${near(p.date, today)}, ${slotName(p.slot).toLowerCase()}`;
+  if (p.to === 'shop') return `Shopping, ${p.kind === 'want' ? 'things I want' : 'for the house'}, ${p.text}${p.price ? `, ₹${p.price.toLocaleString('en-IN')}` : ''}`;
   if (p.mine) return `My list${p.date ? `, by ${near(p.date, today)}` : ''}`;
   const when = near(p.date, today); const jb = p.job && p.cal === 'work' ? `, ${S.jobs.find(j => j.id === p.job)?.name}` : '';
   if (p.to === 'event') return `Calendar, ${when}${diff(today, p.date) > 1 && diff(today, p.date) < 7 ? ` ${short(p.date)}` : ''}${p.start != null ? `, ${clock(p.start)}` : ''}${jb}`;

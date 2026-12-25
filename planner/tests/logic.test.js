@@ -212,3 +212,19 @@ test('quick add for the library', () => {
   assert.deepEqual(q('book: Night Trains by Ada Bell'), ['book', 'Night Trains', 'Ada Bell', 'next', undefined]); assert.deepEqual(q('finished reading small hours').slice(0, 2), ['book', 'Small Hours']); assert.equal(p('finished reading small hours').id, 'r3'); assert.equal(p('started reading Dust').state, 'now'); assert.deepEqual([p('quote: the sea waits').to, p('quote: the sea waits').id], ['line', 'r2']);
   assert.equal(p('I read today').to, 'habit'); assert.equal(p('read the contract').to, 'task'); assert.equal(p('book flights').to, 'task');
 });
+
+import * as F from '../js/food.js';
+test('food: a planned dish sends only what is missing to the groceries', () => {
+  const S = blank(T); let k = 0; const uid = () => `x${++k}`; S.dishes.push({ id: 'd', name: 'Khichdi', slots: ['pm'], items: ['Rice', 'Moong dal', 'Salt', 'Peas'] }); S.buy.push({ id: 'a', text: '1 kg rice', done: null }, { id: 'b', text: 'Peas', done: '2026-12-23' });
+  const r = F.plan(S, { date: '2026-12-26', slot: 'pm', dish: 'd' }, T, uid); assert.deepEqual(r.added, ['Moong dal']); assert.equal(F.forWhat(S, S.buy.at(-1), T), 'Khichdi, tomorrow');
+  const r2 = F.plan(S, { date: '2026-12-27', slot: 'pm', dish: 'd' }, T, uid); assert.deepEqual(r2.added, []); F.unplan(S, r.meal.id); assert.equal(S.buy.length, 3); F.unplan(S, r2.meal.id); assert.deepEqual(S.buy.map(b => b.text), ['1 kg rice', 'Peas']);
+  assert.deepEqual(F.plan(S, { date: '2026-12-20', slot: 'pm', dish: 'd' }, T, uid).added, []);
+});
+test('food: the same thing by another name, and its aisle', () => {
+  assert.equal(F.keyOf('2 kg Onions'), F.keyOf('onion')); assert.equal(F.keyOf('Tomatoes'), F.keyOf('tomato 500 g')); assert.notEqual(F.keyOf('Rice'), F.keyOf('Moong dal'));
+  assert.deepEqual(['Milk', 'Green chillies', 'Garam masala', 'Moong dal', 'Bananas', 'Coconut oil', 'Peanut butter', 'Batteries', 'Eggs', 'Lemons'].map(F.aisleOf), ['dairy', 'veg', 'spice', 'grain', 'fruit', 'spice', 'snack', 'else', 'dairy', 'veg']);
+});
+test('shopping: prices, links and quick add', () => {
+  assert.deepEqual(F.priced('Desk lamp ₹4,200'), { text: 'Desk lamp', price: 4200 }); assert.deepEqual(F.priced('Bulbs'), { text: 'Bulbs', price: null }); assert.equal(F.webLink('javascript:alert(1)'), ''); assert.equal(F.webLink('ikea.com/lamp'), 'https://ikea.com/lamp');
+  for (const [line, want] of [['dinner: pasta tomorrow', { to: 'meal', slot: 'pm', date: '2026-12-26', text: 'Pasta', dish: 'f8' }], ['rajma chawal for lunch on tuesday', { to: 'meal', slot: 'noon', date: '2026-12-29', dish: 'f4' }], ['want: desk lamp 4200', { to: 'shop', kind: 'want', text: 'Desk lamp', price: 4200 }], ['shopping: bulbs', { to: 'shop', kind: 'home', text: 'Bulbs' }], ['groceries: ragi, milk', { to: 'buy', items: ['Ragi', 'Milk'] }], ['dinner with Meera friday', { to: 'event' }], ['want to read Small Hours', { to: 'book' }], ['book table for dinner', { to: 'task' }]]) { const got = p(line); for (const k in want) assert.deepEqual(got[k], want[k], `${line}: ${k}`); }
+});
