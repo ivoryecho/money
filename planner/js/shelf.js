@@ -1,6 +1,8 @@
 // The rules for the Library, with no drawing in them. Books sit in S.books. "I read today" is the habit, so there is only one tick.
 import { near, long } from './dates.js';
-export const STATES = [['now', 'Reading'], ['next', 'To read'], ['done', 'Finished']];
+export const STATES = [['now', 'Reading'], ['next', 'Bucket list'], ['done', 'Read']];
+// Two shelves: what is still to come, and what has been read.
+export const SHELVES = [['Reading and bucket list', ['now', 'next']], ['Books I’ve read', ['done']]];
 export const TONES = [['teal', 'Teal'], ['rust', 'Rust'], ['olive', 'Olive'], ['ochre', 'Ochre'], ['slate', 'Slate'], ['oat', 'Oat'], ['tan', 'Tan']], ART = ['moon', 'sea', 'leaf', 'hills', 'compass', 'house'];
 export const seedOf = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 9973; return h; };
 export const toneOf = b => b.tone || TONES[seedOf(b.title) % TONES.length][0], artOf = b => ART[seedOf(b.title + 'art') % ART.length];

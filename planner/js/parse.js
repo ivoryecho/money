@@ -119,7 +119,7 @@ export function describe(p, S, today) {
   if (p.to === 'drink') return `${p.name}, ${litres(p.ml)}`;
   if (p.to === 'sleep') return `Sleep, ${hours(p.min)}`;
   if (p.to === 'note') return `Notebook, ${S.secs.find(s => s.id === (p.sec || S.secs[0].id))?.name}`; if (p.to === 'sticky') return 'Pinboard, a sticky note';
-  if (p.to === 'book') return `Library, ${p.title}, ${{ next: 'to read', now: 'reading', done: 'finished' }[p.state]}`; if (p.to === 'line') return `Library, a line from ${p.title}`;
+  if (p.to === 'book') return `Library, ${p.title}, ${{ next: 'bucket list', now: 'reading', done: 'read' }[p.state]}`; if (p.to === 'line') return `Library, a line from ${p.title}`;
   if (p.to === 'fit') { const v = p.val, s = { steps: `${v.toLocaleString('en-IN')} steps`, km: `${v} km walked`, flights: `${v} ${v === 1 ? 'flight' : 'flights'} of stairs`, stand: `${v} hours with standing`, hr: `resting heart ${v}`, breath: `${v} breaths a minute`, temp: `temperature ${toF(v)}°F`, o2: `oxygen ${v}%` }[p.key]; return `Fitness, ${s}, ${near(p.date || today, today)}`; }
   if (p.to === 'move') return `Fitness, ${nameOf(p).toLowerCase()}, ${p.min} min${p.km ? `, ${p.km} km` : ''}, ${near(p.date || today, today)}`;
   if (p.to === 'hair') return `Head shower, done ${near(p.date || today, today)}`;
