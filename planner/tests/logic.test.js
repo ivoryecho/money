@@ -1,7 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { setMakeup, again, timesOf, cycle, bleeds, wash, care, setCare, flipDay, hair, hairNext, headline, yearlyNext, streak, rupees, padState, coming } from '../js/logic.js';
 import { findNotes, headOf, restOf, setSecs, board, arrange } from '../js/notes.js'; import { parse } from '../js/parse.js'; import { blank, sample } from '../js/sample.js';
-import { sync, newTitle, airs, waiting, nextAir, watched, finish, planFor, shelve, showDates, moveShow, seenFrom, seenText, nextSeason, soon, topTen, playAt, loved, anime, love, flag, seasons } from '../js/screen.js';
+import { sync, newTitle, airs, waiting, nextAir, watched, finish, planFor, shelve, showDates, moveShow, seenFrom, seenText, nextSeason, soon, topTen, playAt, loved, anime, love, flag, seasons, score, ratable, rateIt } from '../js/screen.js';
 import { planOut, syncOuts, moveMeal, mealsOn, buyToday } from '../js/food.js';
 const T = '2026-12-25'; // a Friday
 const S = sample(T), p = s => parse(s, S, T);
@@ -289,4 +289,10 @@ test('calories burned: typed, said and brought in from the phone', async () => {
   const T = '2026-12-25', S = blank(T); assert.deepEqual([parse('burned 20 calories', S, T).key, parse('burnt 161 kcal yesterday', S, T).val], ['kcal', 161]);
   const r = a => `<Record type="HKQuantityTypeIdentifierActiveEnergyBurned" sourceName="Phone" unit="${a}" startDate="2026-12-24 09:00:00 +0530" endDate="2026-12-24 09:10:00 +0530" value="418.4"/>`;
   for (const [u, want] of [['kcal', 418], ['kJ', 100]]) assert.equal((await readHealth(new Blob([`<HealthData>${r(u)}</HealthData>`]), '2026-01-01')).days['2026-12-24'].kcal, want);
+});
+test('stars on a series, while watching and season by season', () => {
+  const T = '2026-12-25', S = blank(T), f = newTitle('f', { title: 'Film' }), w = newTitle('w', { title: 'Wait', kind: 'anime', season: 2, from: '2027-01-18', seen: [{ name: 'Season 1', eps: 8 }] }), n = newTitle('n', { title: 'Now', kind: 'show', state: 'now', ep: 2, eps: 8, began: T }); S.shows.push(f, w, n);
+  assert.deepEqual([f, w, n].map(ratable), [null, 0, 'now']); rateIt(S, w, 0, 5); rateIt(S, n, 'now', 4); assert.deepEqual([w, n].map(score), [5, 4]); assert.deepEqual(topTen(S), [w, n]);
+  finish(S, n, T, () => 'e1'); assert.equal(S.events[0].stars, 4); nextSeason(S, n, T); assert.equal(n.rate, 0); assert.equal(n.seen[0].rate, 4); assert.equal(score(n), 4); rateIt(S, n, 0, 4); assert.equal(score(n), 0, 'the same star again takes it off');
+  assert.equal(seenFrom(seenText(w), w.seen)[0].rate, 5, 'editing keeps them');
 });

@@ -48,7 +48,7 @@ export const drop = (S, x) => { tear(S, x); S.shows = S.shows.filter(y => y.id !
 // Up to and including episode k. The last one of the season finishes it.
 export function watched(S, x, k, today, uid) { x.ep = Math.max(0, k); if (x.eps && x.ep >= x.eps) { finish(S, x, today, uid); return true; } if (x.state !== 'now') start(S, x, today); return false; }
 export function nextSeason(S, x, today) { const e = ticket(S, x); if (e) e.old = true; x.ev = null; const part = /\bpart\s*(\d+)/i.exec(x.back?.what || '');
-  x.seen = [...(x.seen || []), { name: `Season ${x.season || 1}${part ? `, part ${part[1] - 1}` : ''}`, eps: x.eps || x.ep || null, began: x.began, ended: x.ended }]; if (!part) x.season = (x.season || 1) + 1; x.back = null; x.ep = 0; x.eps = null; x.air = null; x.rate = 0; x.review = ''; x.ended = null; x.state = 'now'; x.began = today; delete x.auto; }
+  x.seen = [...(x.seen || []), { name: `Season ${x.season || 1}${part ? `, part ${part[1] - 1}` : ''}`, eps: x.eps || x.ep || null, began: x.began, ended: x.ended, ...(x.rate ? { rate: x.rate } : {}), ...(x.review ? { say: x.review } : {}) }]; if (!part) x.season = (x.season || 1) + 1; x.back = null; x.ep = 0; x.eps = null; x.air = null; x.rate = 0; x.review = ''; x.ended = null; x.state = 'now'; x.began = today; delete x.auto; }
 
 // Tickets made on the Calendar or by quick add join the page by themselves, and changes to them come across. Says whether anything changed.
 const OTHER = /\b(concert|gig|theatre|exhibition|museum|match|play)\b/i;
@@ -69,7 +69,12 @@ export const airText = (x, today) => { const w = waiting(x, today), a = nextAir(
 
 // Everything with a day still to come, soonest first: the next episode of a series, or a film with a ticket.
 export const soon = (S, today, kind = 'all') => S.shows.filter(x => kind === 'all' || x.kind === kind).map(x => [nextAir(x, today)?.date || (x.state === 'next' && x.from >= today ? x.from : null) || (x.state === 'next' && x.out >= today ? x.out : null) || (x.back?.date >= today ? x.back.date : null), x]).filter(a => a[0]).sort((a, b) => a[0].localeCompare(b[0])).map(a => a[1]);
-export const topTen = (S, kind = 'all') => S.shows.filter(x => x.state === 'done' && x.rate && (kind === 'all' || x.kind === kind)).sort((a, b) => b.rate - a.rate || (b.ended || '').localeCompare(a.ended || '')).slice(0, 10);
+// The stars a title shows on its card: the ones for the season I am on, or else for the last one I rated.
+export const score = x => x.rate || (x.seen || []).findLast(s => s.rate)?.rate || 0;
+// A series can be rated while I watch it, and one I am waiting for by the season I saw last. Null means there is nothing to rate yet.
+export const ratable = x => x.state === 'done' || x.state === 'now' && serial(x) ? 'now' : serial(x) && x.seen?.length ? x.seen.length - 1 : null;
+export function rateIt(S, x, which, k) { const t = which === 'now' ? x : x.seen[which]; t.rate = t.rate === k ? 0 : k; if (which === 'now') push(S, x); }
+export const topTen = (S, kind = 'all') => S.shows.filter(x => score(x) && (x.state === 'done' || serial(x)) && (kind === 'all' || x.kind === kind)).sort((a, b) => score(b) - score(a) || (b.ended || '').localeCompare(a.ended || '')).slice(0, 10);
 // The two collections: the ones I love most, and all the anime. Whatever I am watching comes first.
 const order = { now: 0, next: 1, done: 2 };
 export const loved = (S, kind = 'all') => S.shows.filter(x => x.fav && (kind === 'all' || x.kind === kind)).sort((a, b) => (a.favAt || 0) - (b.favAt || 0));
