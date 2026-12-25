@@ -13,6 +13,10 @@ const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 // By what needs doing first. A repeating month leaves the list once it is over and done.
 const projects = () => { const S = store.S, k = p => p.due || nextStep(S, p.id) || '9'; return S.projects.filter(p => !(p.rep && p.month < ym(today()) && finished(S, p))).sort((a, b) => finished(S, a) - finished(S, b) || k(a).localeCompare(k(b))); };
 const current = () => store.S.projects.find(p => p.id === openId) || projects()[0];
+// The names along the top of the open project. Months of one repeating job share a name, and the order never shifts as steps get ticked.
+const family = p => store.S.repeats.some(r => r.id === p.rep) ? p.rep : p.id;
+const families = () => { const on = new Set([...projects(), current()].filter(Boolean).map(family)), keys = [...new Set(store.S.projects.map(family))]; return keys.filter(k => on.has(k)).map(k => ({ k, name: (store.S.repeats.find(r => r.id === k) || store.S.projects.find(p => p.id === k)).name })); };
+const months = p => { const live = projects(); return store.S.projects.filter(x => family(x) === family(p) && (live.includes(x) || x.id === p.id)).sort((a, b) => (a.month || '').localeCompare(b.month || '')); };
 export const openProject = id => { openId = id; };
 
 const summary = () => { const { events, tasks, carried } = workDay(store.S, today()), m = events.filter(e => e.end > nowMin()).length, n = tasks.filter(t => !t.done).length + carried.length;
@@ -59,16 +63,20 @@ export const page = {
       <section class="box flat" id="w-ahead" aria-label="Next 7 days"><header><h2>Next 7 days</h2><button class="link" data-meet>Add meeting</button></header><ol class="ahead"></ol><p class="none">A clear week ahead.</p></section>
       <section class="box flat" id="w-rep" aria-label="What repeats"><header><h2>What repeats</h2><button class="link" data-newr>Add</button></header><ul class="reps"></ul><p class="none">Nothing yet. Add a job that comes back, and its days fill in by themselves.</p></section></div>
     <div class="col"><section class="box flat" id="w-list" aria-label="Projects"><header><h2>Projects</h2><button class="link" data-newp>New project</button></header><ul class="projs"></ul><p class="none">No projects yet. Start one and its tasks and notes will live here.</p></section>
-      <section class="box night" id="w-proj" aria-label="Project"><header><h2></h2><button class="link" data-editp>Edit</button></header><p class="say"></p>${track()}<ol class="tasks ptasks"></ol><button class="link more" data-more></button><form class="new"><button class="tick" aria-label="Add to project">${icon('add')}</button><input name="t" placeholder="Add a step" autocomplete="off" enterkeyhint="done" aria-label="Add a step to this project"></form><label class="notes"><span>Notes</span><textarea rows="4" placeholder="Anything worth keeping"></textarea></label></section></div></div>`,
+      <section class="box night" id="w-proj" aria-label="Project"><ul class="tabs" aria-label="Choose a project"></ul><header><h2></h2><button class="link" data-editp>Edit</button></header><p class="say"></p><ul class="mons" aria-label="Choose a month"></ul>${track()}<ol class="tasks ptasks"></ol><button class="link more" data-more></button><form class="new"><button class="tick" aria-label="Add to project">${icon('add')}</button><input name="t" placeholder="Add a step" autocomplete="off" enterkeyhint="done" aria-label="Add a step to this project"></form><label class="notes"><span>Notes</span><textarea rows="4" placeholder="Anything worth keeping"></textarea></label></section></div></div>`,
   mount(el) {
     const add = (sel, more) => $(sel, el).addEventListener('submit', e => { e.preventDefault(); const i = e.target.t, v = i.value.trim(); if (!v) return i.focus(); addTask({ text: v, cal: 'work', ...more() }); i.value = ''; });
     add('#w-today .new', () => ({})); add('#w-proj .new', () => ({ date: null, project: current().id }));
     wireTasks(el); on(el, 'click', '.meet', b => editEvent(b.dataset.id));
     on(el, 'click', '.rep', b => editRepeat(b.dataset.id)); $('[data-newr]', el).onclick = () => editRepeat(); $('[data-more]', el).onclick = () => { allOf = allOf === current().id ? null : current().id; this.update(el); };
     on(el, 'click', '.proj', b => { this.flush(el); openId = b.closest('li').dataset.k; this.update(el); if (matchMedia('(max-width: 899px)').matches) $('#w-proj', el).scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+    on(el, 'click', '.tabs button', b => { const k = b.closest('li').dataset.k; if (k !== family(current())) this.turn(el, projects().find(p => family(p) === k).id); });
+    on(el, 'click', '.mons button', b => this.turn(el, b.closest('li').dataset.k));
     $('[data-meet]', el).onclick = () => editEvent(null, { cal: 'work', start: 600, end: 660 }); $('[data-newp]', el).onclick = () => editProject(null, id => { openId = id; }); $('[data-editp]', el).onclick = () => editProject(current().id);
     const n = $('.notes textarea', el); n.addEventListener('input', () => { n.dataset.dirty = 1; clearTimeout(noteT); noteT = setTimeout(() => this.flush(el), 600); }); n.addEventListener('blur', () => this.flush(el)); addEventListener('pagehide', () => this.flush(el));
   },
+  // Swaps the open project and keeps the names under the pointer, even when the new one is much shorter.
+  turn(el, id) { const box = $('#w-proj', el), was = box.getBoundingClientRect().top; this.flush(el); openId = id; el.style.minHeight = ''; this.update(el); const off = box.getBoundingClientRect().top - was; if (off > 0) { el.style.minHeight = `${el.offsetHeight + off}px`; scrollBy({ top: off, behavior: 'instant' }); } },
   // A note saves a moment after the typing stops, on the project it was typed for.
   flush(el) { clearTimeout(noteT); const n = $('.notes textarea', el); if (!n.dataset.dirty) return; delete n.dataset.dirty; const id = n.dataset.p, v = n.value; if (store.S.projects.some(p => p.id === id)) commit(S => S.projects.find(p => p.id === id).note = v); },
   update(el) {
@@ -79,7 +87,11 @@ export const page = {
     const a = workAhead(S, T); $('#w-ahead .ahead', el).innerHTML = a.map(aheadRow).join(''); $('#w-ahead .none', el).hidden = a.length > 0;
     const R = [...S.repeats].map(r => [r, nextDate(r, T)]).sort((a, b) => (a[1] || '9').localeCompare(b[1] || '9')); $('#w-rep .none', el).hidden = R.length > 0; $('.reps', el).innerHTML = R.map(([r, d]) => `<li><button class="rep" data-id="${esc(r.id)}"><span><b>${esc(r.name)}</b><small>${rule(r)}</small></span><em>${d ? `Next ${near(d, T)}` : ''}</em></button></li>`).join('');
     const P = projects(), p = current(); $('#w-list .none', el).hidden = P.length > 0; keyed($('#w-list .projs', el), P, x => x.id, projRow, (li, x) => { paintProj(li, x); $('.proj', li).setAttribute('aria-pressed', x.id === p?.id); });
-    const box = $('#w-proj', el); box.hidden = !p; if (!p) return; const { done, all } = progress(S, p.id); setText($('h2', box), p.name); setText($('.say', box), `${dueText(p)}. ${!all ? 'Add the first step.' : done === all ? 'Every step is done.' : `${count(all - done, 'step', 'steps')} to go.`}`); $('.track', box).style.setProperty('--f', all ? done / all : 0);
+    const box = $('#w-proj', el); box.hidden = !p; if (!p) return;
+    const pill = () => '<li><button></button></li>', press = (li, name, is) => { const b = $('button', li); setText(b, name); b.setAttribute('aria-pressed', is); };
+    const F = families(), M = months(p); $('.tabs', box).hidden = F.length < 2; keyed($('.tabs', box), F, f => f.k, pill, (li, f) => press(li, f.name, f.k === family(p)));
+    $('.mons', box).hidden = M.length < 2; keyed($('.mons', box), M.length < 2 ? [] : M, m => m.id, pill, (li, m) => press(li, new Date(`${m.month}-01T12:00`).toLocaleDateString('en-IN', { month: 'long' }), m.id === p.id));
+    const { done, all } = progress(S, p.id); setText($('h2', box), p.name); setText($('.say', box), `${dueText(p)}. ${!all ? 'Add the first step.' : done === all ? 'Every step is done.' : `${count(all - done, 'step', 'steps')} to go.`}`); $('.track', box).style.setProperty('--f', all ? done / all : 0);
     const steps = S.tasks.filter(t => t.project === p.id).sort((x, y) => !!x.done - !!y.done || (x.date || '9').localeCompare(y.date || '9') || x.ord - y.ord), long = steps.length > FEW + 2, more = $('.more', box); more.hidden = !long; setText(more, allOf === p.id ? 'Show fewer' : `Show all ${steps.length} steps`);
     keyed($('.ptasks', box), long && allOf !== p.id ? steps.slice(0, FEW) : steps, t => t.id, row, (li, t) => paint(li, { ...t, cal: '', note: [t.done || !t.date ? '' : t.date < T ? `From ${near(t.date, T)}` : near(t.date, T).replace(/^t/, 'T'), t.memo].filter(Boolean).join(', ') }));
     const n = $('.notes textarea', box); if (n.dataset.p !== p.id || !n.dataset.dirty && document.activeElement !== n) { n.dataset.p = p.id; if (n.value !== (p.note || '')) n.value = p.note || ''; }
