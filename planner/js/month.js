@@ -39,8 +39,8 @@ function covers(el) {
     on(s, 'click', '[data-clear]', b => { const back = commit(S => delete S.covers[b.dataset.clear]); covers(el); toast('Cover removed.', () => { back(); covers(el); }); });
   });
 }
-async function shrink(file) {
-  const u = URL.createObjectURL(file), im = new Image(); im.src = u; await im.decode(); const k = Math.min(1, 900 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = im.naturalWidth * k; c.height = im.naturalHeight * k;
+export async function shrink(file, most = 900) {
+  const u = URL.createObjectURL(file), im = new Image(); im.src = u; await im.decode(); const k = Math.min(1, most / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = im.naturalWidth * k; c.height = im.naturalHeight * k;
   const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); return c.toDataURL('image/jpeg', .85);
 }
 function reset(m, pretend) {

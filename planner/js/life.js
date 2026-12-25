@@ -29,7 +29,7 @@ export const money = {
 
 export const coming = {
   id: 'coming', name: 'Coming up', cls: 'flat',
-  html: () => `<header><h2>Coming up</h2><button class="link" data-new>Add event</button></header><ol class="ahead"></ol><p class="none">Nothing planned after today.</p>`,
+  html: () => `<header><h2>Coming up</h2><span class="ends"><a class="link" href="#calendar">Calendar</a><button class="link" data-new>Add event</button></span></header><ol class="ahead"></ol><p class="none">Nothing planned after today.</p>`,
   mount(el) {
     $('[data-new]', el).onclick = () => editEvent(null, { date: today() }); on(el, 'click', '[data-ev]', b => editEvent(b.dataset.ev)); on(el, 'click', '[data-go]', b => { openProject(b.dataset.go); location.hash = 'work'; });
   },

@@ -32,6 +32,8 @@ export const pill = () => svg(64, 64, `<g class="zz"><path d="M45 13h6l-6 7h6M54
 // Small line icons for the menu and buttons.
 const I = {
   today: '<path d="M3 15.500h18M6.500 15.500a5.500 5.500 0 0 1 11 0M12 6V3.500M5.500 8.500L4 7M18.500 8.500L20 7M7 19h10"/>',
+  calendar: '<path d="M4 6.500h16V20H4zM4 10.500h16M8.500 4v4M15.500 4v4"/><path class="dot" d="M8.500 14.500v.01M12 14.500v.01M15.500 14.500v.01"/>',
+  back: '<path d="M14.500 5.500L8 12l6.500 6.500"/>', on: '<path d="M9.500 5.500L16 12l-6.500 6.500"/>', drop: '<path d="M12 3.500q6 7 6 11a6 6 0 0 1-12 0q0-4 6-11z"/>',
   work: '<path d="M4 8.500h16v10.500H4zM9 8.500V5.500h6v3M4 13q8 3.500 16 0M12 13.500v2"/>',
   add: '<path d="M12 4.500v15M4.500 12h15"/>', minus: '<path d="M5 12h14"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>',
   arrange: '<path d="M4 4.500h9v7H4zM16.500 4.500H20v7h-3.500zM4 15h5v4.500H4zM12.500 15H20v4.500h-7.500z"/>',

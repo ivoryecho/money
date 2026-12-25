@@ -2,13 +2,13 @@
 import { add, ym, nowMin } from './dates.js';
 const BOXES = ['list', 'work', 'money', 'coming', 'trip', 'habits', 'month', 'sleep', 'water', 'pills', 'mood'];
 export const blank = today => ({
-  v: 1, sample: false, settings: { glass: 250, goal: 8, start: 6, end: 24, hair: 3, order: 2 },
+  v: 1, sample: false, settings: { glass: 250, goal: 8, start: 6, end: 24, hair: 3, order: 2, calView: 'week', cals: { work: true, home: true } },
   boxes: BOXES.map(id => ({ id, on: true })), events: [], tasks: [], jobs: [{ id: 'main', name: 'Main job', main: true, done: null }], projects: [], repeats: [], made: [], buy: [], pills: [], habits: [{ id: 'read', name: 'I read today' }], days: {},
-  hair: { log: [] }, money: { safe: null, spends: [], bills: [] }, pad: ym(today), covers: {},
+  hair: { log: [] }, money: { safe: null, spends: [], bills: [] }, pad: ym(today), covers: {}, pins: [], weeks: {}, months: {},
 });
 // Made-up things have these short ids. Anything else was added for real, and stays when the made-up days go.
 const MADE_UP = /^[tejrw]\d+$/;
-export const real = S => { const own = k => S[k].filter(x => !MADE_UP.test(x.id)); return { tasks: own('tasks').map(t => MADE_UP.test(t.project) ? { ...t, project: null, date: t.date || S.pad + '-01' } : t), events: own('events'), jobs: own('jobs'), projects: own('projects'), repeats: own('repeats'), made: S.made, patches: S.patches }; };
+export const real = S => { const own = k => S[k].filter(x => !MADE_UP.test(x.id)); return { tasks: own('tasks').map(t => MADE_UP.test(t.project) ? { ...t, project: null, date: t.date || S.pad + '-01' } : t), events: own('events'), jobs: own('jobs'), projects: own('projects'), repeats: own('repeats'), made: S.made, patches: S.patches, pins: S.pins, weeks: S.weeks, months: S.months }; };
 export function sample(today) {
   const S = blank(today), D = k => add(today, k); S.sample = true;
   const now = nowMin(), soon = now > 540 && now < 1200 ? Math.ceil((now + 38) / 5) * 5 : 960;
@@ -16,7 +16,7 @@ export function sample(today) {
   const day = [ev('e1', 'Team stand-up', 0, 600, 20, 'work'), ev('e2', 'Packaging review', 0, 720, 60, 'work', { place: 'Meeting room 2' }), ev('e3', 'Lunch with Meera', 0, 810, 60, 'home', { place: 'The corner cafe' }), ev('e5', 'Client call', 0, 1050, 45, 'work'), ev('e6', 'Dinner at home', 0, 1230, 60, 'home')];
   S.events = [...day.filter(e => e.end <= soon - 20 || e.start >= soon + 60), ev('e4', 'Dentist', 0, soon, 45, 'home', { place: 'Smile Studio, second floor', travel: 25 }),
     ev('e7', 'Portfolio critique', 1, 690, 60, 'work'), ev('e8', 'Film with Tara', 2, 1140, 150, 'home'), ev('e9', 'Quarter planning', 4, 600, 120, 'work'),
-    ev('e10', 'Trip to Goa', 17, null, 0, 'home', { count: true, made: D(-24) }), ev('e11', 'Meera’s birthday', 38, null, 0, 'home', { count: true, yearly: true, made: D(-20) })];
+    ev('e10', 'Trip to Goa', 17, null, 0, 'home', { count: true, until: D(20), made: D(-24) }), ev('e11', 'Meera’s birthday', 38, null, 0, 'home', { count: true, yearly: true, made: D(-20) })];
   const tk = (id, text, cal, more) => ({ id, text, cal, date: today, done: null, top: false, pri: 0, ord: +id.slice(1), ...more });
   S.tasks = [tk('t1', 'Send the packaging files to print', 'work', { top: true, pri: 3 }), tk('t2', 'Choose three colours for the hallway', 'home', { top: true }), tk('t3', 'Call the tailor about the blouse', 'home', { top: true, done: today }),
     tk('t4', 'Reply to Farhan about the icon set', 'work', { date: D(-1) }), tk('t5', 'Renew the library card', 'home'), tk('t6', 'Water the money plant', 'home', { done: today }), tk('t7', 'Sharpen pencils, order 4B', 'home', { pri: 1 })];

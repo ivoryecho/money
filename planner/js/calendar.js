@@ -1,0 +1,198 @@
+// The Calendar page: a day, a pinned week, a month and a year. All four draw from the same list in cal.js.
+import { store, commit, tidy, today, uid, openDay } from './store.js';
+import { spread, week, weekStart, monthGrid, lanes, shift, step, when } from './cal.js';
+import { rupees, hair } from './logic.js';
+import { live, jobOf } from './jobs.js';
+import { add, ym, dim, diff, clock, near, short, long, weekday, monthName, nowMin, MON, MONTH } from './dates.js';
+import { icon, mark, sun, boat, svg } from './ink.js';
+import { $, $$, esc, on, calm, toast, hideToast, seg, sheet, closeSheet } from './ui.js';
+import { editEvent, editTask } from './forms.js';
+import { flipTask, addTask } from './plan.js';
+import { openProject } from './work.js';
+import { shrink } from './month.js';
+const VIEWS = [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['year', 'Year']], HOUR = 56;
+let root = null, at = null, seen = '', dirty = null, noteT, drag = null, quietClick = false;
+const phone = () => matchMedia('(max-width: 699px)').matches;
+const view = () => store.S.settings.calView || 'week', shown = () => store.S.settings.cals;
+const count = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+const handle = x => x.kind === 'hair' ? '' : `data-mv="${x.kind}|${esc(x.id)}|${x.day}"`;
+const key = x => `data-item="${x.kind}|${esc(x.id)}|${x.day}"`;
+const timeText = x => x.start == null ? '' : clock(x.start, false);
+const jobName = x => { const S = store.S; return x.cal !== 'work' ? 'Personal' : live(S).length > 1 ? jobOf(S, x.kind === 'project' ? S.projects.find(p => p.id === x.id) : x.e || x).name : 'Work'; };
+const daysTo = x => { const k = diff(today(), x.day) - (x.part || 0); return k > 0 ? count(k, 'day') + ' to go' : k === 0 ? 'Today' : ''; };
+const tickBtn = x => `<button class="tick" aria-pressed="${x.done}" aria-label="Done: ${esc(x.title)}">${icon('tick')}</button>`;
+
+/* The heading */
+function title(v) {
+  const T = today(), h = (b, s, e) => `<b>${b}</b><span><strong>${s}</strong><em>${e}</em></span>`;
+  if (v === 'day') return h(+at.slice(8), weekday(at), monthName(at, true));
+  if (v === 'month') return h(+at.slice(5, 7), monthName(at), at.slice(0, 4));
+  if (v === 'year') { const y = at.slice(0, 4), k = diff(T, `${y}-12-31`); return h(y, k < 0 ? 'Behind you' : y === T.slice(0, 4) ? (k ? `${count(k, 'day')} left` : 'The last day') : `Starts in ${count(diff(T, `${y}-01-01`), 'day')}`, 'Tap a month'); }
+  const w = week(at), a = w[0], b = w[6]; return h(`${+a.slice(8)}<i>–</i>${+b.slice(8)}`, ym(a) === ym(b) ? monthName(a) : `${MON[+a.slice(5, 7) - 1]} to ${MON[+b.slice(5, 7) - 1]}`, b.slice(0, 4));
+}
+
+/* The pinned week: things look like what they are */
+const tilt = id => { let k = 0; for (const c of String(id)) k = (k * 31 + c.charCodeAt(0)) % 997; return ((k % 5) - 2) * .45; };
+const card = (x, cls, body) => `<li class="pinned ${cls} ${x.done ? 'done' : ''}" style="--tilt:${tilt(x.id)}deg"><div class="k-card" role="button" tabindex="0" ${key(x)} ${handle(x)}>${body}</div></li>`;
+const LOOK = {
+  slip: x => card(x, `p-slip ${x.cal}`, `<b class="k-time">${x.start == null ? 'All day' : `${clock(x.start, false)}<small>${clock(x.start).slice(-2)} to ${clock(x.end)}</small>`}</b><strong>${esc(x.title)}</strong><span>${mark(x.cal)}${esc([jobName(x), x.place].filter(Boolean).join(', '))}</span>`),
+  ticket: x => card(x, 'ticket', `<div><strong>${esc(x.title)}</strong><span>${esc(x.place || (x.end ? `Ends ${clock(x.end)}` : 'All day'))}</span></div><em><b>${x.start == null ? +x.day.slice(8) : timeText(x)}</b><small>${x.start == null ? weekday(x.day).slice(0, 3) : clock(x.start).slice(-2)}</small></em>`),
+  pass: x => {
+    if (x.part) return card(x, 'stay', `<strong>${esc(x.title)}</strong><span>${x.part === x.len ? 'Last day' : `Day ${x.part + 1} of ${x.len + 1}`}</span>`);
+    const to = x.title.match(/\bto ([^,]+)$/i)?.[1], back = x.len ? add(x.day, x.len) : null, left = daysTo(x);
+    return card(x, 'pass', `<strong>${esc(x.title)}</strong><div class="k-way"><span>Home</span>${svg(120, 26, `<path class="dots" d="M4 19Q60 5 116 19"/><g transform="translate(60 9) scale(.62)">${boat}</g>`)}<span>${esc(to || 'There')}</span></div><dl><div><dt>${x.start == null ? 'Leave' : 'At'}</dt><dd>${x.start == null ? short(x.day) : clock(x.start)}</dd></div>${back ? `<div><dt>Back</dt><dd>${short(back)}</dd></div>` : ''}${left ? `<div><dt>${left === 'Today' ? 'It is' : 'In'}</dt><dd>${left.replace(' to go', '')}</dd></div>` : ''}</dl>`);
+  },
+  note: x => card(x, 'p-note', `<strong>${esc(x.title)}</strong><span>${x.start != null ? when(x) : x.len ? `Day ${x.part + 1} of ${x.len + 1}` : x.count && daysTo(x) ? daysTo(x) : 'All day'}</span>`),
+};
+const todo = list => `<li class="pinned todo"><ul>${list.map(x => `<li class="${x.done ? 'done' : ''}">${tickBtn(x)}<button class="k-do" ${key(x)} ${handle(x)}><span>${esc(x.title)}</span></button>${mark(x.cal)}</li>`).join('')}</ul></li>`;
+const bill = x => card(x, 'receipt', `<span>${x.done ? 'Paid' : 'Bill due'}</span><strong>${esc(x.title)}</strong><b>${rupees(x.amt)}</b>`);
+const shower = x => card(x, `tagged ${x.ahead ? 'ahead-of' : ''}`, `${icon('drop')}<div><strong>Head shower</strong><span>${x.done ? 'Done' : x.late ? `${count(x.late, 'day')} late` : 'and scalp oil'}</span></div>`);
+const ends = x => card(x, 'p-slip work', `<strong>${esc(x.title)}</strong><span>${mark('work')}${x.done ? 'Finished' : 'Project due'}</span>`);
+const photo = x => card(x, 'photo', `<img src="${esc(x.src)}" alt="${esc(x.title)}" draggable="false">${x.title === 'Picture' ? '' : `<span>${esc(x.title)}</span>`}`);
+function pins(list) {
+  const ev = list.filter(x => x.kind === 'event'), tasks = list.filter(x => x.kind === 'task'), of = k => list.filter(x => x.kind === k);
+  return ev.map(x => (LOOK[x.look] || LOOK.slip)(x)).join('') + of('project').map(ends).join('') + (tasks.length ? todo(tasks) : '') + of('bill').map(bill).join('') + of('hair').map(shower).join('') + of('pin').map(photo).join('');
+}
+const small = (m, sel) => `<div class="k-small"><h3>${monthName(m)}</h3><ol aria-label="${monthName(m, true)}">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(d => `<li aria-hidden="true">${d}</li>`).join('')}${monthGrid(m).map(d => `<li><button data-at="${d}" class="${ym(d) !== m ? 'out' : ''} ${sel(d) ? 'in' : ''} ${d === today() ? 'now-is' : ''}" aria-label="${long(d)}">${+d.slice(8)}</button></li>`).join('')}</ol></div>`;
+function weekView() {
+  const w = week(at), T = today(), days = spread(store.S, w[0], w[6], T, shown());
+  return `<div class="k-board">${w.map(d => { const list = days.get(d); return `<section class="k-day ${d === T ? 'is-today' : ''} ${d < T ? 'gone-by' : ''} ${list.length ? '' : 'bare'}" data-day="${d}" aria-label="${long(d)}"><header><button data-open="${d}" aria-label="Open ${long(d)}"><b>${+d.slice(8)}</b><span>${d === T ? 'Today, ' : ''}${weekday(d)}</span></button><button class="round" data-add="${d}" aria-label="Add to ${long(d)}">${icon('add')}</button></header><ul>${pins(list)}</ul></section>`; }).join('')}
+    <aside class="k-side">${small(ym(w[3]), d => w.includes(d))}<label class="k-notes"><span>Notes for this week</span><textarea data-note="${w[0]}" placeholder="Anything to remember">${esc(store.S.weeks[w[0]] || '')}</textarea></label></aside></div>`;
+}
+
+/* The day: a schedule board, with the rest of the day beside it */
+function dayView() {
+  const S = store.S, T = today(), w = week(at), all = spread(S, w[0], w[6], T, shown()), list = all.get(at), timed = list.filter(x => x.kind === 'event' && x.start != null), rest = list.filter(x => !timed.includes(x)), tasks = rest.filter(x => x.kind === 'task'), other = rest.filter(x => x.kind !== 'task' && x.kind !== 'pin'), pics = rest.filter(x => x.kind === 'pin');
+  const a = Math.min(S.settings.start, ...timed.map(x => Math.floor(x.start / 60))), b = Math.max(S.settings.end, ...timed.map(x => Math.ceil(x.end / 60))), y = m => (m - a * 60) / 60 * HOUR, now = nowMin(), left = tasks.filter(x => !x.done).length;
+  const say = [timed.length && count(timed.length, 'event'), left && `${left} to do`].filter(Boolean).join(', ');
+  const line = x => `<li class="${x.done ? 'done' : ''}"><button class="k-row" ${key(x)} ${handle(x)}><strong>${esc(x.title)}</strong><span>${x.kind === 'bill' ? `${rupees(x.amt)}, ${x.done ? 'paid' : 'due'}` : x.kind === 'hair' ? (x.done ? 'Done' : x.late ? `${count(x.late, 'day')} late` : 'and scalp oil') : x.kind === 'project' ? 'Project due' : x.len ? `Day ${x.part + 1} of ${x.len + 1}` : x.count && daysTo(x) ? daysTo(x) : 'All day'}</span></button></li>`;
+  return `<div class="k-dayview"><div class="k-main"><ol class="k-strip">${w.map(d => `<li><button data-at="${d}" data-day="${d}" aria-label="${long(d)}" ${d === at ? 'aria-current="date"' : ''} class="${d === T ? 'now-is' : ''}"><span>${weekday(d).slice(0, 3)}</span><b>${+d.slice(8)}</b><i>${[...new Set(all.get(d).filter(x => x.kind === 'event').map(x => x.cal))].map(mark).join('')}</i></button></li>`).join('')}</ol>
+    <div class="k-grid box" data-grid="${at}" data-from="${a}" data-to="${b}" style="height:${(b - a) * HOUR + 44}px"><div class="k-hours">${Array.from({ length: b - a + 1 }, (_, i) => `<i style="top:${i * HOUR}px"><span>${(a + i) % 12 || 12} ${(a + i) % 24 < 12 ? 'am' : 'pm'}</span></i>`).join('')}
+      <div class="k-slots">${lanes(timed).map(({ x, lane, cols }) => `<div class="k-ev ${x.cal} ${at < T || at === T && x.end <= now ? 'past' : ''} ${x.end - x.start < 50 ? 'tiny' : ''}" role="button" tabindex="0" ${key(x)} ${handle(x)} style="top:${y(x.start)}px;height:${Math.max(26, y(x.end) - y(x.start) - 3)}px;left:calc(${lane / cols * 100}% + ${lane ? 4 : 0}px);width:calc(${100 / cols}% - ${lane ? 4 : 0}px)"><strong>${esc(x.title)}</strong><span>${mark(x.cal)}${clock(x.start, false)} to ${clock(x.end)}${x.place ? `, ${esc(x.place)}` : ''}</span><i class="k-pull" data-pull="${esc(x.id)}" aria-hidden="true"></i></div>`).join('')}<div class="k-ghost" hidden></div></div>
+      ${at === T && now >= a * 60 && now <= b * 60 ? `<div class="k-now" style="top:${y(now)}px">${`<svg class="ink" viewBox="-26 -26 52 52" aria-hidden="true">${sun(9)}</svg>`}</div>` : ''}</div></div></div>
+    <aside class="k-rest night"><h2>${say ? say : 'A clear day'}</h2>${other.length ? `<ul class="k-rows">${other.map(line).join('')}</ul>` : ''}<h3>To do</h3><ul class="tasks">${tasks.map(x => `<li class="task ${x.done ? 'done' : ''}">${tickBtn(x)}<button class="txt" ${key(x)} ${handle(x)}><span>${esc(x.title)}</span><small>${esc(x.memo || '')}</small></button>${mark(x.cal)}</li>`).join('')}</ul><form class="new"><button class="tick" aria-label="Add task">${icon('add')}</button><input name="t" placeholder="Add a task" autocomplete="off" enterkeyhint="done" aria-label="Add a task for ${long(at)}"></form>${pics.length ? `<ul class="k-pics">${pics.map(photo).join('')}</ul>` : ''}<label class="btn k-pic">${icon('image')}Pin a picture<input type="file" accept="image/*" data-pic="${at}"></label></aside></div>`;
+}
+
+/* The month: big dates, and room for its highlights */
+const lineOf = x => `<li class="k-line is-${x.kind} ${x.cal} ${x.done ? 'done' : ''} ${x.ahead ? 'ahead-of' : ''} ${x.len ? `span ${x.part ? 'from' : ''} ${x.part < x.len ? 'to' : ''}` : ''}"><button ${key(x)} ${handle(x)}>${x.len ? '' : mark(x.cal)}<span>${x.len && x.part && (diff(weekStart(x.day), x.day)) ? '&nbsp;' : esc(x.title)}</span>${x.start != null ? `<b>${clock(x.start, false)}</b>` : ''}</button></li>`;
+function agenda(d, list) {
+  const row = x => `<li class="${x.done ? 'done' : ''}">${x.kind === 'task' ? tickBtn(x) : `<b class="k-t">${x.start == null ? '' : clock(x.start)}</b>`}<button class="k-row" ${key(x)} ${handle(x)}><strong>${esc(x.title)}</strong><span>${mark(x.cal)}${x.kind === 'bill' ? rupees(x.amt) : x.kind === 'hair' ? 'and scalp oil' : x.kind === 'project' ? 'Project due' : x.kind === 'task' ? esc([jobName(x), x.memo].filter(Boolean).join(', ')) : x.len ? `Day ${x.part + 1} of ${x.len + 1}` : esc([jobName(x), x.place].filter(Boolean).join(', '))}</span></button></li>`;
+  return `<section class="k-agenda" aria-label="${long(d)}"><header><h2>${d === today() ? 'Today' : long(d)}</h2><button class="link" data-open="${d}">Open day</button><button class="round" data-add="${d}" aria-label="Add to ${long(d)}">${icon('add')}</button></header><ul>${list.filter(x => x.kind !== 'pin').map(row).join('')}</ul>${list.length ? '' : '<p class="none">Nothing here yet.</p>'}</section>`;
+}
+function monthView() {
+  const m = ym(at), T = today(), g = monthGrid(m), days = spread(store.S, g[0], g.at(-1), T, shown()), small = phone(), high = store.S.months[m] || [], most = 3;
+  const big = store.S.events.length ? [...days].filter(([d]) => ym(d) === m).flatMap(([, l]) => l.filter(x => x.kind === 'event' && x.count && !x.part)) : [];
+  const cell = d => { const l = days.get(d).filter(x => x.kind !== 'pin'), pic = days.get(d).find(x => x.kind === 'pin'), cut = l.length > most ? most - 1 : most, cls = `k-cell ${ym(d) !== m ? 'out' : ''} ${d === T ? 'is-today' : ''} ${d < T ? 'gone-by' : ''} ${small && d === at ? 'picked' : ''}`;
+    return small ? `<button class="${cls}" data-at="${d}" data-day="${d}" aria-label="${long(d)}, ${count(l.length, 'thing')}" ${d === at ? 'aria-pressed="true"' : ''}><b>${+d.slice(8)}</b><i>${l.filter(x => !x.ahead).slice(0, 3).map(x => mark(x.cal)).join('')}</i></button>`
+      : `<section class="${cls}" data-day="${d}" aria-label="${long(d)}"><header><button data-open="${d}" aria-label="Open ${long(d)}"><b>${+d.slice(8)}</b></button>${pic ? `<img src="${esc(pic.src)}" alt="">` : ''}<button class="k-plus" data-add="${d}" aria-label="Add to ${long(d)}">${icon('add')}</button></header><ul>${l.slice(0, cut).map(lineOf).join('')}</ul>${l.length > cut ? `<button class="k-more" data-open="${d}">${l.length - cut} more</button>` : ''}</section>`; };
+  return `<div class="k-monthview"><div class="k-month box"><ol class="k-names" aria-hidden="true">${week(T).map(d => `<li>${small ? weekday(d)[0] : weekday(d).slice(0, 3)}</li>`).join('')}</ol><div class="k-cells">${g.map(cell).join('')}</div></div>${small ? agenda(at, days.get(at)) : ''}
+    <aside class="k-high night"><h2>Highlights of ${monthName(m)}</h2><ul>${big.map(x => `<li><button class="k-row" ${key(x)}><strong>${esc(x.title)}</strong><span>${[short(x.day), daysTo(x)].filter(Boolean).join(', ')}</span></button></li>`).join('')}${high.map(h => `<li class="mine"><span>${esc(h.text)}</span><button class="k-x" data-unhigh="${esc(h.id)}" aria-label="Remove ${esc(h.text)}">${icon('close')}</button></li>`).join('')}</ul>${big.length || high.length ? '' : '<p>Good things from this month can live here.</p>'}<form class="new"><button class="tick" aria-label="Add highlight">${icon('add')}</button><input name="h" placeholder="Add a highlight" autocomplete="off" enterkeyhint="done" aria-label="Add a highlight"></form></aside></div>`;
+}
+
+/* The year */
+function yearView() {
+  const y = at.slice(0, 4), T = today(), days = spread(store.S, `${y}-01-01`, `${y}-12-31`, T, shown());
+  return `<ol class="k-year">${MONTH.map((name, i) => { const m = `${y}-${String(i + 1).padStart(2, '0')}`, l = Array.from({ length: dim(m) }, (_, k) => days.get(`${m}-${String(k + 1).padStart(2, '0')}`)), ev = l.flat().filter(x => x.kind === 'event' && !x.part), todo = l.flat().filter(x => x.kind === 'task' && !x.done).length, lead = diff(weekStart(`${m}-01`), `${m}-01`);
+    return `<li><button class="k-tile ${m === ym(T) ? 'night' : ''} ${m < ym(T) ? 'gone-by' : ''}" data-month="${m}" aria-label="Open ${name} ${y}"><span class="k-top"><b>${name}</b><small>${[ev.length && count(ev.length, 'event'), todo && `${todo} to do`].filter(Boolean).join(', ') || 'Clear'}</small></span><span class="k-mini">${'<i></i>'.repeat(lead)}${l.map((x, k) => { const e = x.filter(x => x.kind === 'event'); return `<i class="${`${m}-${String(k + 1).padStart(2, '0')}` === T ? 'now-is' : ''} ${e.some(x => x.count) ? 'count' : e.length ? 'has' : ''}">${k + 1}</i>`; }).join('')}</span></button></li>`; }).join('')}</ol><p class="k-key"><i class="k-mini"><i class="has">8</i></i>Something planned<i class="k-mini"><i class="count">8</i></i>Counting down to it</p>`;
+}
+const DRAW = { day: dayView, week: weekView, month: monthView, year: yearView };
+
+/* The small card that opens on a tap: what it is, and everything a drag can do */
+const find = k => { const [kind, id, day] = k.split('|'); return spread(store.S, day, day, today()).get(day)?.find(x => x.kind === kind && x.id === id); };
+const itemKey = el => el.dataset.item;
+function place(p, el) { hideToast(); p.hidden = false; popY = scrollY; const r = el.getBoundingClientRect(), b = p.getBoundingClientRect(), floor = innerHeight - (phone() ? 96 : 12); let y = r.bottom + 8; if (y + b.height > floor) y = r.top - b.height - 8; y = Math.max(8, Math.min(y, floor - b.height)); p.style.left = Math.max(12, Math.min(innerWidth - b.width - 12, r.left)) + 'px'; p.style.top = y + 'px'; }
+let popFrom = null, popY = 0;
+function open(el) {
+  const x = find(itemKey(el)), p = $('#pop'); if (!x) return; popFrom = el; const T = today(), k = `${x.kind}|${x.id}|${x.day}`, move = '<button class="btn" data-by="-1">Day earlier</button><button class="btn" data-by="1">Day later</button>';
+  const said = { event: () => `<p>${long(x.day)}${x.len ? `, day ${x.part + 1} of ${x.len + 1}` : ''}<br>${when(x)}${x.place ? `<br>${esc(x.place)}` : ''}</p>`, bill: () => `<p>${rupees(x.amt)}, ${x.done ? 'paid' : `due ${near(x.day, T)}`}</p>`, project: () => `<p>Project due ${near(x.day, T)}</p>`, pin: () => `<p>Pinned to ${long(x.day)}</p>`,
+    hair: () => `<p>${x.done ? `Done on ${long(x.day)}.` : x.late ? `${count(x.late, 'day')} late. It waits for you.` : x.ahead ? `Expected ${long(x.day)}. It moves with the day you really do it.` : `Due ${near(x.day, T)}, with scalp oil.`}</p>` }[x.kind]();
+  const acts = { event: `<button class="btn main" data-edit>Edit</button>${move}`, bill: `<button class="btn main" data-paid>${x.done ? 'Not paid yet' : 'Paid'}</button>${x.done ? '' : move}`, project: `<button class="btn main" data-go>Open project</button>${move}`, pin: `${move}<button class="btn" data-unpin>Remove</button>`, hair: x.next && x.day <= T ? '<button class="btn main" data-washed>Done today</button>' : '' }[x.kind];
+  p.dataset.k = k; p.innerHTML = `<header><h2>${esc(x.title)}</h2><button class="k-x" data-shut aria-label="Close">${icon('close')}</button></header>${said}<p class="who">${mark(x.cal)}${esc(jobName(x))}${x.count && daysTo(x) ? `, ${daysTo(x).toLowerCase()}` : ''}</p>${acts ? `<div class="acts">${acts}</div>` : ''}`; place(p, el); $('.btn', p)?.focus({ preventScroll: true });
+}
+function addTo(d, el) {
+  const p = $('#pop'); popFrom = el; p.dataset.k = `add||${d}`; p.innerHTML = `<header><h2>${d === today() ? 'Today' : long(d)}</h2><button class="k-x" data-shut aria-label="Close">${icon('close')}</button></header><div class="acts"><button class="btn main" data-new="event">Event</button><button class="btn" data-new="task">Task</button><label class="btn k-pic">Picture<input type="file" accept="image/*" data-pic="${d}"></label></div>`; place(p, el); $('.btn', p).focus({ preventScroll: true });
+}
+const hide = back => { const p = $('#pop'); if (!p || p.hidden) return; p.hidden = true; p.innerHTML = ''; if (back && popFrom?.isConnected) popFrom.focus({ preventScroll: true }); popFrom = null; };
+function moveTo(k, to, start = null) {
+  const [kind, id, from] = k.split('|'), x = find(k); if (!x || from === to && (start == null || start === x.start)) return;
+  const back = commit(S => shift(S, kind, id, from, to, start)); toast(from === to ? `${x.title} is now at ${clock(start)}.` : `${x.title} moved to ${near(to, today())}${start != null && start !== x.start ? `, ${clock(start)}` : ''}.`, back);
+}
+async function pic(input) {
+  const d = input.dataset.pic, f = input.files[0]; if (!f) return; hide(); try { const src = await shrink(f, 640), back = commit(S => S.pins.push({ id: uid(), date: d, src, text: '' })); toast(`Pinned to ${near(d, today())}.`, back); } catch { toast('That file would not open. Try a JPG or PNG.'); }
+}
+
+/* Picking things up. A mouse drags at once, a finger holds first so the page can still scroll. */
+function lift(src, e) {
+  const k = src.dataset.mv, box = src.closest('.pinned, .k-ev, li') || src, r = box.getBoundingClientRect(), x0 = e.clientX, y0 = e.clientY, touch = e.pointerType !== 'mouse', x = find(k); let px = x0, py = y0, ghost, over = null, start = null, raf, hold;
+  const begin = () => {
+    drag = { k }; hide(); hideToast(); ghost = box.cloneNode(true); ghost.classList.add('k-held'); ghost.removeAttribute('id'); Object.assign(ghost.style, { width: r.width + 'px', height: r.height + 'px', left: r.left + 'px', top: r.top + 'px' }); (root.querySelector('.k-view') || root).append(ghost); box.classList.add('k-lifted'); document.body.classList.add('k-dragging'); navigator.vibrate?.(8); loop();
+  };
+  const target = () => { ghost.style.translate = `${px - x0}px ${py - y0}px`; const el = document.elementFromPoint(px, py), grid = el?.closest('[data-grid]'), day = el?.closest('[data-day]'); const g = $('.k-ghost', root); start = null;
+    if (grid && x.start != null) { const s = $('.k-slots', grid).getBoundingClientRect(), a = +grid.dataset.from * 60, b = +grid.dataset.to * 60, len = x.end - x.start; start = Math.max(a, Math.min(Math.max(a, Math.min(b, 1439) - len), Math.round((a + (py - (y0 - r.top) - s.top) / HOUR * 60) / 15) * 15)); g.hidden = false; g.style.top = (start - a) / 60 * HOUR + 'px'; g.style.height = Math.max(26, len / 60 * HOUR - 3) + 'px'; g.textContent = `${clock(start, false)} to ${clock(start + len)}`; } else if (g) g.hidden = true;
+    const to = grid && x.start != null ? grid : day; if (to !== over) { over?.classList.remove('k-over'); over = to; if (to && to !== grid) to.classList.add('k-over'); } };
+  const loop = () => { const edge = 70, low = innerHeight - (phone() ? 140 : edge), by = py < edge ? py - edge : py > low ? py - low : 0; if (by) scrollBy(0, by * .25); target(); raf = requestAnimationFrame(loop); };
+  const mv = m => { px = m.clientX; py = m.clientY; if (drag) return; const far = Math.hypot(px - x0, py - y0); if (touch) { if (far > 9) stop(); } else if (far > 5) begin(); };
+  const stop = m => {
+    clearTimeout(hold); cancelAnimationFrame(raf); removeEventListener('pointermove', mv); removeEventListener('pointerup', stop); removeEventListener('pointercancel', stop); removeEventListener('keydown', esc1); if (!drag) return;
+    drag = null; quietClick = true; setTimeout(() => quietClick = false, 60); document.body.classList.remove('k-dragging'); box.classList.remove('k-lifted'); over?.classList.remove('k-over'); ghost.remove(); const g = $('.k-ghost', root); if (g) g.hidden = true;
+    if (m?.type === 'pointerup' && over) moveTo(k, over.dataset.grid || over.dataset.day, start);
+  };
+  const esc1 = ev => { if (ev.key === 'Escape') stop(); };
+  if (touch) hold = setTimeout(begin, 260); addEventListener('pointermove', mv); addEventListener('pointerup', stop); addEventListener('pointercancel', stop); addEventListener('keydown', esc1);
+}
+// Pull the bottom edge of an event to make it longer or shorter.
+function pull(h, e) {
+  const el = h.closest('.k-ev'), ev = store.S.events.find(x => x.id === h.dataset.pull), y0 = e.clientY; let end = ev.end; drag = { pull: true }; h.setPointerCapture(e.pointerId); el.classList.add('pulling');
+  const mv = m => { end = Math.max(ev.start + 15, Math.min(1439, Math.round((ev.end + (m.clientY - y0) / HOUR * 60) / 15) * 15)); el.style.height = Math.max(26, (end - ev.start) / 60 * HOUR - 3) + 'px'; $('span', el).textContent = `${clock(ev.start, false)} to ${clock(end)}`; };
+  const up = m => { h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up); drag = null; quietClick = true; setTimeout(() => quietClick = false, 60); if (m.type === 'pointerup' && end !== ev.end) { const back = commit(S => S.events.find(x => x.id === ev.id).end = end); toast(`${ev.title} ends at ${clock(end)}.`, back); } else page.update(root); };
+  h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+}
+
+const go = (v, d, back = true) => { page.flush(); at = d; if (v !== view()) tidy(S => { S.settings.calView = v; return true; }); hide(); page.update(root); if (back && scrollY > 200) scrollTo({ top: 0, behavior: calm() ? 'instant' : 'smooth' }); };
+export const page = {
+  html: bar => `<header class="head"><h1 class="k-title" aria-live="polite"></h1><div class="side">${bar}</div></header>
+    <div class="k-bar"><div class="k-views">${seg('k-view', VIEWS, 'week')}</div><div class="k-nav"><button class="round" data-step="-1" aria-label="Back">${icon('back')}</button><button class="btn" data-now>Today</button><button class="round" data-step="1" aria-label="Forward">${icon('on')}</button></div><div class="k-show" role="group" aria-label="Show"><button data-cal="work">${mark('work')}<span>Work</span></button><button data-cal="home">${mark('home')}<span>Personal</span></button></div><button class="btn main" data-new-event>${icon('add')}Event</button></div><div class="k-view"></div>`,
+  home() { go(view(), today()); }, hide: () => hide(),
+  mount(el) {
+    root = el; at ||= today(); seen = '';
+    $('.k-views', el).addEventListener('change', e => { const v = e.target.value; go(v, at, false); });
+    on(el, 'click', '[data-step]', b => go(view(), step(view(), at, +b.dataset.step), false)); $('[data-now]', el).onclick = () => go(view(), today(), false);
+    on(el, 'click', '[data-cal]', b => { const c = b.dataset.cal, was = { ...shown() }, next = { ...was, [c]: !was[c] }; if (!next.work && !next.home) next[c === 'work' ? 'home' : 'work'] = true; tidy(S => { S.settings.cals = next; return true; }); hide(); this.update(el); });
+    $('[data-new-event]', el).onclick = () => { const T = today(), v = view(), d = v === 'day' || v === 'month' && phone() ? at : v === 'week' ? (weekStart(T) === weekStart(at) ? T : weekStart(at)) : v === 'month' ? (ym(T) === ym(at) ? T : `${ym(at)}-01`) : T; editEvent(null, { date: d, cal: shown().home ? 'home' : 'work' }); };
+    const V = $('.k-view', el);
+    V.addEventListener('click', e => { if (quietClick) { e.stopPropagation(); e.preventDefault(); } }, true);
+    on(V, 'click', '[data-open]', b => go('day', b.dataset.open)); on(V, 'click', '[data-month]', b => go('month', `${b.dataset.month}-01` === `${ym(today())}-01` ? today() : `${b.dataset.month}-01`)); on(V, 'click', '[data-at]', b => go(view(), b.dataset.at, false)); on(V, 'click', '[data-add]', b => addTo(b.dataset.add, b));
+    on(V, 'click', '.tick[aria-pressed]', b => { const t = $('[data-item]', b.parentNode); if (t) flipTask(t.dataset.item.split('|')[1]); });
+    on(V, 'click', '[data-item]', b => { const [kind, id] = b.dataset.item.split('|'); if (kind === 'task') { hide(); editTask(id); } else open(b); });
+    V.addEventListener('keydown', e => { const b = e.target.closest('div[data-item]'); if (b && e.target === b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(b); } });
+    on(V, 'click', '.k-slots', (s, e) => { if (e.target !== s) return; if (!$('#pop').hidden) return; const g = s.closest('[data-grid]'), m = Math.min(1380, Math.floor((+g.dataset.from * 60 + (e.clientY - s.getBoundingClientRect().top) / HOUR * 60) / 30) * 30); editEvent(null, { date: at, start: m, end: m + 60 > 1439 ? 1439 : m + 60, cal: shown().home ? 'home' : 'work' }); });
+    V.addEventListener('pointerdown', e => { if (e.button || drag) return; const h = e.target.closest('[data-pull]'); if (h) { e.preventDefault(); return pull(h, e); } if (e.target.closest('.tick')) return; const s = e.target.closest('[data-mv]'); if (s) lift(s, e); });
+    V.addEventListener('touchmove', e => { if (drag) e.preventDefault(); }, { passive: false }); V.addEventListener('contextmenu', e => { if (e.target.closest('[data-mv]') && matchMedia('(pointer: coarse)').matches) e.preventDefault(); }); V.addEventListener('dragstart', e => e.preventDefault());
+    V.addEventListener('submit', e => { e.preventDefault(); const i = e.target.t || e.target.h, v = i.value.trim(); if (!v) return i.focus(); if (i.name === 't') addTask({ text: v, date: at, cal: shown().home ? 'home' : 'work' }); else commit(S => (S.months[ym(at)] ||= []).push({ id: uid(), text: v })); $(`[name=${i.name}]`, V).focus({ preventScroll: true }); });
+    on(V, 'click', '[data-unhigh]', b => { const m = ym(at), back = commit(S => S.months[m] = S.months[m].filter(h => h.id !== b.dataset.unhigh)); toast('Taken out.', back); });
+    V.addEventListener('input', e => { const t = e.target.closest('[data-note]'); if (!t) return; dirty = [t.dataset.note, t.value]; clearTimeout(noteT); noteT = setTimeout(() => this.flush(), 500); }); addEventListener('pagehide', () => this.flush());
+    for (const x of [V, $('#pop')]) x.addEventListener('change', e => { if (e.target.dataset.pic) pic(e.target); });
+    if (!page.wired) { page.wired = true; this.wirePop(); let was = phone(); addEventListener('resize', () => { hide(); if (was !== phone()) { was = phone(); if (!root.hidden) this.update(root); } }); addEventListener('scroll', () => { if (!drag && Math.abs(scrollY - popY) > 24) hide(); }, { passive: true }); }
+  },
+  wirePop() {
+    const p = $('#pop'); addEventListener('keydown', e => { if (e.key === 'Escape') hide(true); }); addEventListener('pointerdown', e => { if (!p.hidden && !p.contains(e.target)) { hide(); if (e.target.closest('.k-slots') && !e.target.closest('[data-item]')) { quietClick = true; setTimeout(() => quietClick = false, 350); } } });
+    p.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return; const k = p.dataset.k, [kind, id, d] = k.split('|'), S = store.S; if ('shut' in b.dataset) return hide(true); hide();
+      if (b.dataset.new) return b.dataset.new === 'event' ? editEvent(null, { date: d, cal: shown().home ? 'home' : 'work' }) : editTask(null, { date: d, cal: shown().home ? 'home' : 'work' });
+      if (b.dataset.by) return moveTo(k, add(d, +b.dataset.by)); if ('edit' in b.dataset) return editEvent(id); if ('go' in b.dataset) { openProject(id); location.hash = 'work'; return; }
+      if ('paid' in b.dataset) { const x = S.money.bills.find(x => x.id === id), was = x.paid, back = commit(S => S.money.bills.find(x => x.id === id).paid = was ? null : today()); return toast(was ? `${x.title} is waiting again.` : `${x.title} is paid.`, back); }
+      if ('unpin' in b.dataset) { const back = commit(S => S.pins = S.pins.filter(x => x.id !== id)); return toast('Picture taken down.', back); }
+      if ('washed' in b.dataset) { const back = commit(S => S.hair.log.push(today())); toast(`Next head shower is ${near(hair(store.S, today()).due, today())}.`, back); }
+    });
+  },
+  flush() { clearTimeout(noteT); if (!dirty) return; const [w, v] = dirty; dirty = null; hideToast(); tidy(S => { if (v) S.weeks[w] = v; else delete S.weeks[w]; return true; }); },
+  glide() { if (view() === 'day' && at === today() && !drag) { const n = $('.k-now', root), g = $('.k-grid', root); if (n) n.style.top = (nowMin() - g.dataset.from * 60) / 60 * HOUR + 'px'; } },
+  update(el) {
+    if (drag) return; this.flush(); const v = view(), V = $('.k-view', el), T = today(), same = `${v}|${v === 'day' ? at : v === 'week' ? weekStart(at) : v === 'month' ? ym(at) : at.slice(0, 4)}`, f = document.activeElement, focus = V.contains(f) && (f.dataset.item ? `[data-item="${CSS.escape(f.dataset.item)}"]` : f.dataset.at ? `[data-at="${f.dataset.at}"]` : f.name ? `[name=${f.name}]` : null);
+    $('.k-title', el).innerHTML = title(v); $(`[name=k-view][value=${v}]`, el).checked = true; el.dataset.view = v;
+    for (const b of $$('[data-cal]', el)) { b.setAttribute('aria-pressed', shown()[b.dataset.cal]); }
+    const word = { day: 'day', week: 'week', month: 'month', year: 'year' }[v]; $('[data-step="-1"]', el).setAttribute('aria-label', `Previous ${word}`); $('[data-step="1"]', el).setAttribute('aria-label', `Next ${word}`);
+    V.innerHTML = DRAW[v](); if (same !== seen) { const [pv, pd] = seen.split('|'), [, d] = same.split('|'); V.classList.remove('k-in', 'k-fwd', 'k-back'); void V.offsetWidth; if (seen) V.classList.add('k-in', pv === v ? (d > pd ? 'k-fwd' : 'k-back') : 'k-swap'); seen = same; }
+    if (focus) $(focus, V)?.focus({ preventScroll: true });
+  },
+};

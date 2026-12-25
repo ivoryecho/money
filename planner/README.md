@@ -7,4 +7,5 @@ A personal planner. Plain web files, nothing to build, nothing to pay for. So fa
 - Colours: `css/theme.css`, one block per look.
 - Rules (head shower, streaks, what's next): `js/logic.js`. Work that comes back every month: `js/repeat.js`. Quick add: `js/parse.js`. Tests: `npm test`.
 - `js/jobs.js` holds the jobs under Work: one main job and any freelance. Finishing a job hides its open work without deleting it.
+- The Calendar page: `js/cal.js` decides what falls on which day, `js/calendar.js` draws the day, week, month and year, `css/calendar.css` styles them.
 - Each box on Today is one object with `html`, `mount` and `update`: `js/body.js`, `js/life.js`, `js/work.js`, `js/plan.js`, `js/month.js`.
