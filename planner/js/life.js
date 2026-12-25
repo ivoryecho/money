@@ -1,0 +1,44 @@
+// Money and what is coming up.
+import { store, commit, today } from './store.js';
+import { coming as ahead, countdowns, nextBill, rupees } from './logic.js';
+import { near, diff, dim, MON, weekday, short } from './dates.js';
+import { boat, mark, wave } from './ink.js';
+import { $, esc, on, toast, keyed, setText, calm } from './ui.js';
+import { editBill, editSafe, editEvent } from './forms.js';
+
+export const money = {
+  id: 'money', name: 'Money', cls: 'flat',
+  html: () => `<h2>Safe to spend</h2><button class="safe" aria-label="Change safe to spend"><b></b></button><p class="per"></p><ul class="spends"></ul><div class="bill"></div>`,
+  mount(el) {
+    $('.safe', el).onclick = editSafe; on(el, 'click', '[data-bill]', editBill);
+    on(el, 'click', '[data-paid]', b => { const x = store.S.money.bills.find(b2 => b2.id === b.dataset.paid), back = commit(S => S.money.bills.find(b2 => b2.id === x.id).paid = today()); toast(`${x.title} is paid.`, back); });
+    on(el, 'click', '[data-rm]', b => { const back = commit(S => { const i = S.money.spends.findIndex(x => x.id === b.closest('li').dataset.k), [x] = S.money.spends.splice(i, 1); if (S.money.safe != null) S.money.safe += x.amt; }); toast('Taken out.', back); });
+  },
+  update(el) {
+    const { safe, spends } = store.S.money, t = today(), b = $('.safe b', el), to = safe ?? 0, days = dim(t.slice(0, 7)) - +t.slice(8) + 1;
+    if (safe == null) { b.textContent = 'Set an amount'; el.classList.add('unset'); this.v = null; } else { el.classList.remove('unset'); this.count(b, to); }
+    el.classList.toggle('over', safe != null && safe < 0);
+    setText($('.per', el), safe == null ? 'What is left for this month.' : safe < 0 ? `You are ${rupees(-safe)} over. Stop spending until the 1st.` : days === 1 ? 'Today is the last day of the month.' : `${rupees(Math.floor(safe / days))} a day, for ${days} days.`);
+    keyed($('.spends', el), spends.filter(x => x.date === t).slice(-3).reverse(), x => x.id, x => `<li><span>${esc(x.title)}</span><b>${rupees(x.amt)}</b><button class="link" data-rm>Undo</button></li>`);
+    const n = nextBill(store.S), k = n && diff(t, n.date);
+    $('.bill', el).innerHTML = n ? `<div><span>Next bill</span><b>${esc(n.title)}, ${rupees(n.amt)}</b><span class="${k <= 1 ? 'due' : ''}">${k < 0 ? `${-k} ${k === -1 ? 'day' : 'days'} late` : `Due ${near(n.date, t)}`}</span></div><button class="btn" data-paid="${n.id}">Paid</button>` : `<div><b>No bills waiting.</b></div><button class="btn" data-bill>Add a bill</button>`;
+  },
+  count(b, to) { const from = this.v; this.v = to; if (from == null || from === to || calm()) return b.textContent = rupees(to); const t0 = performance.now(); cancelAnimationFrame(this.raf); const go = t => { const k = Math.min(1, Math.max(0, (t - t0) / 380)); b.textContent = rupees(from + (to - from) * (1 - (1 - k) ** 3)); if (k < 1) this.raf = requestAnimationFrame(go); }; this.raf = requestAnimationFrame(go); },
+};
+
+export const coming = {
+  id: 'coming', name: 'Coming up', cls: 'flat', pick: 0,
+  html: () => `<header><h2>Coming up</h2><button class="link" data-new>Add event</button></header><ol class="ahead"></ol><p class="none">Nothing planned after today.</p><button class="route"><svg class="ink" viewBox="0 0 400 74" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path class="went"/><path class="rest"/><circle class="paper" cx="12" cy="56" r="3.500"/><path class="flag" d="M388 58V32l-17 6 17 6"/><path class="hair sea" d="${wave(110, 70, 1)}${wave(270, 66, 1)}"/><g class="sail">${boat}</g></svg><span><b></b><em></em></span></button>`,
+  mount(el) {
+    $('[data-new]', el).onclick = () => editEvent(null, { date: today() }); on(el, 'click', '[data-ev]', b => editEvent(b.dataset.ev));
+    $('.route', el).onclick = () => { const c = countdowns(store.S, today()); if (c.length > 1) { this.pick = (this.pick + 1) % c.length; this.update(el); } else if (c[0]) editEvent(c[0].id); };
+  },
+  update(el) {
+    const t = today(), list = ahead(store.S, t).slice(0, 4); $('.none', el).hidden = list.length > 0;
+    $('.ahead', el).innerHTML = list.map(x => `<li><${x.kind === 'event' ? `button data-ev="${x.id}"` : 'div'} class="up"><time datetime="${x.date}"><b>${+x.date.slice(8)}</b><span>${diff(t, x.date) === 1 ? 'Tomorrow' : diff(t, x.date) < 7 ? weekday(x.date).slice(0, 3) : MON[+x.date.slice(5, 7) - 1]}</span></time><span class="what"><b>${esc(x.title)}</b><span>${mark(x.cal)}${x.sub}</span></span></${x.kind === 'event' ? 'button' : 'div'}></li>`).join('');
+    const c = countdowns(store.S, t), r = $('.route', el); r.hidden = !c.length; if (!c.length) return; const e = c[this.pick % c.length], total = Math.max(1, diff(e.made, e.date)), f = Math.max(.04, Math.min(.94, 1 - e.days / total));
+    const at = q => [12 + q * 374, 56 - Math.sin(q * Math.PI) * 22 - Math.sin(q * Math.PI * 3) * 6], line = (a, b) => Array.from({ length: 41 }, (_, i) => at(a + (b - a) * i / 40)).map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('');
+    $('.went', el).setAttribute('d', line(0, f)); $('.rest', el).setAttribute('d', line(f, .985)); const [x, y] = at(f); $('.sail', el).style.transform = `translate(${x}px, ${y - 11}px)`;
+    $('span b', r).textContent = e.days === 0 ? 'Today' : `${e.days} ${e.days === 1 ? 'day' : 'days'}`; $('span em', r).textContent = e.days === 0 ? e.title : `${e.title}, ${short(e.date)}`; r.setAttribute('aria-label', `${e.days} days to ${e.title}${c.length > 1 ? '. Show the next countdown' : ''}`);
+  },
+};

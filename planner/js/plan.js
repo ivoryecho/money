@@ -1,0 +1,47 @@
+// My plan: top 3, today's list, things to buy, habits.
+import { store, commit, today, uid, openDay, dayOf } from './store.js';
+import { todayTasks, streak, hair } from './logic.js';
+import { add, weekday, near, short } from './dates.js';
+import { icon, mark } from './ink.js';
+import { $, $$, esc, on, toast, keyed, setText, sortable } from './ui.js';
+import { editTask, editList, topFull } from './forms.js';
+const PRI = ['', 'Low', 'Medium', 'High'];
+const row = () => `<li class="task"><button class="tick" aria-pressed="false">${icon('tick')}</button><button class="txt"><span></span><small></small></button><i class="pri" role="img"><b></b><b></b><b></b></i><span class="cal"></span><button class="grip" tabindex="-1" aria-hidden="true">${icon('grip')}</button></li>`;
+const paint = (li, t) => { const T = today(); li.classList.toggle('done', !!t.done); $('.tick', li).setAttribute('aria-pressed', !!t.done); $('.tick', li).setAttribute('aria-label', `Done: ${t.text}`); setText($('.txt span', li), t.text); setText($('.txt small', li), t.note || (!t.done && t.date < T ? `From ${near(t.date, T)}` : '')); const p = $('.pri', li); p.hidden = !t.pri; p.dataset.p = t.pri || 0; p.setAttribute('aria-label', `${PRI[t.pri || 0]} priority`); if (li.dataset.cal !== t.cal) { li.dataset.cal = t.cal || ''; $('.cal', li).innerHTML = t.cal ? `${mark(t.cal)}<span>${t.cal === 'work' ? 'Work' : 'Personal'}</span>` : ''; } };
+
+export const list = {
+  id: 'list', name: 'Today’s list',
+  html: () => `<header><h2>Today’s list</h2><p class="left"></p></header><h3>Top 3</h3><ol class="tasks top"></ol><p class="spot">Drag a task up here, or tap one and choose it.</p><h3 class="then">Then</h3><ol class="tasks rest"></ol><form class="new"><button class="tick" aria-label="Add task">${icon('add')}</button><input name="t" id="new-task" placeholder="Add a task" autocomplete="off" enterkeyhint="done" aria-label="Add a task"></form><div class="buys"><h3>To buy</h3><ul class="tasks buy"></ul></div>`,
+  mount(el) {
+    const flip = (key, id) => commit(S => { const t = S[key].find(x => x.id === id); t.done = t.done ? null : today(); if (key === 'tasks' && !t.done && !t.date) t.date = today(); });
+    on(el, 'click', '.tasks .tick', b => { const li = b.closest('li'), id = li.dataset.k; if (id === 'hair') { const h = hair(store.S, today()); commit(S => h.doneToday ? S.hair.log.pop() : S.hair.log.push(today())); if (!h.doneToday) toast(`Next head shower is ${near(hair(store.S, today()).due, today())}, ${short(hair(store.S, today()).due)}.`); } else flip(li.parentNode.classList.contains('buy') ? 'buy' : 'tasks', id); });
+    on(el, 'click', '.top .txt, .rest .txt', b => { const id = b.closest('li').dataset.k; if (id !== 'hair') editTask(id); });
+    on(el, 'click', '.buy .txt', b => { const id = b.closest('li').dataset.k, back = commit(S => S.buy = S.buy.filter(x => x.id !== id)); toast('Taken off the list.', back); });
+    $('.new', el).onsubmit = e => { e.preventDefault(); const i = e.target.t, v = i.value.trim(); if (!v) return i.focus(); addTask({ text: v }); i.value = ''; };
+    sortable(el, '.tasks.top, .tasks.rest', 'li', li => { const toTop = li.parentNode.classList.contains('top'), t = store.S.tasks.find(x => x.id === li.dataset.k); if (toTop && !t?.top && topFull()) { toast('Your top 3 is full. Drag one out first.'); this.redo(el); return; }
+      const order = $$('.tasks.top li, .tasks.rest li', el).map(x => x.dataset.k); if (t) commit(S => { S.tasks.find(x => x.id === t.id).top = toTop; order.forEach((id, i) => { const x = S.tasks.find(y => y.id === id); if (x) x.ord = i; }); }); else this.redo(el); });
+  },
+  redo(el) { $$('.tasks', el).forEach(x => { x.innerHTML = ''; delete x.dataset.ready; }); this.update(el); },
+  update(el) {
+    const T = today(), S = store.S, all = todayTasks(S, T), h = hair(S, T), top = all.filter(t => t.top), rest = all.filter(t => !t.top);
+    if (h.doneToday || h.isDue) rest.unshift({ id: 'hair', text: 'Head shower and scalp oil', cal: 'home', date: T, done: h.doneToday ? T : null, note: h.doneToday ? '' : h.late ? `${h.late} ${h.late === 1 ? 'day' : 'days'} late` : '' });
+    keyed($('.top', el), top, t => t.id, row, paint); keyed($('.rest', el), rest, t => t.id, row, (li, t) => { paint(li, t); $('.grip', li).style.visibility = t.id === 'hair' ? 'hidden' : ''; });
+    const buy = S.buy.filter(b => !b.done || b.done === T); keyed($('.buy', el), buy, b => b.id, row, (li, b) => { paint(li, { ...b, date: T, pri: 0 }); $('.txt', li).setAttribute('aria-label', `Take ${b.text} off the list`); $('.grip', li).hidden = true; }); $('.buys', el).hidden = !buy.length;
+    $('.spot', el).hidden = top.length > 0; const n = [...top, ...rest].filter(t => !t.done).length, any = top.length + rest.length;
+    setText($('.left', el), !any ? 'Nothing here yet.' : !n ? 'All done. Rest now.' : n === 1 ? 'One thing left.' : `${n} things left. One at a time.`);
+  },
+};
+export function addTask(v) { const id = uid(); commit(S => S.tasks.push({ id, cal: 'home', date: today(), done: null, top: false, pri: 0, ord: Math.max(0, ...S.tasks.map(t => t.ord)) + 1, ...v })); return id; }
+export const listCount = () => { const T = today(), a = todayTasks(store.S, T), h = hair(store.S, T), x = h.doneToday || h.isDue ? 1 : 0; return [a.filter(t => t.done).length + (h.doneToday ? 1 : 0), a.length + x]; };
+
+export const habits = {
+  id: 'habits', name: 'Habits',
+  html: () => `<header><h2>Habits</h2><button class="link" data-edit>Edit</button></header><div class="days" aria-hidden="true"></div><ul class="habits"></ul>`,
+  mount(el) { $('[data-edit]', el).onclick = () => editList('habits', 'Habits', 'Add a habit'); on(el, 'click', '[data-d]', b => { const id = b.closest('li').dataset.k; commit(S => { const d = openDay(S, b.dataset.d), i = d.habits.indexOf(id); i < 0 ? d.habits.push(id) : d.habits.splice(i, 1); }); }); },
+  update(el) {
+    const T = today(), days = Array.from({ length: 7 }, (_, i) => add(T, i - 6)); $('.days', el).innerHTML = days.map((d, i) => `<span class="${i === 6 ? 'is' : ''}">${weekday(d)[0]}</span>`).join('');
+    keyed($('.habits', el), store.S.habits, h => h.id, () => `<li><b></b><small></small><div class="wk">${days.map(() => `<button data-d="">${icon('tick')}</button>`).join('')}</div></li>`, (li, h) => {
+      setText($('b', li), h.name); const s = streak(store.S, h.id, T); setText($('small', li), s.now > 1 ? `${s.now} days in a row` : s.best > 1 ? `Best run ${s.best} days. Carry on.` : s.now ? 'Day one.' : 'Start any day.');
+      $$('[data-d]', li).forEach((b, i) => { const y = dayOf(store.S, days[i]).habits.includes(h.id); b.dataset.d = days[i]; b.setAttribute('aria-pressed', y); b.setAttribute('aria-label', `${h.name}, ${i === 6 ? 'today' : weekday(days[i])}`); }); });
+  },
+};

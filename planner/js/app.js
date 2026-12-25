@@ -1,0 +1,65 @@
+// Puts the Today page together and keeps it in step with what is saved.
+import { store, load, commit, today, dayOf } from './store.js';
+import { blank, sample } from './sample.js';
+import { weekday, monthName, hours } from './dates.js';
+import * as line from './dayline.js';
+import { sleep, water, pills, mood } from './body.js';
+import { money, coming } from './life.js';
+import { list, habits, listCount } from './plan.js';
+import { month } from './month.js';
+import { bar, mountBar, empty } from './quick.js';
+import { icon, compass, ring } from './ink.js';
+import { $, $$, on, sheet, wireSheet, toast, hideToast, sortable, setText, field } from './ui.js';
+const BOX = Object.fromEntries([sleep, water, pills, mood, money, coming, list, habits, month].map(b => [b.id, b]));
+let day = null; const live = new Map();
+
+const railBtn = (act, name, cls = '') => `<button data-act="${act}" class="${cls}" ${act === 'today' ? 'aria-current="page"' : ''}>${icon(act)}<span>${name}</span></button>`;
+function shell() {
+  $('#rail').innerHTML = `<div class="slab">${railBtn('add', 'Add anything', 'plus')}${railBtn('today', 'Today')}<span class="gap"></span>${railBtn('settings', 'Settings')}<button data-act="names" class="names" aria-label="Show names" aria-expanded="false">${icon('names')}</button></div>`;
+  $('#bar').innerHTML = `${railBtn('today', 'Today')}<button data-act="add" class="plus" aria-label="Add anything">${icon('add')}</button>${railBtn('settings', 'Settings')}`;
+  const act = b => ({ add: () => empty(), today: () => scrollTo({ top: 0, behavior: 'smooth' }), settings, names: () => b.setAttribute('aria-expanded', $('#rail').classList.toggle('open')) })[b.dataset.act]();
+  for (const n of ['#rail', '#bar']) on($(n), 'click', '[data-act]', act);
+  addEventListener('keydown', e => { if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName) && !$('#sheet').open) { e.preventDefault(); const q = $('#quick'); q.offsetParent ? q.focus() : empty(); } });
+  addEventListener('pointerdown', e => { if (!e.target.closest('#rail')) { $('#rail').classList.remove('open'); $('.names')?.setAttribute('aria-expanded', false); } });
+}
+function build() {
+  day = today(); live.clear(); line.hidePeek();
+  $('#page').innerHTML = `<header class="head"><h1><b>${+day.slice(8)}</b><span><strong>${weekday(day)}</strong><em>${monthName(day.slice(0, 7), true)}</em></span></h1><div class="word">${compass()}<span>Navigate</span></div>
+    <div class="side">${bar()}<div class="rings" role="group" aria-label="So far today">${ring('sleep', 'Sleep')}${ring('water', 'Water')}${ring('pills', 'Medicine')}${ring('list', 'List')}</div></div></header>${line.html()}<div class="boxes"></div><footer class="foot"></footer>`;
+  line.mount($('#page')); mountBar($('#page')); layout(); update();
+  $('.foot').addEventListener('click', e => { if (e.target.closest('button')) clearAll(); });
+}
+function layout() {
+  const wrap = $('.boxes'), want = store.S.boxes.filter(b => b.on && BOX[b.id]).map(b => b.id);
+  for (const [id, el] of live) if (!want.includes(id)) { el.remove(); live.delete(id); }
+  want.forEach((id, i) => { let el = live.get(id); const b = BOX[id]; if (!el) { el = document.createElement('section'); el.className = `box ${b.cls || ''}`; el.id = id; el.setAttribute('aria-label', b.name); el.innerHTML = b.html(); live.set(id, el); wrap.append(el); b.mount(el); b.update(el); } if (wrap.children[i] !== el) wrap.insertBefore(el, wrap.children[i] || null); });
+}
+function update() {
+  if (day !== today()) return build(); layout(); for (const [id, el] of live) BOX[id].update(el); line.update(); rings();
+  $('.foot').innerHTML = store.S.sample ? '<p>These days are made up, so you can feel the page.</p><button class="btn">Clear it all</button>' : '';
+}
+function rings() {
+  const d = dayOf(store.S, today()), { goal } = store.S.settings, took = store.S.pills.filter(p => d.pills[p.id] != null).length, [done, all] = listCount();
+  const set = (id, f, s, say) => { const r = $(`#ring-${id}`); $('.on', r).style.strokeDashoffset = 1 - Math.min(1, f || 0); r.classList.toggle('full', f >= 1); setText($('b', r), s); r.setAttribute('role', 'img'); r.setAttribute('aria-label', say); };
+  set('sleep', d.sleep / 480, d.sleep == null ? '0h' : `${Math.round(d.sleep / 6) / 10}h`.replace('.0', ''), `Sleep ${d.sleep == null ? 'not logged' : hours(d.sleep)}`); set('water', d.water / goal, `${d.water}/${goal}`, `Water ${d.water} of ${goal}`);
+  set('pills', took / store.S.pills.length, `${took}/${store.S.pills.length}`, `Medicine ${took} of ${store.S.pills.length}`); set('list', done / all, `${done}/${all}`, `List ${done} of ${all}`);
+}
+function clearAll() { const back = commit(S => { const keep = { boxes: S.boxes, settings: S.settings, covers: S.covers }; for (const k in S) delete S[k]; Object.assign(S, blank(today()), keep); }); scrollTo({ top: 0, behavior: 'smooth' }); toast('All clear. The page is yours.', back); }
+function settings() {
+  const S = store.S, s = S.settings, num = (n, l, min, max) => field(l, `<input name="${n}" type="number" inputmode="numeric" min="${min}" max="${max}" value="${s[n]}">`), hr = (n, a, b) => `<select name="${n}">${Array.from({ length: b - a + 1 }, (_, i) => a + i).map(h => `<option value="${h}" ${h === s[n] ? 'selected' : ''}>${h % 12 || 12} ${h % 24 < 12 ? 'am' : 'pm'}</option>`).join('')}</select>`;
+  sheet('Settings', `<h3>Boxes on Today</h3><p class="note">Drag to change the order. Switch off what you don’t want.</p><ul class="arr">${S.boxes.map(b => `<li data-id="${b.id}"><button class="grip" aria-hidden="true" tabindex="-1">${icon('grip')}</button><span>${BOX[b.id].name}</span><button class="round" data-mv="-1" aria-label="Move ${BOX[b.id].name} up">${icon('up')}</button><button class="round" data-mv="1" aria-label="Move ${BOX[b.id].name} down">${icon('down')}</button><label class="switch"><input type="checkbox" aria-label="Show ${BOX[b.id].name}" ${b.on ? 'checked' : ''}><i></i></label></li>`).join('')}</ul>
+    <h3>My day</h3><form class="set"><div class="two">${field('Day line starts', hr('start', 3, 11))}${field('Day line ends', hr('end', 18, 24))}</div><div class="two">${num('goal', 'Glasses a day', 1, 20)}${num('glass', 'One glass, in ml', 50, 1000)}</div>${num('hair', 'Head shower every, in days', 1, 14)}</form>
+    <h3>Made-up days</h3><div class="two acts">${S.sample ? '<button class="btn" data-clear>Clear it all</button>' : '<button class="btn" data-fill>Show made-up days again</button>'}</div><p class="note">Everything is saved in this browser only. Your phone, iPad and Mac won’t match yet.</p>`, el => {
+    const save = () => commit(S => { const old = new Map(S.boxes.map(b => [b.id, b])); S.boxes = $$('.arr li', el).map(li => ({ ...old.get(li.dataset.id), on: $('input', li).checked })); });
+    sortable(el, '.arr', 'li', save); $('.arr', el).addEventListener('change', save);
+    on(el, 'click', '[data-mv]', b => { const li = b.closest('li'); if (b.dataset.mv < 0) li.previousElementSibling?.before(li); else li.nextElementSibling?.after(li); b.focus(); save(); });
+    $('.set', el).addEventListener('change', e => { const i = e.target, v = Math.round(+i.value), lo = +i.min || 0, hi = +i.max || 99; if (!v || v < lo || v > hi) { i.value = store.S.settings[i.name]; return toast(`Pick a number from ${lo} to ${hi}.`); } commit(S => S.settings[i.name] = v); });
+    $('.set', el).addEventListener('submit', e => e.preventDefault());
+    on(el, 'click', '[data-clear]', () => { clearAll(); settings(); }); on(el, 'click', '[data-fill]', () => { const back = commit(S => { const keep = { boxes: S.boxes, settings: S.settings, covers: S.covers }; for (const k in S) delete S[k]; Object.assign(S, sample(today()), keep); }); settings(); toast('Made-up days are back.', back); });
+  });
+}
+await load(); wireSheet(); shell(); build();
+store.onchange = () => { hideToast(); update(); }; store.onfail = () => toast('This browser would not save that. Keep this tab open.');
+setInterval(() => { if (day !== today()) build(); else line.glide(); }, 5000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (day !== today()) build(); else line.glide(); } });
+document.fonts?.ready.then(() => line.update());

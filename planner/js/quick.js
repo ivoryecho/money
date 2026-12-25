@@ -1,0 +1,55 @@
+// Quick add: type normally, one thought per line. It says where each went, with an undo.
+import { store, commit, today, uid, openDay } from './store.js';
+import { parse, describe } from './parse.js';
+import { nowMin } from './dates.js';
+import { icon } from './ink.js';
+import { $, $$, esc, on, sheet } from './ui.js';
+const without = (key, ids) => S => S[key] = S[key].filter(x => !ids.includes(x.id));
+
+// Do it, and hand back exactly how to take only this one thing back.
+function put(p) {
+  const T = today(), D = S => openDay(S, T);
+  if (p.to === 'water') { commit(S => D(S).water += p.n); return S => D(S).water = Math.max(0, D(S).water - p.n); }
+  if (p.to === 'sleep') { const was = openDay(store.S, T).sleep; commit(S => D(S).sleep = p.min); return S => D(S).sleep = was; }
+  if (p.to === 'pill') { const was = openDay(store.S, T).pills[p.id]; commit(S => D(S).pills[p.id] ??= Math.floor(nowMin())); return S => { if (was == null) delete D(S).pills[p.id]; }; }
+  if (p.to === 'habit') { const had = openDay(store.S, T).habits.includes(p.id); commit(S => { if (!had) D(S).habits.push(p.id); }); return S => { if (!had) D(S).habits = D(S).habits.filter(x => x !== p.id); }; }
+  if (p.to === 'hair') { const had = store.S.hair.log.includes(T); commit(S => { if (!had) S.hair.log.push(T); }); return S => { if (!had) S.hair.log = S.hair.log.filter(x => x !== T); }; }
+  if (p.to === 'buy') { const add = p.items.map(text => ({ id: uid(), text, done: null })); commit(S => S.buy.push(...add)); return without('buy', add.map(x => x.id)); }
+  const id = uid();
+  if (p.to === 'money') { commit(S => { S.money.spends.push({ id, title: p.title, amt: p.amt, date: T }); if (S.money.safe != null) S.money.safe -= p.amt; }); return S => { const i = S.money.spends.findIndex(x => x.id === id); if (i < 0) return; S.money.spends.splice(i, 1); if (S.money.safe != null) S.money.safe += p.amt; }; }
+  if (p.to === 'event') { commit(S => S.events.push({ id, title: p.title, date: p.date, start: p.start, end: p.end, cal: p.cal, place: '', travel: 0, count: !!p.count, yearly: !!p.yearly, made: T })); return without('events', [id]); }
+  commit(S => S.tasks.push({ id, text: p.text, cal: p.cal, date: p.date, done: null, top: false, pri: p.pri || 0, ord: Math.max(0, ...S.tasks.map(t => t.ord)) + 1 })); return without('tasks', [id]);
+}
+const CHOICE = [['task', 'Tasks'], ['buy', 'To buy'], ['event', 'Calendar']];
+function results(ul, text) {
+  const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+  for (const line of lines) {
+    const p = parse(line, store.S, today()); if (!p) continue; let back = put(p), cur = p; const li = document.createElement('li'); ul.prepend(li);
+    const draw = ask => { const opts = [...(p.amt ? [['money', 'Money']] : []), ...CHOICE]; li.innerHTML = `<div><b>${esc(line)}</b><span>${esc(describe(cur, store.S, today()))}</span></div><button class="link" data-undo>Undo</button>${ask ? `<p>Not sure about this one. Is it right?</p><div class="chips">${opts.map(([k, l]) => `<button class="btn" data-to="${k}" aria-pressed="${k === cur.to}">${l}</button>`).join('')}</div>` : ''}`; };
+    draw(!p.sure);
+    li.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+      if ('undo' in b.dataset) { commit(back); li.innerHTML = `<div><b class="off">${esc(line)}</b><span>Taken back</span></div>`; }
+      else { const to = b.dataset.to; if (to !== cur.to) { commit(back); cur = { ...p, to, ...(to === 'buy' ? { items: [p.text] } : {}) }; back = put(cur); } draw(false); } });
+  }
+  return lines.length;
+}
+const hint = (out, v) => { const ls = v.split('\n').map(x => x.trim()).filter(Boolean), p = ls.length ? parse(ls.at(-1), store.S, today()) : null; out.textContent = p ? (p.sure ? describe(p, store.S, today()) : `${describe(p, store.S, today())}? I’ll check with you.`) : ''; };
+
+export const bar = () => `<form class="quick" role="search"><textarea id="quick" rows="1" placeholder="Type anything. Dentist tue 4pm" aria-label="Quick add" autocomplete="off" enterkeyhint="done"></textarea><button class="round go" aria-label="Add">${icon('add')}</button><div class="drop" hidden><p class="hint" aria-live="polite"></p><ul class="went"></ul><footer><span>Shift and Enter for a new line</span><button type="button" class="link" data-empty>Empty my head</button></footer></div></form>`;
+export function mountBar(root) {
+  const f = $('.quick', root), t = $('textarea', f), drop = $('.drop', f), ul = $('.went', f);
+  const grow = () => { t.style.height = 'auto'; t.style.height = Math.min(160, t.scrollHeight) + 'px'; hint($('.hint', f), t.value); };
+  t.onfocus = () => drop.hidden = false; t.oninput = grow;
+  t.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); f.requestSubmit(); } if (e.key === 'Escape') { t.blur(); drop.hidden = true; } };
+  f.onsubmit = e => { e.preventDefault(); if (results(ul, t.value)) { t.value = ''; grow(); } drop.hidden = false; t.focus(); };
+  $('[data-empty]', f).onclick = () => { const v = t.value; t.value = ''; grow(); drop.hidden = true; ul.innerHTML = ''; empty(v); };
+  addEventListener('pointerdown', e => { if (!drop.hidden && !f.contains(e.target)) { drop.hidden = true; ul.innerHTML = ''; } });
+  f.addEventListener('focusout', () => setTimeout(() => { if (!f.contains(document.activeElement) && document.activeElement !== document.body) { drop.hidden = true; ul.innerHTML = ''; } }, 0));
+}
+export function empty(v = '') {
+  sheet('Add anything', `<form class="dump"><textarea id="dump" rows="4" placeholder="Dentist tue 4pm&#10;Milk&#10;Coffee 250" aria-label="One thought per line" autocomplete="off">${esc(v)}</textarea><p class="hint" aria-live="polite"></p><footer><span class="note">One thought per line</span><button class="btn main">Add</button></footer></form><ul class="went"></ul>`, el => {
+    const f = $('form', el), t = $('textarea', f); t.focus(); t.setSelectionRange(v.length, v.length); t.oninput = () => hint($('.hint', f), t.value); hint($('.hint', f), v);
+    t.onkeydown = e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); f.requestSubmit(); } };
+    f.onsubmit = e => { e.preventDefault(); if (results($('.went', el), t.value)) { t.value = ''; hint($('.hint', f), ''); } t.focus(); };
+  });
+}

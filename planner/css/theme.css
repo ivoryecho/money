@@ -1,0 +1,27 @@
+/* Every colour in the planner lives here. Each look is one block. */
+:root[data-look=sand] {
+  color-scheme: light;
+  --desk: #E6DBC9;        /* the page */
+  --box: #FAF3E8;         /* boxes */
+  --raised: #FFFCF6;      /* things you press, and fields */
+  --ink: #2A2420;         /* text and drawings */
+  --quiet: #574C41;       /* small text */
+  --line: #CDBFA9;        /* dividers and empty tracks */
+  --accent: #9E4117;      /* today, the main action, things that need me */
+  --on-accent: #FFFCF6;
+  --done: #4A6848;
+  --wash: #C3D3CF;        /* the only tint: water */
+  --wash-deep: #A5BDB9;
+
+  --night: #2A2420;       /* the one bold panel */
+  --night-raised: #463C34;
+  --on-night: #FAF3E8;
+  --night-quiet: #CDBFA9;
+  --night-line: #6B5E52;
+
+  --lift: 0 1px 0 #fff inset, 0 1px 2px rgba(92, 66, 36, .22), 0 5px 12px -3px rgba(92, 66, 36, .26);
+  --press: 0 2px 5px rgba(92, 66, 36, .28) inset;
+  --night-lift: 0 1px 0 rgba(255, 240, 220, .16) inset, 0 4px 10px -2px rgba(0, 0, 0, .5);
+  --float: 0 2px 6px rgba(92, 66, 36, .14), 0 24px 60px -16px rgba(72, 48, 22, .42);
+  --veil: rgba(42, 36, 32, .42);
+}

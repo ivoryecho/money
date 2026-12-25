@@ -1,0 +1,44 @@
+// Every drawing, in one hand: a fine ink line, almost no colour.
+const r1 = x => Math.round(x * 10) / 10;
+export const svg = (w, h, body, cls = '') => `<svg class="ink ${cls}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${body}</svg>`;
+
+// Uneven rays, like a pen that lifts between strokes.
+const ray = (a, from, to, bend = .05) => { const p = (r, b = 0) => `${r1(Math.cos(a + b) * r)} ${r1(Math.sin(a + b) * r)}`; return `M${p(from)}Q${p((from + to) / 2, bend)} ${p(to)}`; };
+export const sun = (r = 11) => { let d = ''; for (let i = 0; i < 16; i++) d += ray(i / 16 * 6.283, r + 4 + (i % 3) * .6, r + (i % 2 ? 7.5 : 11.5) + (i * 7 % 3) * .5, i % 2 ? .05 : -.04); return `<g class="rays"><path d="${d}"/></g><circle class="disc" r="${r}"/><path class="hair" d="M${-r * .45} ${-r * .5}q${r * .4} ${-r * .3} ${r * .85} 0"/>`; };
+// Lit part of a moon, from a thin sliver (0) to full (1).
+export const moonLit = (r, p) => { p = Math.max(.04, Math.min(1, p)); const rx = r1(Math.abs(1 - 2 * p) * r); return `M0 ${-r}A${r} ${r} 0 0 1 0 ${r}A${rx} ${r} 0 0 ${p < .5 ? 0 : 1} 0 ${-r}z`; };
+export const moon = (r = 12) => `<circle class="dark" r="${r}"/><path class="disc" d="${moonLit(r, .34)}" transform="rotate(-24)"/><path class="hair" d="M${r + 6} ${-r}v5m-2.500-2.500h5M${-r - 7} ${-r + 3}v4m-2-2h4"/>`;
+
+export const compass = () => svg(48, 48, `<circle cx="24" cy="24" r="20"/><circle class="hair" cx="24" cy="24" r="16.500"/><path class="hair" d="M24 1.500v5M24 41.500v5M1.500 24h5M41.500 24h5M10 10l2.500 2.500M35.500 35.500L38 38M38 10l-2.500 2.500M12.500 35.500L10 38"/><g class="needle"><path class="solid" d="M24 10.500l3.600 13.500h-7.200z"/><path d="M24 37.500l3.600-13.500h-7.200z"/><circle class="paper" cx="24" cy="24" r="1.700"/></g>`);
+export const boat = `<g class="boat"><path class="paper" d="M-21 0L-7 2.500 0-15 7.500 2.200 21-.5Q17 9.500 11.500 12.500H-11Q-17 9 -21 0z"/><path d="M-7 2.500Q0 7 7.500 2.200M0-15L.4 12.300"/><path class="hair" d="M2.500-7l3 7.500M2.300-3l2 5M-13 7.500l5 3.500M-9.500 6.500l4 3.500"/></g>`;
+export const wave = (x, y, n) => `M${x} ${y}` + 'q4-3.500 8 0t8 0'.repeat(n);
+
+// Mood faces. Only eyes, a mouth and a line that nearly closes.
+const FACE = [
+  '<path d="M13.500 18l4.500 1.500M26.500 18L22 19.500"/><path d="M14 28.500q6-6.500 12 0"/>',
+  '<path class="dot" d="M15.500 18v1M24.500 18v1"/><path d="M15 27.500q5-3.500 10 0"/>',
+  '<path class="dot" d="M15.500 17.500v1.200M24.500 17.500v1.200"/><path d="M15 26.200q5 .5 10 0"/>',
+  '<path class="dot" d="M15.500 17v1.200M24.500 17v1.200"/><path d="M14.500 24.500q5.500 5 11 0"/>',
+  '<path d="M13 18.500q2.500-3.500 5 0M22 18.500q2.500-3.500 5 0"/><path d="M13.500 23.500q6.500 9.500 13 0-6.500 2-13 0z"/>',
+];
+export const face = i => svg(40, 40, `<path class="paper" d="M22 5.200C12 3.800 4.500 11 5 20.500 5.500 29.500 12.500 35.300 21 35c9-.4 14.500-7.500 14-15.500C34.500 11 29 5.500 19.500 5.300"/>${FACE[i]}`);
+export const mouth = i => svg(16, 12, `<path d="${['M3 9q5-6 10 0', 'M3 8q5-3 10 0', 'M3 6.500h10', 'M3 5q5 3.500 10 0', 'M2.500 3.500q5.500 9 11 0'][i]}"/>`);
+export const energy = i => { let d = ''; const n = [0, 4, 8, 8, 12][i], l = [0, 4, 4, 7, 9][i]; for (let k = 0; k < n; k++) d += ray(k / n * 6.283 - 1.57, 9.5, 9.5 + l - (k % 2 && i > 2 ? 2.5 : 0)); return svg(40, 40, `<g transform="translate(20 20)"><circle class="paper" r="6.500"/>${i === 0 ? '<path class="hair" d="M-4 2h8M-3 4.500h6"/>' : ''}<path d="${d}"/></g>`); };
+
+export const pill = () => svg(64, 64, `<g class="zz"><path d="M45 13h6l-6 7h6M54 6h4.500l-4.500 5.500h4.500"/></g><g class="spark"><path d="M11 17l4 4M8 30h5M53 17l-4 4M56 30h-5M32 3v5"/></g>
+  <g class="cap"><path class="paper" d="M21.500 32V21.500C21.500 15 26 11 32 11s10.500 4 10.500 10.500V32"/><path class="half" d="M21.500 32v10.500C21.500 49 26 53 32 53s10.500-4 10.500-10.500V32q-10.500 1.500-21 0z"/><path class="hair" d="M25.500 24v-3q.3-4 3.500-5.500"/></g>
+  <g class="shut"><path d="M24 33q2.200 2 4.400 0M35.600 33q2.200 2 4.400 0"/></g><g class="open"><path class="dot" d="M27.500 24.500v1.500M36.500 24.500v1.500"/><path d="M28.500 38.500q3.500 4 7 0"/></g>`);
+
+// Small line icons for the menu and buttons.
+const I = {
+  today: '<path d="M3 15.500h18M6.500 15.500a5.500 5.500 0 0 1 11 0M12 6V3.500M5.500 8.500L4 7M18.500 8.500L20 7M7 19h10"/>',
+  add: '<path d="M12 4.500v15M4.500 12h15"/>', minus: '<path d="M5 12h14"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  arrange: '<path d="M4 4.500h9v7H4zM16.500 4.500H20v7h-3.500zM4 15h5v4.500H4zM12.500 15H20v4.500h-7.500z"/>',
+  settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/>',
+  names: '<path d="M9 5.500l6.500 6.500L9 18.500"/>', more: '<path d="M4 7h16M4 12h16M4 17h10"/>',
+  grip: '<path class="dot" d="M9 6.500v.01M15 6.500v.01M9 12v.01M15 12v.01M9 17.500v.01M15 17.500v.01"/>', up: '<path d="M6 14.500l6-6 6 6"/>', down: '<path d="M6 9.500l6 6 6-6"/>',
+  tick: '<path class="tk" pathLength="1" d="M5 12.800q2.600 2.400 4.300 5.200Q12.500 10 19.500 5.500"/>', edit: '<path d="M4.500 19.500l1-4.500L16 4.500l3.500 3.500L9 18.500z"/>', image: '<path d="M4 5h16v14H4zM4 16l5-5 4 4 2.500-2.500L20 16.500"/><circle cx="15.500" cy="9" r="1.300"/>',
+};
+export const icon = k => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
+export const mark = cal => `<i class="mk ${cal}" role="img" aria-label="${cal === 'work' ? 'Work' : 'Personal'}"></i>`;
+export const ring = (id, name) => `<div class="ring" id="ring-${id}"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/><circle class="on" cx="24" cy="24" r="21" pathLength="1"/></svg><b></b><span>${name}</span></div>`;
