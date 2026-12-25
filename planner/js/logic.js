@@ -42,6 +42,18 @@ export function cycle(S, today) {
   return { last, day, on: open && day <= 10, forgot: open && day > 10, gaps: gaps.length, len, due: len ? add(last.start, len) : null };
 }
 export const bleeds = (S, d, today) => S.period.some(p => { if (d < p.start || d > today) return false; if (p.end) return d <= p.end; const later = S.period.some(q => q.start > p.start); return later ? d === p.start : diff(p.start, d) < 10; });
+// Slips: a past day when the water was not finished, or a brushing was not ticked. Days before the first one logged are left alone.
+const isBrush = s => /brush|teeth/i.test(s.name);
+export function tracked(S) {
+  const l = Object.keys(S.days).filter(d => !S.days[d].fake).sort();
+  return { water: l.find(d => S.days[d].water > 0) || null, brush: l.find(d => S.days[d].care?.am || S.days[d].care?.pm) || null };
+}
+export function slips(S, d, today, from = tracked(S)) {
+  const day = S.days[d], out = { water: false, brush: [] }; if (d >= today || day?.fake) return out;
+  out.water = !!from.water && d >= from.water && (day?.water || 0) < S.settings.goal;
+  if (from.brush && d >= from.brush) out.brush = ['am', 'pm'].filter(p => { const b = S.care[p].filter(isBrush); return b.length && !b.some(s => day?.care?.[p]?.ids.includes(s.id)); });
+  return out;
+}
 // Drinks, in ml. Only water counts towards the day's water; the rest are kept beside it.
 export const litres = ml => ml < 1000 ? `${ml} ml` : `${+(ml / 1000).toFixed(2)} L`;
 export function drink(day, d, at) { day.sips = [...(day.sips || []), { id: d.id, name: d.name, ml: d.ml, at, ...(d.water ? { water: true } : {}) }]; if (d.water) day.water += d.ml; }

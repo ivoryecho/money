@@ -123,3 +123,15 @@ test('care: weekday steps, skipping a day, cold days', () => {
   skip(s, fri, day, 'am', 'b', true); assert.equal(care(s, fri, 'am', fri).all, true); assert.equal(day.care.am.of, 1); skip(s, fri, day, 'am', 'b', false); assert.equal(care(s, fri, 'am', fri).all, false); assert.equal(day.skip, undefined);
   assert.equal(isCold(s, fri), false); s.weather.now = { day: fri, hi: 14 }; assert.equal(isCold(s, fri), true); day.feel = 'warm'; assert.equal(isCold(s, fri), false);
 });
+
+import { slips, tracked } from '../js/logic.js';
+test('slips: only past days, only once tracking began', () => {
+  const s = { settings: { goal: 2000 }, care: { am: [{ id: 'a', name: 'Brush' }], pm: [{ id: 'b', name: 'Brush teeth' }, { id: 'c', name: 'Face wash' }] }, days: { '2026-12-01': { water: 900, care: {}, fake: true }, '2026-12-25': { water: 2000, care: { am: { ids: ['a'] }, pm: { ids: ['c'] } } }, '2026-12-27': { water: 1999, care: { am: { ids: ['a'] }, pm: { ids: ['b'] } } } } }, T = '2026-12-28', f = d => { const x = slips(s, d, T); return [x.water, x.brush.join()]; };
+  assert.deepEqual(tracked(s), { water: '2026-12-25', brush: '2026-12-25' }); assert.deepEqual(f('2026-12-01'), [false, '']); assert.deepEqual(f('2026-12-24'), [false, '']); assert.deepEqual(f('2026-12-25'), [false, 'pm']);
+  assert.deepEqual(f('2026-12-26'), [true, 'am,pm']); assert.deepEqual(f('2026-12-27'), [true, '']); assert.deepEqual(f(T), [false, '']); s.care.am = []; assert.deepEqual(f('2026-12-26'), [true, 'pm']);
+});
+import { stream } from '../js/stream.js';
+test('the period line joins up from one day to the next', () => {
+  const ends = h => { const p = h.match(/M([^z]+)z/)[1].split('L'), at = x => p.filter(q => q.startsWith(`${x} `)).map(q => q.split(' ')[1]).join(); return [at(0), at(40)]; };
+  assert.equal(ends(stream([{ flow: 3 }], 1, 2))[1], ends(stream([{ flow: 2 }], 3, 0))[0]); assert.equal(ends(stream([{ flow: 0, first: true }], 0, 3))[1], ends(stream([{ flow: 3, last: true }], 0, 0))[0]);
+});

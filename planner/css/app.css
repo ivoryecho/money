@@ -190,3 +190,6 @@ dialog { border: 0; padding: 0; color: inherit; background: var(--box); border-r
 @container (min-width: 600px) { #mine .tasks { grid-template-columns: repeat(2, minmax(0, 1fr)); } #mine .task:nth-child(2)::before { display: none; } #mine form { max-width: calc(50% - 16px); } }
 @media (max-width: 1360px) { .stack { flex-basis: 420px; } }
 @media (max-width: 1000px) { .stack { display: contents; } }
+
+/* A small cup fills with its own colour once you have had one today */
+.brew { stroke: none; opacity: 0; } .had .brew { opacity: 1; } .brew.coffee { fill: var(--coffee); } .brew.juice { fill: var(--juice); } .brew.tea { fill: var(--tea); } .brew.cola { fill: var(--cola); }

@@ -50,9 +50,12 @@ function editSteps(part, fresh) {
 /* The small shelf on Today */
 export const care = {
   id: 'care', name: 'Self-care', cls: 'flat', part: null,
-  html: () => { const p = care.part = partNow(nowMin()); return `<header><h2>Self-care</h2>${seg('cpart', [['am', 'Morning'], ['pm', 'Evening']], p)}<a class="link" href="#care">Hair and steps</a></header><div class="both" data-now="${p}">${['am', 'pm'].map(k => `<div data-p="${k}"><p><b>${PART[k]}</b><span class="left"></span><span class="up-here"></span></p>${shelf(k)}</div>`).join('')}</div>`; },
-  mount(el) { wireShelf(el); el.addEventListener('change', e => { $('.both', el).dataset.now = care.part = e.target.value; }); },
-  update(el) { for (const x of $$('[data-p]', el)) { paintShelf($('.shelf', x)); setText($('.left', x), said(x.dataset.p)); paintUp(x, x.dataset.p); } },
+  html: () => { const p = care.part = partNow(nowMin()); return `<header><h2>Self-care</h2>${seg('cpart', [['am', 'Morning'], ['pm', 'Evening']], p)}<a class="link" href="#care">Hair and steps</a></header><div class="both" data-now="${p}">${['am', 'pm'].map(k => `<div data-p="${k}"><p><b>${PART[k]}</b><span class="left"></span><span class="up-here"></span></p>${shelf(k)}</div>`).join('')}</div><div class="wash-next"><i></i><p><small>Next head shower</small><b></b><span></span></p><button class="btn" data-washed></button></div>`; },
+  mount(el) { wireShelf(el); $('.wash-next i', el).innerHTML = icon('drop'); on(el, 'click', '.wash-next [data-washed]', () => { const T = today(), h = hair(store.S, T); if (!h.due) return otherDay(); if (h.doneToday) return toast('Taken back.', commit(S => wash(S, T, false))); const back = washed(T); toast(nextSaid(), back); }); el.addEventListener('change', e => { $('.both', el).dataset.now = care.part = e.target.value; }); },
+  update(el) { for (const x of $$('[data-p]', el)) { paintShelf($('.shelf', x)); setText($('.left', x), said(x.dataset.p)); paintUp(x, x.dataset.p); }
+    const T = today(), h = hair(store.S, T), left = h.due ? diff(T, h.due) : null, w = $('.wash-next', el), b = $('[data-washed]', w), now = h.due && left <= 0; w.classList.toggle('wet', h.doneToday);
+    setText($('b', w), !h.due ? 'When was the last one?' : h.late ? `${days(h.late)} late` : !left ? 'Today' : left === 1 ? 'Tomorrow' : `In ${days(left)}`); setText($('span', w), !h.due ? '' : h.late ? 'It waits for you' : `${weekday(h.due)}, ${short(h.due)}`);
+    setText(b, !h.due ? 'Add it' : h.doneToday ? 'Undo today' : 'Done today'); b.classList.toggle('main', !!now); },
 };
 
 /* Hair */

@@ -67,7 +67,7 @@ export const water = {
     <div class="sips w" role="group" aria-label="Water"></div><div class="sips o" role="group" aria-label="Other drinks"></div><p class="also"></p>`,
   mount(el) {
     const take = d => { const from = this.goalFrac(); log(x => drink(x, d, Math.floor(nowMin()))); if (d.water) { this.st.until = performance.now() + Math.min(2600, 600 + (this.goalFrac() - from) * 4600); this.run(el); } };
-    on(el, 'click', '[data-k]', b => take(store.S.drinks.find(d => d.id === b.dataset.k))); $('.scene', el).onclick = () => { const d = store.S.drinks.find(d => d.water); if (d) take(d); };
+    on(el, 'click', '[data-k]', b => { const d = store.S.drinks.find(d => d.id === b.dataset.k); take(d); if (!d.water && !calm()) $('.brew', b)?.animate([{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 800, easing: 'cubic-bezier(.3,.7,.3,1)' }); }); $('.scene', el).onclick = () => { const d = store.S.drinks.find(d => d.water); if (d) take(d); };
     $('[data-less]', el).onclick = () => log(undrink); $('[data-edit]', el).onclick = editDrinks;
     const f = this.goalFrac(); this.st = { lift: 0, level: f, jug: 1 - f, amp: 0, until: 0, koi: f >= 1 ? 1 : 0, swim: 0, u: 0 }; this.paint(el, 0);
     $('.scene', el).addEventListener('pointerenter', () => { if (this.goalFrac() >= 1) { this.st.swim = Math.max(this.st.swim, 2.4); this.run(el); } });
@@ -76,7 +76,7 @@ export const water = {
   update(el) {
     const d = D(), n = d.water, { goal } = store.S.settings, last = d.sips?.at(-1), big = litres(n).split(' '); $('.count b', el).innerHTML = `${big[0]}<small>${big[1]}</small>`; setText($('.count span', el), `of ${litres(goal)}`);
     const less = $('[data-less]', el); less.disabled = !n && !last; less.setAttribute('aria-label', last ? `Take back ${last.name.toLowerCase()}, ${litres(last.ml)}` : 'Take some water back'); el.classList.toggle('full', n >= goal);
-    for (const [q, list] of [['.w', store.S.drinks.filter(x => x.water)], ['.o', store.S.drinks.filter(x => !x.water)]]) keyed($(`.sips${q}`, el), list, x => x.id, () => '<button><i></i><span><b></b><small></small></span></button>', (b, x) => { const w = `${x.name}|${x.ml}`; if (b.dataset.w === w) return; b.dataset.w = w; $('i', b).innerHTML = drawing(x); setText($('b', b), x.water ? litres(x.ml) : x.name); setText($('small', b), x.water ? '' : litres(x.ml)); b.setAttribute('aria-label', `${x.name}, ${litres(x.ml)}`); });
+    for (const [q, list] of [['.w', store.S.drinks.filter(x => x.water)], ['.o', store.S.drinks.filter(x => !x.water)]]) keyed($(`.sips${q}`, el), list, x => x.id, () => '<button><i></i><span><b></b><small></small></span></button>', (b, x) => { b.classList.toggle('had', !x.water && !!d.sips?.some(s => s.id === x.id)); const w = `${x.name}|${x.ml}`; if (b.dataset.w === w) return; b.dataset.w = w; $('i', b).innerHTML = drawing(x); setText($('b', b), x.water ? litres(x.ml) : x.name); setText($('small', b), x.water ? '' : litres(x.ml)); b.setAttribute('aria-label', `${x.name}, ${litres(x.ml)}`); });
     const also = others(d); $('.also', el).hidden = !also; setText($('.also', el), also ? `Also today: ${also}` : '');
     if (this.st) this.run(el);
   },

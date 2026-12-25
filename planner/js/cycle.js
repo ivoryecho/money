@@ -1,4 +1,4 @@
-// The period log: when it started, when it ended, how it was. Kept to Today and Self-care, never on the calendar.
+// The period log: when it started, when it ended, how it was. Logged on Today and Self-care; the calendar shows it on the month and the year only.
 import { store, commit, today, dayOf, openDay, uid } from './store.js';
 import { cycle, bleeds } from './logic.js';
 import { add, diff, long, short, near, weekday } from './dates.js';
