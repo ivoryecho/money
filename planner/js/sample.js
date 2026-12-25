@@ -3,12 +3,12 @@ import { add, ym, nowMin } from './dates.js';
 const BOXES = ['list', 'work', 'money', 'coming', 'trip', 'habits', 'month', 'sleep', 'water', 'pills', 'mood'];
 export const blank = today => ({
   v: 1, sample: false, settings: { glass: 250, goal: 8, start: 6, end: 24, hair: 3, order: 2 },
-  boxes: BOXES.map(id => ({ id, on: true })), events: [], tasks: [], projects: [], repeats: [], made: [], buy: [], pills: [], habits: [{ id: 'read', name: 'I read today' }], days: {},
+  boxes: BOXES.map(id => ({ id, on: true })), events: [], tasks: [], jobs: [{ id: 'main', name: 'Main job', main: true, done: null }], projects: [], repeats: [], made: [], buy: [], pills: [], habits: [{ id: 'read', name: 'I read today' }], days: {},
   hair: { log: [] }, money: { safe: null, spends: [], bills: [] }, pad: ym(today), covers: {},
 });
 // Made-up things have these short ids. Anything else was added for real, and stays when the made-up days go.
-const MADE_UP = /^[tejr]\d+$/;
-export const real = S => { const own = k => S[k].filter(x => !MADE_UP.test(x.id)); return { tasks: own('tasks').map(t => MADE_UP.test(t.project) ? { ...t, project: null, date: t.date || S.pad + '-01' } : t), events: own('events'), projects: own('projects'), repeats: own('repeats'), made: S.made, patches: S.patches }; };
+const MADE_UP = /^[tejrw]\d+$/;
+export const real = S => { const own = k => S[k].filter(x => !MADE_UP.test(x.id)); return { tasks: own('tasks').map(t => MADE_UP.test(t.project) ? { ...t, project: null, date: t.date || S.pad + '-01' } : t), events: own('events'), jobs: own('jobs'), projects: own('projects'), repeats: own('repeats'), made: S.made, patches: S.patches }; };
 export function sample(today) {
   const S = blank(today), D = k => add(today, k); S.sample = true;
   const now = nowMin(), soon = now > 540 && now < 1200 ? Math.ceil((now + 38) / 5) * 5 : 960;
@@ -20,7 +20,8 @@ export function sample(today) {
   const tk = (id, text, cal, more) => ({ id, text, cal, date: today, done: null, top: false, pri: 0, ord: +id.slice(1), ...more });
   S.tasks = [tk('t1', 'Send the packaging files to print', 'work', { top: true, pri: 3 }), tk('t2', 'Choose three colours for the hallway', 'home', { top: true }), tk('t3', 'Call the tailor about the blouse', 'home', { top: true, done: today }),
     tk('t4', 'Reply to Farhan about the icon set', 'work', { date: D(-1) }), tk('t5', 'Renew the library card', 'home'), tk('t6', 'Water the money plant', 'home', { done: today }), tk('t7', 'Sharpen pencils, order 4B', 'home', { pri: 1 })];
-  S.projects = [{ id: 'j1', name: 'Tea box packaging', due: D(12), done: false, note: 'Uncoated stock, two inks only.\nPrinter needs files a week before.' }, { id: 'j2', name: 'Icon set', due: D(6), done: false, note: 'Farhan wants 24 px and 32 px.' }, { id: 'j3', name: 'Portfolio refresh', due: null, done: false, note: '' }];
+  S.jobs = [{ id: 'main', name: 'Studio', main: true, done: null }, { id: 'w1', name: 'Tea company', main: false, done: null }];
+  S.projects = [{ id: 'j1', job: 'w1', name: 'Tea box packaging', due: D(12), done: false, note: 'Uncoated stock, two inks only.\nPrinter needs files a week before.' }, { id: 'j2', name: 'Icon set', due: D(6), done: false, note: 'Farhan wants 24 px and 32 px.' }, { id: 'j3', name: 'Portfolio refresh', due: null, done: false, note: '' }];
   S.tasks[0].project = 'j1'; S.tasks[3].project = 'j2';
   const step = (id, project, text, date, done = null) => tk(id, text, 'work', { project, date, done });
   S.tasks.push(step('t11', 'j1', 'Measure the inner tray', D(-6), D(-6)), step('t12', 'j1', 'Ink the leaf border', D(-3), D(-2)), step('t13', 'j1', 'Pick the paper stock', D(-2), D(-2)), step('t14', 'j1', 'Check the first proof', D(5)), step('t15', 'j1', 'Photograph the finished box', null),

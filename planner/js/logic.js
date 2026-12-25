@@ -1,5 +1,6 @@
 // The rules, with no drawing in them, so they can be tested on their own.
 import { add, diff, n, ym, addM, dim, clock, near } from './dates.js';
+import { inJob, off, tag } from './jobs.js';
 
 // Head shower: always counted from the day it was really done, never from the plan.
 export const hairLast = S => S.hair.log.at(-1) || null;
@@ -23,18 +24,18 @@ export function headline(events, now) {
   return { big, small: next.travel ? (leave <= now ? 'Time to leave.' : `Leave by ${clock(leave, false)}.`) : next.place ? `${next.place}.` : 'Nothing before that.', id: next.id, go: next.travel && leave <= now };
 }
 
-export const todayTasks = (S, d) => S.tasks.filter(t => t.done ? t.done === d : t.date && t.date <= d).sort((a, b) => !!b.top - !!a.top || a.ord - b.ord);
+export const todayTasks = (S, d) => S.tasks.filter(t => t.done ? t.done === d : t.date && t.date <= d && !off(S, t)).sort((a, b) => !!b.top - !!a.top || a.ord - b.ord);
 
 // Work: today, what slipped from earlier days, and the seven days after today.
-export function workDay(S, d) {
-  const t = S.tasks.filter(t => t.cal === 'work').sort((a, b) => !!b.top - !!a.top || a.ord - b.ord);
-  return { events: eventsOn(S, d).filter(e => e.cal === 'work'), tasks: t.filter(t => t.done ? t.done === d : t.date === d), carried: t.filter(t => !t.done && t.date && t.date < d) };
+export function workDay(S, d, job) {
+  const t = S.tasks.filter(t => t.cal === 'work' && inJob(S, t, job) && (t.done || !off(S, t))).sort((a, b) => !!b.top - !!a.top || a.ord - b.ord);
+  return { events: eventsOn(S, d).filter(e => e.cal === 'work' && inJob(S, e, job)), tasks: t.filter(t => t.done ? t.done === d : t.date === d), carried: t.filter(t => !t.done && t.date && t.date < d) };
 }
-export function workAhead(S, d) {
+export function workAhead(S, d, job) {
   const end = add(d, 7), inWeek = x => x.date > d && x.date <= end, name = id => S.projects.find(p => p.id === id)?.name;
-  return [...S.events.filter(e => e.cal === 'work').map(e => ({ kind: 'event', id: e.id, date: dateOf(e, d), title: e.title, sub: e.start != null ? clock(e.start) : 'All day', at: e.start ?? -1 })),
-    ...S.tasks.filter(t => t.cal === 'work' && t.date && !t.done).map(t => ({ kind: 'task', id: t.id, date: t.date, title: t.text, sub: [name(t.project) || 'Task', t.memo].filter(Boolean).join(', '), at: 1440 })),
-    ...S.projects.filter(p => p.due && !p.done).map(p => ({ kind: 'project', id: p.id, date: p.due, title: p.name, sub: 'Project due', at: 1441 }))].filter(inWeek).sort((a, b) => n(a.date) - n(b.date) || a.at - b.at);
+  return [...S.events.filter(e => e.cal === 'work' && inJob(S, e, job)).map(e => ({ kind: 'event', id: e.id, date: dateOf(e, d), title: e.title, sub: [e.start != null ? clock(e.start) : 'All day', !job && tag(S, e)].filter(Boolean).join(', '), at: e.start ?? -1 })),
+    ...S.tasks.filter(t => t.cal === 'work' && t.date && !t.done && !off(S, t) && inJob(S, t, job)).map(t => ({ kind: 'task', id: t.id, date: t.date, title: t.text, sub: [!job && tag(S, t), name(t.project) || 'Task', t.memo].filter(Boolean).join(', '), at: 1440 })),
+    ...S.projects.filter(p => p.due && !p.done && !off(S, p) && inJob(S, p, job)).map(p => ({ kind: 'project', id: p.id, date: p.due, title: p.name, sub: 'Project due', at: 1441 }))].filter(inWeek).sort((a, b) => n(a.date) - n(b.date) || a.at - b.at);
 }
 export const progress = (S, id) => { const t = S.tasks.filter(t => t.project === id); return { done: t.filter(t => t.done).length, all: t.length }; };
 
@@ -53,7 +54,7 @@ export function streak(S, id, today) {
 export function coming(S, today) {
   const out = S.events.map(e => ({ kind: 'event', id: e.id, date: dateOf(e, today), title: e.title, sub: e.start != null ? clock(e.start) : 'All day', at: e.start ?? -1, cal: e.cal })).filter(e => e.date > today);
   const h = hair(S, today); if (h.due > today) out.push({ kind: 'hair', id: 'hair', date: h.due, title: 'Head shower', sub: 'and scalp oil', at: -1, cal: 'home' });
-  for (const p of S.projects) if (p.due > today && !p.done) out.push({ kind: 'project', id: p.id, date: p.due, title: p.name, sub: 'Project due', at: 1441, cal: 'work' });
+  for (const p of S.projects) if (p.due > today && !p.done && !off(S, p)) out.push({ kind: 'project', id: p.id, date: p.due, title: p.name, sub: 'Project due', at: 1441, cal: 'work' });
   return out.sort((a, b) => n(a.date) - n(b.date) || a.at - b.at);
 }
 export const nextBill = (S) => S.money.bills.filter(b => !b.paid).sort((a, b) => n(a.date) - n(b.date))[0];
@@ -71,7 +72,7 @@ export function lookBack(S, month, today) {
     full: logged.filter(([, x]) => x.water >= S.settings.goal).length,
     tasks: S.tasks.filter(t => t.done && ym(t.done) === month).length,
     habits: S.habits.map(h => ({ name: h.name, n: logged.filter(([, x]) => x.habits.includes(h.id)).length })),
-    left: S.tasks.filter(t => !t.done && t.date && ym(t.date) <= month),
+    left: S.tasks.filter(t => !t.done && t.date && ym(t.date) <= month && !off(S, t)),
     days, any: logged.length > 0,
   };
 }

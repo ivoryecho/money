@@ -3,47 +3,51 @@ import { store, commit, today, uid } from './store.js';
 import { hhmm, fromHhmm, near } from './dates.js';
 import { $, $$, esc, sheet, closeSheet, seg, field, toggle, toast, on } from './ui.js';
 import { icon } from './ink.js';
-import { nth, replan } from './repeat.js';
+import { nth, replan, fill } from './repeat.js';
+import { live, mainJob, jobOf, holds, finishJob, reopenJob, makeMain, off } from './jobs.js';
 const CAL = [['home', 'Personal'], ['work', 'Work']];
 const foot = (del, save = 'Save') => `<footer>${del ? `<button type="button" class="btn quiet" data-del>${del}</button>` : '<span></span>'}<button class="btn main">${save}</button></footer>`;
+
+// Which job something is for. Only asked once there is more than one.
+const jobPick = (x, seed) => { const S = store.S, at = x ? jobOf(S, x) : S.jobs.find(j => j.id === seed) || mainJob(S), all = S.jobs.filter(j => !j.done || j === at); return all.length < 2 ? '' : field('For', `<select name="job">${all.map(j => `<option value="${esc(j.id)}" ${j === at ? 'selected' : ''}>${esc(j.name)}</option>`).join('')}</select>`); };
 
 export function editEvent(id, seed = {}) {
   const e = store.S.events.find(x => x.id === id) || { title: '', date: today(), start: 960, end: 1020, cal: 'home', place: '', travel: 0, count: false, ...seed }, all = e.start == null;
   sheet(id ? 'Edit event' : 'New event', `<form>${field('What', `<input name="title" value="${esc(e.title)}" autocomplete="off" required>`)}${field('Day', `<input type="date" name="date" value="${e.date}" required>`)}
     ${toggle('all', 'All day', all)}<div class="two" ${all ? 'hidden' : ''}>${field('From', `<input type="time" name="start" value="${hhmm(e.start ?? 960)}">`)}${field('To', `<input type="time" name="end" value="${hhmm(e.end ?? 1020)}">`)}</div>
-    ${seg('cal', CAL, e.cal)}<div class="two">${field('Where', `<input name="place" value="${esc(e.place)}" autocomplete="off">`)}${field('Minutes to get there', `<input name="travel" inputmode="numeric" value="${e.travel || ''}" placeholder="0">`)}</div>${toggle('count', 'Count the days to it', e.count)}${toggle('yearly', 'Comes back every year', e.yearly)}<p class="err" role="alert"></p>${foot(id && 'Delete')}</form>`, el => {
-    const f = $('form', el); if (!id) f.title.focus(); f.all.onchange = () => $('.two', f).hidden = f.all.checked;
+    ${seg('cal', CAL, e.cal)}<div data-job ${e.cal === 'work' ? '' : 'hidden'}>${jobPick(id && e, e.job)}</div><div class="two">${field('Where', `<input name="place" value="${esc(e.place)}" autocomplete="off">`)}${field('Minutes to get there', `<input name="travel" inputmode="numeric" value="${e.travel || ''}" placeholder="0">`)}</div>${toggle('count', 'Count the days to it', e.count)}${toggle('yearly', 'Comes back every year', e.yearly)}<p class="err" role="alert"></p>${foot(id && 'Delete')}</form>`, el => {
+    const f = $('form', el); if (!id) f.title.focus(); f.all.onchange = () => $('.two', f).hidden = f.all.checked; f.addEventListener('change', () => $('[data-job]', f).hidden = f.cal.value !== 'work');
     f.onsubmit = ev => { ev.preventDefault(); const allDay = f.all.checked, s = fromHhmm(f.start.value || '16:00'), t = fromHhmm(f.end.value || '17:00'), title = f.elements.title.value.trim();
       if (!title) return; if (!allDay && t <= s) return $('.err', f).textContent = 'It ends before it starts. Change one of the times.';
-      const v = { title, date: f.date.value, start: allDay ? null : s, end: allDay ? null : t, cal: f.cal.value, place: f.place.value.trim(), travel: Math.max(0, parseInt(f.travel.value) || 0), count: f.count.checked, yearly: f.yearly.checked };
+      const v = { title, date: f.date.value, start: allDay ? null : s, end: allDay ? null : t, cal: f.cal.value, job: f.job?.value || e.job, place: f.place.value.trim(), travel: Math.max(0, parseInt(f.travel.value) || 0), count: f.count.checked, yearly: f.yearly.checked };
       const back = commit(S => { const x = S.events.find(x => x.id === id); x ? Object.assign(x, v) : S.events.push({ id: uid(), made: today(), ...v }); }); closeSheet(); toast(id ? `${title} saved.` : `${title} added, ${near(v.date, today())}.`, back); };
     const d = $('[data-del]', f); if (d) d.onclick = () => { const back = commit(S => S.events = S.events.filter(x => x.id !== id)); closeSheet(); toast(`${e.title} deleted.`, back); };
   });
 }
 export function editTask(id) {
   const t = store.S.tasks.find(x => x.id === id); if (!t) return;
-  sheet('Edit task', `<form>${field('What', `<input name="text" value="${esc(t.text)}" autocomplete="off" required>`)}${field('Day', `<input type="date" name="date" value="${t.date || ''}">`)}${field('Note', `<input name="memo" value="${esc(t.memo || '')}" autocomplete="off">`)}${seg('cal', CAL, t.cal)}${store.S.projects.length ? `<div data-proj ${t.cal === 'work' ? '' : 'hidden'}>${field('Project', `<select name="project"><option value="">None</option>${store.S.projects.map(p => `<option value="${p.id}" ${p.id === t.project ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>`)}</div>` : ''}
+  sheet('Edit task', `<form>${field('What', `<input name="text" value="${esc(t.text)}" autocomplete="off" required>`)}${field('Day', `<input type="date" name="date" value="${t.date || ''}">`)}${field('Note', `<input name="memo" value="${esc(t.memo || '')}" autocomplete="off">`)}${seg('cal', CAL, t.cal)}${store.S.projects.length ? `<div data-proj ${t.cal === 'work' ? '' : 'hidden'}>${field('Project', `<select name="project"><option value="">None</option>${store.S.projects.filter(p => p.id === t.project || !off(store.S, p)).map(p => `<option value="${p.id}" ${p.id === t.project ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>`)}</div>` : ''}<div data-job ${t.cal === 'work' && !t.project ? '' : 'hidden'}>${jobPick(t)}</div>
     <fieldset><legend>Priority</legend>${seg('pri', [[0, 'None'], [1, 'Low'], [2, 'Medium'], [3, 'High']], t.pri)}</fieldset>${toggle('top', 'In my top 3', t.top)}${foot('Delete')}</form>`, el => {
-    const f = $('form', el), pj = $('[data-proj]', f); if (pj) f.addEventListener('change', () => pj.hidden = f.cal.value !== 'work');
+    const f = $('form', el), pj = $('[data-proj]', f); f.addEventListener('change', () => { const w = f.cal.value === 'work'; if (pj) pj.hidden = !w; $('[data-job]', f).hidden = !w || !!f.project?.value; });
     f.onsubmit = ev => { ev.preventDefault(); const text = f.elements.text.value.trim(); if (!text) return; const top = f.top.checked; if (top && !t.top && topFull()) return toast('Your top 3 is full. Move one out first.');
       if (!f.date.value && (top || !(f.cal.value === 'work' && f.project?.value))) return toast('Pick a day. Only project steps can wait without one.');
-      const v = { text, memo: f.memo.value.trim(), date: f.date.value || null, project: f.cal.value === 'work' && f.project?.value || null, cal: f.cal.value, pri: +f.pri.value, top }; const back = commit(S => Object.assign(S.tasks.find(x => x.id === id), v)); closeSheet(); if (v.date && v.date > today()) toast(`Moved to ${near(v.date, today())}.`, back); };
+      const v = { text, memo: f.memo.value.trim(), date: f.date.value || null, project: f.cal.value === 'work' && f.project?.value || null, cal: f.cal.value, job: f.job?.value || t.job, pri: +f.pri.value, top }; const back = commit(S => Object.assign(S.tasks.find(x => x.id === id), v)); closeSheet(); if (v.date && v.date > today()) toast(`Moved to ${near(v.date, today())}.`, back); };
     $('[data-del]', f).onclick = () => { const back = commit(S => S.tasks = S.tasks.filter(x => x.id !== id)); closeSheet(); toast('Task deleted.', back); };
   });
 }
-export function editProject(id, then) {
+export function editProject(id, then, job) {
   const p = store.S.projects.find(x => x.id === id) || { name: '', due: '', done: false };
-  sheet(id ? 'Edit project' : 'New project', `<form>${field('Name', `<input name="pname" value="${esc(p.name)}" autocomplete="off" required>`)}${field('Due, if it has an end', `<input type="date" name="due" value="${p.due || ''}">`)}${id ? toggle('fin', 'Finished', p.done) : ''}${foot(id && 'Delete', id ? 'Save' : 'Start project')}</form>`, el => {
+  sheet(id ? 'Edit project' : 'New project', `<form>${field('Name', `<input name="pname" value="${esc(p.name)}" autocomplete="off" required>`)}${p.rep ? '' : jobPick(id && p, job)}${field('Due, if it has an end', `<input type="date" name="due" value="${p.due || ''}">`)}${id ? toggle('fin', 'Finished', p.done) : ''}${foot(id && 'Delete', id ? 'Save' : 'Start project')}</form>`, el => {
     const f = $('form', el); if (!id) f.pname.focus();
-    f.onsubmit = ev => { ev.preventDefault(); const name = f.pname.value.trim(), nid = id || uid(); if (!name) return; const v = { name, due: f.due.value || null, done: !!f.fin?.checked }; then?.(nid); const back = commit(S => { const x = S.projects.find(x => x.id === id); x ? Object.assign(x, v) : S.projects.push({ id: nid, note: '', ...v }); }); closeSheet(); toast(id ? 'Saved.' : `${name} started.`, back); };
-    const d = $('[data-del]', f); if (d) d.onclick = () => { const back = commit(S => { S.projects = S.projects.filter(x => x.id !== id); S.tasks = S.tasks.filter(t => t.project !== id || t.date); S.tasks.forEach(t => { if (t.project === id) t.project = null; }); }); closeSheet(); toast(`${p.name} deleted. Its dated tasks stay in your list.`, back); };
+    f.onsubmit = ev => { ev.preventDefault(); const name = f.pname.value.trim(), nid = id || uid(); if (!name) return; const v = { name, job: f.job?.value || p.job || job || mainJob(store.S).id, due: f.due.value || null, done: !!f.fin?.checked }; then?.(nid); const back = commit(S => { const x = S.projects.find(x => x.id === id); x ? Object.assign(x, v) : S.projects.push({ id: nid, note: '', ...v }); }); closeSheet(); toast(id ? 'Saved.' : `${name} started.`, back); };
+    const d = $('[data-del]', f); if (d) d.onclick = () => { const back = commit(S => { S.projects = S.projects.filter(x => x.id !== id); S.tasks = S.tasks.filter(t => t.project !== id || t.date); S.tasks.forEach(t => { if (t.project === id) { t.project = null; t.job = p.job; } }); }); closeSheet(); toast(`${p.name} deleted. Its dated tasks stay in your list.`, back); };
   });
 }
 // Something that comes back: the same days each month, or certain weekdays.
-export function editRepeat(id) {
+export function editRepeat(id, job) {
   const r = store.S.repeats.find(x => x.id === id) || { name: '', kind: 'month', steps: [{ id: uid(), text: '', day: 1 }], days: [], every: 1, from: today() };
   const row = s => `<li data-id="${s.id}"><input aria-label="Step" name="n" value="${esc(s.text)}" placeholder="What to do" autocomplete="off"><select aria-label="Day of the month" name="d">${Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}" ${i + 1 === s.day ? 'selected' : ''}>${i < 30 ? nth(i + 1) : 'Last day'}</option>`).join('')}</select><button type="button" class="round" data-rm aria-label="Remove">${icon('close')}</button></li>`;
-  sheet(id ? 'Edit what repeats' : 'Something that repeats', `<form>${field('Name', `<input name="rname" value="${esc(r.name)}" autocomplete="off" required>`)}${seg('kind', [['month', 'Days of the month'], ['week', 'Weekdays']], r.kind)}
+  sheet(id ? 'Edit what repeats' : 'Something that repeats', `<form>${field('Name', `<input name="rname" value="${esc(r.name)}" autocomplete="off" required>`)}${jobPick(id && r, job)}${seg('kind', [['month', 'Days of the month'], ['week', 'Weekdays']], r.kind)}
     <div data-k="month"><ul class="edit steps">${(r.steps || [{ id: uid(), text: '', day: 1 }]).map(row).join('')}</ul><button type="button" class="btn quiet" data-more>${icon('add')}Add a step</button><p class="note">A day that falls on a weekend moves to the nearest weekday.</p></div>
     <div data-k="week"><div class="wd" role="group" aria-label="Days">${[1, 2, 3, 4, 5, 6, 0].map((d, i) => `<label><input type="checkbox" name="wd" value="${d}" ${r.days?.includes(d) ? 'checked' : ''}><span>${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][i]}</span></label>`).join('')}</div><div class="two">${field('How often', `<select name="every">${['Every week', 'Every other week', 'Every 3 weeks', 'Every 4 weeks'].map((l, i) => `<option value="${i + 1}" ${i + 1 === r.every ? 'selected' : ''}>${l}</option>`).join('')}</select>`)}${field('Counting from', `<input type="date" name="from" value="${r.from || today()}">`)}</div></div>
     <p class="err" role="alert"></p>${foot(id && 'Stop repeating')}</form>`, el => {
@@ -52,12 +56,27 @@ export function editRepeat(id) {
     f.onsubmit = ev => { ev.preventDefault(); const name = f.rname.value.trim(), kind = f.kind.value, err = s => $('.err', f).textContent = s; if (!name) return;
       const steps = $$('li', ul).map(li => ({ id: li.dataset.id, text: $('[name=n]', li).value.trim(), day: +$('[name=d]', li).value })).filter(s => s.text), days = $$('[name=wd]:checked', f).map(x => +x.value);
       if (kind === 'month' && !steps.length) return err('Add at least one step.'); if (kind === 'week' && !days.length) return err('Pick at least one day.');
-      const nid = id || uid(), v = { name, kind, ...(kind === 'month' ? { steps } : { days, every: +f.every.value, from: f.from.value || today() }) };
+      const nid = id || uid(), v = { name, kind, job: f.job?.value || r.job || job || mainJob(store.S).id, ...(kind === 'month' ? { steps } : { days, every: +f.every.value, from: f.from.value || today() }) };
       const back = commit(S => { const x = S.repeats.find(x => x.id === nid); x ? Object.assign(x, v) : S.repeats.push({ id: nid, ...v }); replan(S, nid, today()); }); closeSheet(); toast(id ? 'Saved. The days ahead have moved to match.' : `${name} will come back by itself.`, back); };
     const d = $('[data-del]', f); if (d) d.onclick = () => { const back = commit(S => S.repeats = S.repeats.filter(x => x.id !== id)); closeSheet(); toast(`${r.name} won’t come back. What is already planned stays.`, back); };
   });
 }
-export const topFull = () => store.S.tasks.filter(t => t.top && (t.done ? t.done === today() : t.date <= today())).length >= 3;
+export const topFull = () => store.S.tasks.filter(t => t.top && !off(store.S, t) && (t.done ? t.done === today() : t.date <= today())).length >= 3;
+
+// A job under Work: the main one, or something freelance. Finishing keeps all of it, out of the way.
+export function editJob(id, then) {
+  const S = store.S, j = S.jobs.find(x => x.id === id), last = live(S).length < 2, full = id && holds(S, id);
+  sheet(id ? 'Edit job' : 'New job', `<form>${field('Who it is for', `<input name="jname" value="${esc(j?.name || '')}" placeholder="A client or company" autocomplete="off" maxlength="40" required>`)}${j?.main ? '<p class="note">This is your main job. Work with no job picked goes here.</p>' : toggle('main', 'This is my main job', false)}${full && !last ? '<p class="note">Finishing a job takes its open work off your lists. Everything is kept under Past jobs, and you can bring it back.</p>' : ''}${foot(id && !last && (full ? 'Finish job' : 'Delete'), id ? 'Save' : 'Add job')}</form>`, el => {
+    const f = $('form', el); if (!id) f.jname.focus();
+    f.onsubmit = ev => { ev.preventDefault(); const name = f.jname.value.trim(), nid = id || uid(); if (!name) return; const back = commit(S => { const x = S.jobs.find(x => x.id === id); x ? x.name = name : S.jobs.push({ id: nid, name, main: false, done: null }); if (f.main?.checked) makeMain(S, nid); }); closeSheet(); if (!id) then?.(nid); toast(id ? 'Saved.' : `${name} added.`, back); };
+    const d = $('[data-del]', f); if (d) d.onclick = () => { const back = commit(S => { if (full) return finishJob(S, id, today()); S.jobs = S.jobs.filter(x => x.id !== id); if (j.main) S.jobs.find(x => !x.done).main = true; }); closeSheet(); toast(full ? `${j.name} is finished. Find it under Past jobs.` : `${j.name} deleted.`, back); };
+  });
+}
+export function pastJobs(then) {
+  const S = store.S, n = id => S.tasks.filter(t => t.done && t.cal === 'work' && jobOf(S, t).id === id).length;
+  sheet('Past jobs', `<ul class="past">${S.jobs.filter(j => j.done).map(j => `<li><span><b>${esc(j.name)}</b><small>Finished ${near(j.done, today()).replace(/^on /, '')}. ${n(j.id)} ${n(j.id) === 1 ? 'task' : 'tasks'} done.</small></span><button class="btn" data-id="${esc(j.id)}">Bring back</button></li>`).join('')}</ul>`, el => on(el, 'click', '[data-id]', b => {
+    const id = b.dataset.id, back = commit(S => { reopenJob(S, id, today()); fill(S, today()); }); closeSheet(); then?.(id); toast(`${S.jobs.find(j => j.id === id)?.name || 'It'} is back.`, back); }));
+}
 
 // Add, rename, remove. Used for medicines and habits.
 export function editList(key, title, ask, note) {

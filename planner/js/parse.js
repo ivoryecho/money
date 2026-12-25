@@ -46,7 +46,10 @@ export function parse(line, S, today) {
   if (/^(i )?read( today)?$/.test(low)) { const h = S.habits.find(h => /\bread\b/i.test(h.name)); if (h) return { to: 'habit', sure: true, id: h.id, title: h.name }; }
 
   const pri = /!{3}\s*$/.test(t) || /!\s*$/.test(t) && !/!!\s*$/.test(t) ? 3 : /!!\s*$/.test(t) ? 2 : 0; if (pri) t = t.replace(/\s*!+\s*$/, '');
-  let cal = null; t = t.replace(/(^|\s)#(work|personal|home)\b/i, (_, a, b) => { cal = b.toLowerCase() === 'work' ? 'work' : 'home'; return ' '; }); let project = null; t = t.replace(/(^|\s)#([\p{L}\d]{2,})/u, (all, a, b) => { const p = S.projects.find(p => !p.done && p.name.toLowerCase().split(/\s+/).some(w => w.startsWith(b.toLowerCase()))); if (!p) return all; project = p.id; cal = 'work'; return ' '; }); cal ||= WORK.test(low) ? 'work' : 'home';
+  let cal = null; t = t.replace(/(^|\s)#(work|personal|home)\b/i, (_, a, b) => { cal = b.toLowerCase() === 'work' ? 'work' : 'home'; return ' '; }); const jobs = (S.jobs || []).filter(j => !j.done); let job, project = null;
+  // A # finds a job by its full name first, then a project, then a job by how it starts.
+  t = t.replace(/(^|\s)#([\p{L}\d]{2,})/u, (all, a, b) => { b = b.toLowerCase(); const p = S.projects.find(p => !p.done && p.name.toLowerCase().split(/\s+/).some(w => w.startsWith(b))), exact = jobs.find(j => j.name.toLowerCase() === b), j = exact || !p && jobs.find(j => j.name.toLowerCase().startsWith(b)); if (j) job = j.id; else if (p) project = p.id; else return all; cal = 'work'; return ' '; });
+  if (!project) job ??= jobs.find(j => ` ${low.replace(/[^\p{L}\d]+/gu, ' ')} `.includes(` ${j.name.toLowerCase()} `))?.id; if (job) cal ||= 'work'; cal ||= WORK.test(low) ? 'work' : 'home';
   if (isFood(raw.replace(/^(buy|get)\s+/i, '')) && !/\d+(\.\d+)? ?(rs|rupees)|₹/i.test(raw)) { const q = raw.replace(/^(buy|get)\s+/i, ''); const last = q.match(/^[a-z ]+ (\d{2,6})$/i); if (!last) return { to: 'buy', sure: true, items: q.split(/\s*(?:,|\band\b)\s*/i).map(cap).filter(Boolean) }; }
 
   const d = findDate(t, today); if (d) t = d.rest; const tm = findTime(t); if (tm) t = tm.rest;
@@ -54,7 +57,7 @@ export function parse(line, S, today) {
     m = t.match(/(?:₹|\brs\.? ?)\s*([\d,]+(?:\.\d+)?)/i) || t.match(/\b(?:spent |paid )([\d,]+)\b/i) || t.match(/^\s*[a-z][a-z' ]* ([\d,]{2,})\s*$/i) || t.match(/^\s*([\d,]{2,}) (?:on |for )?[a-z][a-z' ]*$/i);
     if (m) { const amt = +m[1].replace(/,/g, ''), what = tidy(t.replace(m[0].includes('₹') || /rs|spent|paid/i.test(m[0]) ? m[0] : m[1], ' ').replace(/\b(spent|paid|rupees|rs)\b/gi, ' ')); if (amt) return { to: 'money', sure: !VERB.test(what.toLowerCase()) && !(amt < 100 && !/₹|rs|spent|paid/i.test(raw)), amt, title: cap(what) || 'Something', cal, date: today, start: null, end: null, pri: 0, text: cap(raw) }; }
   }
-  const title = cap(tidy(t)) || cap(raw), base = { title, text: title, cal, project, date: d?.date || null, start: tm?.start ?? null, end: tm ? tm.end ?? Math.min(1439, tm.start + 60) : null, pri }, verb = VERB.test(title.toLowerCase());
+  const title = cap(tidy(t)) || cap(raw), base = { title, text: title, cal, job, project, date: d?.date || null, start: tm?.start ?? null, end: tm ? tm.end ?? Math.min(1439, tm.start + 60) : null, pri }, verb = VERB.test(title.toLowerCase());
   if (tm) return { ...base, to: 'event', sure: true, date: base.date || today };
   if (/\b(birthday|anniversary)\b/i.test(title) && d) return { ...base, to: 'event', sure: true, yearly: true, count: true };
   if (d && !verb && EVENTISH.test(low)) return { ...base, to: 'event', sure: true, count: /\b(wedding|trip|holiday|function|flight|sangeet|mehendi|engagement)\b/i.test(low) };
@@ -69,7 +72,7 @@ export function describe(p, S, today) {
   if (p.to === 'habit') return `Habits, ${p.title}`;
   if (p.to === 'money') return `Money, ₹${p.amt.toLocaleString('en-IN')} for ${p.title}`;
   if (p.to === 'buy') return `To buy, ${p.items.join(', ')}`;
-  const when = near(p.date, today);
-  if (p.to === 'event') return `Calendar, ${when}${diff(today, p.date) > 1 && diff(today, p.date) < 7 ? ` ${short(p.date)}` : ''}${p.start != null ? `, ${clock(p.start)}` : ''}`;
-  const pr = S.projects.find(x => x.id === p.project); return `Tasks, ${when}${pr ? `, ${pr.name}` : ''}`;
+  const when = near(p.date, today); const jb = p.job && p.cal === 'work' ? `, ${S.jobs.find(j => j.id === p.job)?.name}` : '';
+  if (p.to === 'event') return `Calendar, ${when}${diff(today, p.date) > 1 && diff(today, p.date) < 7 ? ` ${short(p.date)}` : ''}${p.start != null ? `, ${clock(p.start)}` : ''}${jb}`;
+  const pr = S.projects.find(x => x.id === p.project); return `Tasks, ${when}${jb}${pr ? `, ${pr.name}` : ''}`;
 }

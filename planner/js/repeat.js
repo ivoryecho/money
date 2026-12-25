@@ -1,5 +1,6 @@
 // Jobs that come back: the same days each month (a newsletter), or certain weekdays (an email every other Tuesday).
 // Each month gets its own project with the steps already dated, ready to tick, move or delete like any other.
+import { off } from './jobs.js';
 import { n, add, on, ym, addM, dim, monthName, weekday } from './dates.js';
 const dow = d => (n(d) + 4) % 7, monday = d => n(d) - (dow(d) + 6) % 7;
 
@@ -18,9 +19,9 @@ export function datesIn(r, month) {
 export function fill(S, today) {
   let changed = false;
   for (const month of new Set([ym(today), ym(add(today, 10))])) for (const r of S.repeats) {
-    const key = `${r.id}:${month}`; if (S.made.includes(key)) continue; S.made.push(key); changed = true;
+    const key = `${r.id}:${month}`; if (S.made.includes(key) || off(S, r)) continue; S.made.push(key); changed = true;
     const steps = datesIn(r, month).filter(x => x.date >= r.since && !S.tasks.some(t => t.id === x.id)); if (!steps.length) continue;
-    if (!S.projects.some(p => p.id === key)) S.projects.push({ id: key, name: `${r.name}, ${monthName(month)}`, due: null, done: false, note: r.note || '', rep: r.id, month });
+    if (!S.projects.some(p => p.id === key)) S.projects.push({ id: key, name: `${r.name}, ${monthName(month)}`, due: null, done: false, note: r.note || '', rep: r.id, month, job: r.job });
     let ord = Math.max(0, ...S.tasks.map(t => t.ord)); for (const x of steps) S.tasks.push({ ...x, cal: 'work', done: null, top: false, pri: 0, ord: ++ord, project: key, rep: r.id });
   }
   return changed;
@@ -30,6 +31,7 @@ export function replan(S, id, today) {
   const r = S.repeats.find(r => r.id === id), now = ym(today); r.since = today;
   S.tasks = S.tasks.filter(t => t.rep !== id || t.done || !t.date || t.date < today); S.made = S.made.filter(k => !(k.startsWith(id + ':') && k.slice(id.length + 1) >= now));
   fill(S, today); S.projects = S.projects.filter(p => p.rep !== id || p.month < now || S.tasks.some(t => t.project === p.id));
+  for (const p of S.projects) if (p.rep === id) p.job = r.job;
   for (const p of S.projects) if (p.rep === id && p.month >= now) p.name = `${r.name}, ${monthName(p.month)}`;
 }
 export function nextDate(r, today) { for (let k = 0, m = ym(today); k < 14; k++, m = addM(m, 1)) { const d = datesIn(r, m).map(x => x.date).sort().find(d => d >= today); if (d) return d; } return null; }

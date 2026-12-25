@@ -55,3 +55,16 @@ test('what repeats', () => {
   assert.equal(new Set(y.tasks.map(t => t.id)).size, y.tasks.length); assert.ok(y.tasks.every(t => { const w = new Date(t.date).getUTCDay(); return w > 0 && w < 6; })); assert.equal(y.projects.filter(p => p.rep === 'n').length, 13);
 });
 test('clearing made-up days keeps what is real', () => { const s = sample(T); s.tasks.push({ id: 'abc', text: 'Mine', project: 'j1', date: T }); const r = real(s); assert.deepEqual(r.tasks.map(t => [t.id, t.project]), [['abc', null]]); assert.equal(r.projects.length, 0); });
+
+import { finishJob, reopenJob, makeMain, jobOf, off, holds } from '../js/jobs.js'; import { todayTasks } from '../js/logic.js';
+test('jobs: a main one, and freelance that can finish and come back', () => {
+  const s = sample(T); s.tasks.push({ id: 'x1', text: 'Call them', cal: 'work', job: 'w1', date: T, done: null, ord: 99 }, { id: 'x2', text: 'Loose', cal: 'work', date: T, done: null, ord: 98 });
+  s.repeats.push({ id: 'rx', name: 'Report', kind: 'month', job: 'w1', since: T, steps: [{ id: 'a', text: 'Write it', day: 28 }] }); const ids = l => l.map(t => t.id);
+  assert.equal(jobOf(s, { cal: 'work' }).id, 'main'); assert.ok(ids(workDay(s, T, 'w1').tasks).includes('t1')); assert.ok(!ids(workDay(s, T, 'main').tasks).includes('x1'));
+  assert.equal(parse('#studio send bill', s, T).job, 'main'); assert.equal(parse('tea company call tomorrow', s, T).job, 'w1'); assert.ok(holds(s, 'w1'));
+  finishJob(s, 'w1', T); assert.ok(!ids(todayTasks(s, T)).includes('x1')); assert.ok(!ids(workDay(s, T).tasks).includes('t1')); assert.ok(!coming(s, T).some(x => x.id === 'j1')); fill(s, T); assert.ok(!s.tasks.some(t => t.rep === 'rx'));
+  assert.equal(parse('tea company call tomorrow', s, T).job, undefined);
+  reopenJob(s, 'w1', T); fill(s, T); assert.ok(ids(todayTasks(s, T)).includes('x1')); assert.equal(jobOf(s, s.projects.find(p => p.rep === 'rx')).id, 'w1');
+  makeMain(s, 'w1'); assert.equal(jobOf(s, s.tasks.find(t => t.id === 'x2')).id, 'main'); assert.equal(jobOf(s, { cal: 'work' }).id, 'w1'); // old work stays where it was
+  finishJob(s, 'w1', T); assert.ok(s.jobs.find(j => j.id === 'main').main); assert.ok(off(s, s.tasks.find(t => t.id === 'x1')));
+});

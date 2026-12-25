@@ -1,5 +1,6 @@
 // My plan: top 3, today's list, things to buy, habits.
 import { store, commit, today, uid, openDay, dayOf } from './store.js';
+import { live, jobOf } from './jobs.js';
 import { todayTasks, streak, hair } from './logic.js';
 import { add, weekday, near, short } from './dates.js';
 import { icon, mark } from './ink.js';
@@ -7,7 +8,7 @@ import { $, $$, esc, on, toast, keyed, setText, sortable } from './ui.js';
 import { editTask, editList, topFull } from './forms.js';
 const PRI = ['', 'Low', 'Medium', 'High'];
 export const row = () => `<li class="task"><button class="tick" aria-pressed="false">${icon('tick')}</button><button class="txt"><span></span><small></small></button><i class="pri" role="img"><b></b><b></b><b></b></i><span class="cal"></span><button class="grip" tabindex="-1" aria-hidden="true">${icon('grip')}</button></li>`;
-export const paint = (li, t) => { const T = today(); li.classList.toggle('done', !!t.done); $('.tick', li).setAttribute('aria-pressed', !!t.done); $('.tick', li).setAttribute('aria-label', `Done: ${t.text}`); setText($('.txt span', li), t.text); setText($('.txt small', li), t.note || (!t.done && t.date && t.date < T ? `From ${near(t.date, T)}` : '')); const p = $('.pri', li); p.hidden = !t.pri; p.dataset.p = t.pri || 0; p.setAttribute('aria-label', `${PRI[t.pri || 0]} priority`); if (li.dataset.cal !== t.cal) { li.dataset.cal = t.cal || ''; $('.cal', li).innerHTML = t.cal ? `${mark(t.cal)}<span>${t.cal === 'work' ? 'Work' : 'Personal'}</span>` : ''; } };
+export const paint = (li, t) => { const T = today(); li.classList.toggle('done', !!t.done); $('.tick', li).setAttribute('aria-pressed', !!t.done); $('.tick', li).setAttribute('aria-label', `Done: ${t.text}`); setText($('.txt span', li), t.text); setText($('.txt small', li), t.note || (!t.done && t.date && t.date < T ? `From ${near(t.date, T)}` : '')); const p = $('.pri', li); p.hidden = !t.pri; p.dataset.p = t.pri || 0; p.setAttribute('aria-label', `${PRI[t.pri || 0]} priority`); const c = !t.cal ? '' : t.cal !== 'work' ? 'Personal' : live(store.S).length > 1 ? jobOf(store.S, t).name : 'Work', k = `${t.cal || ''}:${c}`; if (li.dataset.cal !== k) { li.dataset.cal = k; $('.cal', li).innerHTML = c ? `${mark(t.cal)}<span>${esc(c)}</span>` : ''; } };
 
 export const list = {
   id: 'list', name: 'Today’s list',
