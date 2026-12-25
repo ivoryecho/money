@@ -22,7 +22,7 @@ function put(p) {
   if (p.to === 'line') { const id = uid(), of = S => S.books.find(b => b.id === p.id); commit(S => of(S).quotes.push({ id, text: p.text, at: Date.now() })); return S => { const b = of(S); if (b) b.quotes = b.quotes.filter(q => q.id !== id); }; }
   if (p.to === 'watch') {
     const id = p.id || uid(), old = p.id && JSON.stringify(store.S.shows.find(x => x.id === id)), evs = new Set(store.S.events.map(e => e.id)), gone = old && store.S.events.find(e => e.id === JSON.parse(old).ev), keep = gone && JSON.stringify(gone);
-    commit(S => { let x = S.shows.find(x => x.id === id); if (!x) S.shows.push(x = newTitle(id, { title: p.title, kind: p.kind })); if (p.do === 'start') start(S, x, T); else if (p.do === 'ep') watched(S, x, p.ep, T, uid); else if (p.date) planFor(S, x, p.date, uid); }); const made = store.S.events.filter(e => !evs.has(e.id)).map(e => e.id);
+    commit(S => { let x = S.shows.find(x => x.id === id); if (!x) S.shows.push(x = newTitle(id, { title: p.title, kind: p.kind })); if (p.do === 'start') start(S, x, T); else if (p.do === 'ep') watched(S, x, p.ep, T, uid); else if (p.date && p.rel && x.kind === 'film') x.out = p.date; else if (p.date) planFor(S, x, p.date, uid); }); const made = store.S.events.filter(e => !evs.has(e.id)).map(e => e.id);
     return S => { S.events = S.events.filter(e => !made.includes(e.id)); if (keep && !S.events.some(e => e.id === gone.id)) S.events.push(JSON.parse(keep)); const i = S.shows.findIndex(x => x.id === id); if (i >= 0) old ? S.shows[i] = JSON.parse(old) : S.shows.splice(i, 1); };
   }
   if (p.to === 'fit') { const d = p.date || T, was = fitOf(store.S, d)[p.key]; commit(S => setFit(S, d, p.key, p.val)); return S => setFit(S, d, p.key, was); }

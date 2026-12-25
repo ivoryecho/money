@@ -4,15 +4,15 @@ import { add, diff, near } from './dates.js';
 import { seedOf } from './shelf.js';
 export const KINDS = [['film', 'Film'], ['show', 'Series'], ['anime', 'Anime']];
 export const ROWS = [['now', 'Watching'], ['next', 'Up next'], ['done', 'Finished']];
-export const TINTS = ['teal', 'rust', 'olive', 'ochre', 'slate', 'tan'], SCENES = ['hills', 'sea', 'city', 'space', 'light', 'door', 'train', 'road', 'forest', 'house', 'court', 'mask', 'blade', 'palace', 'photo', 'herbs', 'flask', 'shop', 'lantern', 'rooms'];
+export const TINTS = ['teal', 'rust', 'olive', 'ochre', 'slate', 'tan'], SCENES = ['hills', 'sea', 'city', 'space', 'light', 'door', 'train', 'road', 'forest', 'house', 'court', 'mask', 'blade', 'palace', 'photo', 'herbs', 'flask', 'shop', 'lantern', 'rooms', 'ghats', 'web', 'shield'];
 export const tintOf = x => x.tone || TINTS[seedOf(x.title) % TINTS.length], sceneOf = x => x.scene || SCENES[seedOf(x.title + 'tv') % 10];
 export const serial = x => x.kind !== 'film';
-export const newTitle = (id, v) => ({ id, kind: 'film', title: '', state: 'next', where: '', about: '', note: '', review: '', rate: 0, season: null, ep: 0, eps: null, air: null, from: null, began: null, ended: null, ev: null, tone: '', scene: '', pic: null, seen: [], back: null, fav: false, at: Date.now(), ...v });
+export const newTitle = (id, v) => ({ id, kind: 'film', title: '', state: 'next', where: '', about: '', note: '', review: '', rate: 0, season: null, ep: 0, eps: null, air: null, from: null, began: null, ended: null, ev: null, tone: '', scene: '', pic: null, seen: [], back: null, out: null, fav: false, at: Date.now(), ...v });
 const bare = s => s.toLowerCase().replace(/^(the|a|an) /, '').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
 export const findTitle = (S, t) => S.shows.find(x => bare(x.title) === bare(t)) || null;
 export function rowOf(S, state, { kind = 'all', q = '' } = {}, today) {
   const w = q.toLowerCase().split(/\s+/).filter(Boolean), l = S.shows.filter(x => x.state === state && (kind === 'all' || x.kind === kind) && w.every(k => `${x.title} ${x.where} ${x.note}`.toLowerCase().includes(k)));
-  const rank = { now: (a, b) => (waiting(b, today) > 0) - (waiting(a, today) > 0) || (b.began || '').localeCompare(a.began || ''), next: (a, b) => (a.from || '9').localeCompare(b.from || '9'), done: (a, b) => (b.ended || '0').localeCompare(a.ended || '0') }[state];
+  const rank = { now: (a, b) => (waiting(b, today) > 0) - (waiting(a, today) > 0) || (b.began || '').localeCompare(a.began || ''), next: (a, b) => (a.from || a.out || '9').localeCompare(b.from || b.out || '9'), done: (a, b) => (b.ended || '0').localeCompare(a.ended || '0') }[state];
   return l.sort((a, b) => rank(a, b) || a.at - b.at);
 }
 
@@ -24,11 +24,12 @@ export function airs(x) {
 export const waiting = (x, today) => { const out = airs(x).filter(a => a.date <= today).at(-1); return out ? Math.max(0, out.ep - (x.ep || 0)) : 0; };
 export const nextAir = (x, today) => airs(x).find(a => a.date > today && a.ep > (x.ep || 0)) || null;
 const low = s => s.replace(/^\p{Lu}(?=\p{Ll})/u, c => c.toLowerCase());
-export const showDates = x => [...(serial(x) && x.state === 'next' && x.from ? [{ which: 'from', date: x.from, title: x.season > 1 ? `${x.title}, season ${x.season}` : `Start ${x.title}` }] : []), ...(x.back ? [{ which: 'back', date: x.back.date, title: `${x.title}, ${low(x.back.what)}` }] : []), ...airs(x).map(a => ({ which: a.ep, date: a.date, title: `${x.title}, episode ${a.ep}`, done: a.ep <= (x.ep || 0) }))];
+// A film's release day sits in `out`. It is not a ticket: that comes when I pick a day to go.
+export const showDates = x => [...(x.out && x.state === 'next' && x.from !== x.out ? [{ which: 'out', date: x.out, title: x.title, fresh: true, sub: 'Out in cinemas' }] : []), ...(serial(x) && x.state === 'next' && x.from ? [{ which: 'from', date: x.from, title: x.season > 1 ? `${x.title}, season ${x.season}` : `Start ${x.title}`, fresh: x.season > 1, sub: x.season > 1 ? 'New season' : '' }] : []), ...(x.back ? [{ which: 'back', date: x.back.date, title: `${x.title}, ${low(x.back.what)}`, fresh: true, sub: /season/i.test(x.back.what) ? 'New season' : 'New episodes' }] : []), ...airs(x).map(a => ({ which: a.ep, date: a.date, title: `${x.title}, episode ${a.ep}`, done: a.ep <= (x.ep || 0) }))];
 // An episode that comes out today, and is still to be watched, leads Coming up on Today.
-export const outToday = (S, today) => S.shows.flatMap(x => x.back?.date === today || x.season > 1 && x.state === 'next' && x.from === today ? [{ kind: 'show', id: x.id, date: today, title: x.title, sub: `${x.back?.date === today ? x.back.what : `Season ${x.season}`} is out` }] : airs(x).filter(a => a.date === today && a.ep > (x.ep || 0)).map(a => ({ kind: 'show', id: x.id, date: today, title: x.title, sub: `Episode ${a.ep} is out` })));
+export const outToday = (S, today) => S.shows.flatMap(x => x.state === 'next' && x.out === today ? [{ kind: 'show', id: x.id, date: today, title: x.title, sub: 'Out in cinemas' }] : x.back?.date === today || x.season > 1 && x.state === 'next' && x.from === today ? [{ kind: 'show', id: x.id, date: today, title: x.title, sub: `${x.back?.date === today ? x.back.what : `Season ${x.season}`} is out` }] : airs(x).filter(a => a.date === today && a.ep > (x.ep || 0)).map(a => ({ kind: 'show', id: x.id, date: today, title: x.title, sub: `Episode ${a.ep} is out` })));
 // Moving one episode moves the ones after it too, as when a channel skips a week.
-export function moveShow(x, which, to) { if (which === 'from') x.from = to; else if (which === 'back') x.back = { ...x.back, date: to }; else { const k = +which - x.air.ep; x.air = x.air.gap ? { ...x.air, date: add(to, -x.air.gap * k) } : { ...x.air, date: to }; } }
+export function moveShow(x, which, to) { if (which === 'from') x.from = to; else if (which === 'out') x.out = to; else if (which === 'back') x.back = { ...x.back, date: to }; else { const k = +which - x.air.ep; x.air = x.air.gap ? { ...x.air, date: add(to, -x.air.gap * k) } : { ...x.air, date: to }; } }
 
 /* The ticket on the Calendar */
 const ticket = (S, x) => x.ev ? S.events.find(e => e.id === x.ev) : null;
@@ -67,7 +68,7 @@ export const placeText = x => serial(x) ? [x.season && `season ${x.season}`, x.s
 export const airText = (x, today) => { const w = waiting(x, today), a = nextAir(x, today); return w ? (w === 1 ? `Episode ${x.ep + 1} is out` : `${w} new episodes are out`) : a ? `Episode ${a.ep} ${/^\d/.test(near(a.date, today)) ? 'on ' : ''}${near(a.date, today)}` : ''; };
 
 // Everything with a day still to come, soonest first: the next episode of a series, or a film with a ticket.
-export const soon = (S, today, kind = 'all') => S.shows.filter(x => kind === 'all' || x.kind === kind).map(x => [nextAir(x, today)?.date || (x.state === 'next' && x.from >= today ? x.from : null) || (x.back?.date >= today ? x.back.date : null), x]).filter(a => a[0]).sort((a, b) => a[0].localeCompare(b[0])).map(a => a[1]);
+export const soon = (S, today, kind = 'all') => S.shows.filter(x => kind === 'all' || x.kind === kind).map(x => [nextAir(x, today)?.date || (x.state === 'next' && x.from >= today ? x.from : null) || (x.state === 'next' && x.out >= today ? x.out : null) || (x.back?.date >= today ? x.back.date : null), x]).filter(a => a[0]).sort((a, b) => a[0].localeCompare(b[0])).map(a => a[1]);
 export const topTen = (S, kind = 'all') => S.shows.filter(x => x.state === 'done' && x.rate && (kind === 'all' || x.kind === kind)).sort((a, b) => b.rate - a.rate || (b.ended || '').localeCompare(a.ended || '')).slice(0, 10);
 // The two collections: the ones I love most, and all the anime. Whatever I am watching comes first.
 const order = { now: 0, next: 1, done: 2 };
@@ -77,7 +78,7 @@ export function love(x, yes = !x.fav) { x.fav = yes; if (yes) { x.favAt = Date.n
 // The label along the bottom of a card, in two halves: what it is, and whether it is here yet.
 export function flag(x, today) {
   const w = waiting(x, today), said = d => d > today ? 'Coming Soon' : 'Watch Now'; if (w && x.state === 'now') return [w === 1 ? 'New Episode' : `${w} New Episodes`, 'Watch Now'];
-  if (serial(x) && x.state === 'next' && x.season > 1 && x.from) return ['New Season', said(x.from)]; return x.back ? [/season/i.test(x.back.what) ? 'New Season' : x.back.what, said(x.back.date)] : null;
+  if (serial(x) && x.state === 'next' && x.season > 1 && x.from) return ['New Season', said(x.from)]; if (x.out && x.state === 'next') return diff(x.out, today) > 60 ? null : ['New Movie', said(x.out)]; return x.back ? [/season/i.test(x.back.what) ? 'New Season' : x.back.what, said(x.back.date)] : null;
 }
 // Every season I can look at, the one I am on included, in order. A part still to come sits at the end.
 export const seasons = x => serial(x) ? [...(x.seen || []).map(s => ({ ...s, past: true })), { name: x.back && /part/i.test(x.back.what) ? `Season ${x.season || 1}, part ${(+/\d+/.exec(x.back.what)?.[0] || 2) - 1}` : `Season ${x.season || 1}`, eps: x.eps, now: true }, ...(x.back ? [{ name: x.back.what, date: x.back.date, soon: true }] : [])] : [];

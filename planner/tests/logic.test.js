@@ -278,3 +278,10 @@ test('favourites, the anime shelf, card labels and the list of seasons', () => {
   assert.deepEqual(anime(S), [b, a]); assert.equal(flag(a, T), null); assert.deepEqual(flag(b, T), ['Part 2', 'Coming Soon']); assert.deepEqual(flag(c, T), ['New Season', 'Coming Soon']); assert.deepEqual(flag(c, '2027-01-18'), ['New Season', 'Watch Now']); assert.deepEqual(flag(d, T), ['2 New Episodes', 'Watch Now']);
   assert.deepEqual(seasons(b).map(s => s.name), ['Season 1', 'Season 3, part 1', 'Part 2']); assert.deepEqual(seasons(newTitle('f', {})), []);
 });
+test('a film waiting for its release day', () => {
+  const T = '2026-12-25', S = blank(T), x = newTitle('a', { title: 'Big One', out: '2027-12-17' }); S.shows.push(x); sync(S, T);
+  assert.deepEqual(showDates(x).map(d => [d.which, d.date, d.fresh]), [['out', '2027-12-17', true]]); assert.deepEqual(flag(x, T), ['New Movie', 'Coming Soon']); assert.deepEqual(flag(x, '2027-12-18'), ['New Movie', 'Watch Now']); assert.equal(flag(x, '2028-06-01'), null);
+  assert.deepEqual(soon(S, T), [x]); assert.equal(S.events.length, 0, 'no ticket until I pick a day'); moveShow(x, 'out', '2027-12-24'); assert.equal(x.out, '2027-12-24');
+  sync(S, '2028-01-05'); assert.equal(x.state, 'next', 'it does not count as watched once it is out');
+  const p = parse('movie: Big Two comes out on 17 dec 2027', S, T); assert.deepEqual([p.title, p.date, p.rel], ['Big Two', '2027-12-17', true]); assert.equal(parse('movie: Coming Home on saturday', S, T).rel, undefined);
+});

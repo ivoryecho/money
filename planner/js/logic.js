@@ -1,5 +1,5 @@
 // The rules, with no drawing in them, so they can be tested on their own.
-import { nextAir } from './screen.js';
+import { nextAir, showDates } from './screen.js';
 import { datesOf } from './shelf.js';
 import { add, diff, n, ym, on, addM, dim, clock, near } from './dates.js';
 import { inJob, off, tag } from './jobs.js';
@@ -165,7 +165,7 @@ export function coming(S, today) {
   const h = hair(S, today); if (h.due > today) out.push({ kind: 'hair', id: 'hair', date: h.due, title: 'Head shower', sub: 'and scalp oil', at: -1, cal: 'home' });
   for (const p of S.projects) if (p.due > today && !p.done && !off(S, p)) out.push({ kind: 'project', id: p.id, date: p.due, title: p.name, sub: 'Project due', at: 1441, cal: 'work' });
   for (const b of S.books || []) for (const x of datesOf(b)) if (x.date > today && !x.done) out.push({ kind: 'book', id: b.id, date: x.date, title: x.title, sub: 'Bibliophile', at: 1442, cal: 'home' });
-  for (const x of S.shows || []) { const a = nextAir(x, today); if (a) out.push({ kind: 'show', id: x.id, date: a.date, title: x.title, sub: `Episode ${a.ep}`, at: 1443, cal: 'home' }); else if (x.kind !== 'film' && x.state === 'next' && x.from > today) out.push({ kind: 'show', id: x.id, date: x.from, title: `Start ${x.title}`, sub: 'TV and Movies', at: 1443, cal: 'home' }); }
+  for (const x of S.shows || []) { const a = nextAir(x, today); if (a) out.push({ kind: 'show', id: x.id, date: a.date, title: x.title, sub: `Episode ${a.ep}`, at: 1443, cal: 'home' }); for (const d of showDates(x)) if (typeof d.which === 'string' && d.date > today) out.push({ kind: 'show', id: x.id, date: d.date, title: d.title, sub: d.sub || 'TV and Movies', at: 1443, cal: 'home' }); }
   return out.sort((a, b) => n(a.date) - n(b.date) || a.at - b.at);
 }
 export const nextBill = (S) => S.money.bills.filter(b => !b.paid).sort((a, b) => n(a.date) - n(b.date))[0];
