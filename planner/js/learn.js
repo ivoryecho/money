@@ -33,7 +33,7 @@ function face(x, main) {
     <div class="ln-foot"><span class="ln-chip" data-clock></span><span class="ln-chip ln-soft">${x.state === 'now' ? p.all ? `${p.left} of ${p.all} left` : 'Learning now' : 'First up'}</span><span class="ln-acts"><button class="round" data-plan aria-label="Plan a day for ${esc(x.title)}">${icon('calendar')}</button></span></div>`;
 }
 const clockText = x => x.run ? `Learning ${tickTock(x)}` : minutes(x) ? `${span(minutes(x))} so far` : 'Press play to begin';
-const beat = () => { if (!root || root.hidden || !S_()) return; for (const c of $$('[data-clock]', root)) { const x = get(c.closest('[data-k]').dataset.k); if (x) setText(c, clockText(x)); } };
+const beat = () => { if (!S_()) return; for (const c of $$('[data-clock]')) { if (!c.offsetParent) continue; const x = get(c.closest('[data-k]').dataset.k); if (x) setText(c, clockText(x)); } };
 setInterval(beat, 1000);
 
 const wide = () => $('.ln-stage', root).clientWidth >= 540 && mode === 'path';
@@ -127,6 +127,24 @@ function draw(el, id) {
   $('.ln-books ul', P).innerHTML = books.map(b => `<li><button data-book="${esc(b.id)}">${icon('library')}<span><b>${esc(b.title)}</b><small>${esc(cap([b.by && `By ${b.by}`, { now: 'reading', next: 'on the bucket list', done: 'read' }[b.state]].filter(Boolean).join(', ')))}</small></span></button><button class="link" data-unbook="${esc(b.id)}" aria-label="Take ${esc(b.title)} off this page">Take off</button></li>`).join(''); $('#ln-shelf', P).innerHTML = S.books.filter(b => !x.books.includes(b.id)).map(b => `<option value="${esc(b.title)}">`).join('');
   const fig = $('.ln-cert figure', P); fig.hidden = !x.cert; if (x.cert && fig.dataset.p !== x.cert.slice(-40)) { fig.dataset.p = x.cert.slice(-40); fig.innerHTML = `<img src="${esc(x.cert)}" alt="Certificate for ${esc(x.title)}">`; } setText($('.ln-cert label span', P), x.cert ? 'Change the picture' : 'Add a picture of it'); $('[data-uncert]', P).hidden = !x.cert;
 }
+
+// Today: what I am learning now, what comes after it, and the next days I set aside.
+export const learnBox = {
+  id: 'learning', name: 'Learning',
+  html: () => `<header><h2>Learning</h2><a class="link" href="#learn">Open</a></header><p class="none"></p><div class="lt"><div class="lt-main"></div><section class="lt-next"><h3>After that</h3><ol></ol></section><section class="lt-days"><h3>Learning days</h3><ul></ul><button class="link" data-plan>Plan a day</button></section></div><button class="btn" data-new>${icon('add')}Add something to learn</button>`,
+  mount(el) {
+    const card = b => b.closest('[data-k]')?.dataset.k || mainOne(onPath(S_()))?.id;
+    on(el, 'click', '[data-open]', b => openTopic(card(b))); on(el, 'click', '[data-play]', b => run(card(b))); on(el, 'click', '[data-part]', b => part(card(b), b.dataset.id)); on(el, 'click', '[data-done]', b => finish(card(b)));
+    on(el, 'click', '[data-plan]', b => editStudy(null, { topic: card(b) })); on(el, 'click', '[data-new]', () => editTopic(null)); on(el, 'click', '[data-study]', b => tickStudy(b.dataset.id)); on(el, 'click', '[data-day]', b => editStudy(b.dataset.day));
+  },
+  update(el) {
+    const S = S_(), T = today(), l = onPath(S), x = mainOne(l), open = l.filter(y => y.state !== 'done'), done = l.length - open.length, next = open.filter(y => y !== x), days = comingUp(S, T).slice(0, 2), M = $('.lt-main', el);
+    setText($('.none', el), !l.length ? 'Nothing on your path yet.' : !open.length ? 'Everything on your path is finished.' : `${open.length} to learn${done ? `, ${done} finished` : ''}.`); $('.lt', el).hidden = !x; $(':scope > [data-new]', el).hidden = !!x; if (!x) return;
+    const k = JSON.stringify([x.id, x.title, x.about, x.shelf, x.state, x.parts, !!x.run]); if (M.dataset.s !== k) { const at = $$('button', M).indexOf(document.activeElement); M.dataset.s = k; M.dataset.k = x.id; M.className = `lt-main ln-card ln-main ln-${TONE[x.shelf]}`; M.innerHTML = face(x, true); if (at >= 0) $$('button', M)[at]?.focus({ preventScroll: true }); }
+    $('.lt-next', el).hidden = !next.length; $('.lt-next ol', el).innerHTML = next.slice(0, 3).map(y => `<li data-k="${esc(y.id)}"><button data-open>${icon(SICON[y.shelf])}<span><b>${esc(y.title)}</b><small>${y.state === 'now' ? chip(y) : y.due ? `By ${short(y.due)}` : shelfName(y.shelf)}</small></span></button></li>`).join('') + (next.length > 3 ? `<li class="lt-more">${next.length - 3} more on the path</li>` : '');
+    $('.lt-days ul', el).innerHTML = days.map(s => `<li>${tickBtn(s.id, 'data-study', s.done, `Done: ${studyName(S, s)}`)}<button data-day="${esc(s.id)}"><b>${esc(studyName(S, s))}</b><small>${kindOf(s.kind)[1]}, ${nearDay(s.date)}${s.start != null ? `, ${clock(s.start)}` : ''}</small></button></li>`).join('') || '<li class="lt-more">No days set aside yet.</li>'; beat();
+  },
+};
 
 export const page = {
   html: bar => `<header class="head"><h1 class="title"><b>Learning</b></h1><p class="sum big"></p><div class="side">${bar}</div></header>

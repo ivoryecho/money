@@ -64,3 +64,12 @@
   .ln-stage.ln-rows .ln-card { grid-template-columns: 40px minmax(0, 1fr); } .ln-rows .ln-foot { grid-column: 1/-1; } .ln-tools { justify-content: space-between; padding-inline: 6px; } .ln-tools button { min-width: 0; flex: 1; }
   .ln-bar { flex-wrap: wrap; } .ln-band { grid-template-columns: minmax(0, 1fr); padding: 26px 22px; border-radius: 34px; } .ln-cols .box:not(.flat) { padding: 20px; } .ln-text { font-size: 17px; }
 }
+
+/* The short version on Today */
+#learning { container: learning / inline-size; } #learning .none { margin-top: 2px; } #learning > .btn { align-self: flex-start; margin-top: 14px; } #learning > .btn[hidden], .lt[hidden] { display: none; }
+.lt { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr); gap: 0 36px; margin-top: 18px; align-items: start; } .lt h3 { margin: 0 0 6px; font-size: 16px; }
+.lt-main.ln-card { cursor: default; user-select: auto; padding: 22px 22px 18px; border-radius: 26px; box-shadow: none; margin-right: 6px; } .lt-main .ln-words { cursor: pointer; } .lt-main .ln-words b { font-size: 29px; } .lt-main .ln-play { width: 82px; height: 82px; } .lt-main .ln-play .ico { width: 32px; }
+.lt li { display: flex; align-items: center; gap: 12px; min-height: 58px; } .lt li + li { border-top: 1px solid var(--line); } .lt li > button:not(.tick) { flex: 1; min-width: 0; min-height: 50px; display: flex; align-items: center; gap: 14px; text-align: left; } .lt-days li > button:not(.tick) { display: block; } .lt li .ico { flex: none; }
+.lt li b { display: block; font-weight: 600; line-height: 1.2; } .lt li small { display: block; margin-top: 2px; font-size: 14px; color: var(--quiet); } .lt .lt-more { color: var(--quiet); font-size: 15px; min-height: 44px; } .lt-days .link { margin: 4px 0 0; } @media (hover: hover) { .lt li > button:hover b { text-decoration: underline; text-underline-offset: 4px; } }
+@container learning (max-width: 860px) { .lt { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px 30px; } .lt-main { grid-column: 1 / -1; } }
+@container learning (max-width: 520px) { .lt { grid-template-columns: minmax(0, 1fr); } .lt-main { grid-column: auto; } }

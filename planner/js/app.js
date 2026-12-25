@@ -18,7 +18,7 @@ import { page as libPage, readingBox } from './library.js';
 import { page as foodPage, mealBox } from './kitchen.js';
 import { page as shopPage } from './shopping.js';
 import { page as tvPage, watchBox } from './watch.js';
-import { page as learnPage } from './learn.js';
+import { page as learnPage, learnBox } from './learn.js';
 import { page as dreamPage, medalBox } from './dream.js';
 import { syncLearn } from './study.js';
 import { sync } from './screen.js';
@@ -30,9 +30,9 @@ import { spread } from './cal.js';
 import { feast, wedding, isBig } from './feast.js';
 import { bar, mountBar, empty } from './quick.js';
 import * as hello from './hello.js';
-import { icon, compass, ring } from './ink.js';
+import { icon, ring } from './ink.js';
 import { $, $$, on, calm, sheet, closeSheet, wireSheet, toast, hideToast, sortable, setText, field } from './ui.js';
-const BOX = Object.fromEntries([sleep, water, pills, mood, money, coming, trip, list, mealBox, medalBox, habits, readingBox, month, care, period, watchBox].map(b => [b.id, b]));
+const BOX = Object.fromEntries([sleep, water, pills, mood, money, coming, trip, list, mealBox, medalBox, habits, readingBox, month, care, period, learnBox, watchBox].map(b => [b.id, b]));
 let day = null; const live = new Map(), roomy = matchMedia('(min-width: 1000px)');
 
 const railBtn = (act, name, cls = '') => `<button data-act="${act}" class="${cls}" >${icon(act)}<span>${name}</span></button>`;
@@ -46,7 +46,7 @@ function shell() {
 }
 function build() {
   day = today(); tidy(S => fill(S, day)); live.clear(); line.hidePeek();
-  $('#page').innerHTML = `<section id="v-today"><header class="hello"><div class="hi"><h2></h2><div class="hi-day"><h1><b>${+day.slice(8)}</b><span><strong>${weekday(day)}</strong><em>${monthName(day.slice(0, 7), true)}</em><em class="h-name"></em></span><i class="h-feast"></i></h1><div class="word">${compass()}<span>Navigate</span></div></div></div><img alt="" hidden>
+  $('#page').innerHTML = `<section id="v-today"><header class="hello"><div class="hi"><h2></h2><div class="hi-day"><h1><b>${+day.slice(8)}</b><span><strong>${weekday(day)}</strong><em>${monthName(day.slice(0, 7), true)}</em><em class="h-name"></em></span><i class="h-feast"></i></h1></div></div><img alt="" hidden>
     <div class="side">${bar()}<div class="rings" role="group" aria-label="So far today">${ring('sleep', 'Sleep')}${ring('water', 'Water')}${ring('pills', 'Medicine')}${ring('list', 'List')}</div></div></header><div class="dawn">${line.html()}</div><div class="boxes"></div><footer class="foot"></footer></section><section id="v-work">${workPage.html(bar())}</section><section id="v-calendar">${calPage.html(bar())}</section><section id="v-care">${carePage.html(bar())}</section><section id="v-fitness">${fitPage.html(bar())}</section><section id="v-notebook">${bookPage.html(bar())}</section><section id="v-dream">${dreamPage.html(bar())}</section><section id="v-learn">${learnPage.html(bar())}</section><section id="v-library">${libPage.html(bar())}</section><section id="v-watch">${tvPage.html(bar())}</section><section id="v-food">${foodPage.html(bar())}</section><section id="v-shopping">${shopPage.html(bar())}</section>`;
   line.mount($('#v-today')); mountBar($('#v-today')); mountBar($('#v-work')); workPage.mount($('#v-work')); mountBar($('#v-care')); carePage.mount($('#v-care')); mountBar($('#v-fitness')); fitPage.mount($('#v-fitness')); mountBar($('#v-notebook')); bookPage.mount($('#v-notebook')); mountBar($('#v-dream')); dreamPage.mount($('#v-dream')); mountBar($('#v-learn')); learnPage.mount($('#v-learn')); mountBar($('#v-library')); libPage.mount($('#v-library')); mountBar($('#v-watch')); tvPage.mount($('#v-watch')); mountBar($('#v-food')); foodPage.mount($('#v-food')); mountBar($('#v-shopping')); shopPage.mount($('#v-shopping')); mountBar($('#v-calendar')); calPage.mount($('#v-calendar')); layout(); show(); update(); if (view() === 'food') foodPage.arrive($('#v-food'));
   $('.foot').addEventListener('click', e => { if (e.target.closest('button')) clearAll(); });
