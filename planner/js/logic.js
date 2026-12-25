@@ -38,6 +38,26 @@ export function cycle(S, today) {
   return { last, day, on: open && day <= 10, forgot: open && day > 10, gaps: gaps.length, len, due: len ? add(last.start, len) : null };
 }
 export const bleeds = (S, d, today) => S.period.some(p => { if (d < p.start || d > today) return false; if (p.end) return d <= p.end; const later = S.period.some(q => q.start > p.start); return later ? d === p.start : diff(p.start, d) < 10; });
+// Drinks, in ml. Only water counts towards the day's water; the rest are kept beside it.
+export const litres = ml => ml < 1000 ? `${ml} ml` : `${+(ml / 1000).toFixed(2)} L`;
+export function drink(day, d, at) { day.sips = [...(day.sips || []), { id: d.id, name: d.name, ml: d.ml, at, ...(d.water ? { water: true } : {}) }]; if (d.water) day.water += d.ml; }
+export function undrink(day) { const l = day.sips?.at(-1); if (l) day.sips = day.sips.slice(0, -1); if (!l || l.water) day.water = Math.max(0, day.water - (l?.ml || 250)); }
+export function others(day) { const c = new Map(); for (const s of day.sips || []) if (!s.water) c.set(s.name, (c.get(s.name) || 0) + s.ml); return [...c].map(([n, ml], i) => `${n.toLowerCase()} ${litres(ml)}`).join(', '); }
+
+// Medicine. how: nothing is every day, 0 to 6 is one day a week from Monday, 'need' is only when needed, 'hold' is not started.
+export const needs = S => S.pills.filter(p => p.how === 'need');
+export function dose(S, p, today) {
+  if (p.how === 'hold') return { hold: true, due: false }; const from = p.from || '', falls = d => d >= from && (typeof p.how !== 'number' || (n(d) + 3) % 7 === p.how);
+  if (falls(today)) return { hold: false, due: true }; let next = from > today ? from : today; while (!falls(next)) next = add(next, 1);
+  let missed = null; if (typeof p.how === 'number') { const last = add(next, -7); if (last >= from && last < today) { missed = last; for (let d = last; d <= today; d = add(d, 1)) if (S.days[d]?.pills?.[p.id] != null) missed = null; } } return { hold: false, due: false, next, missed: p.from ? missed : null };
+}
+export const dueToday = (S, today) => S.pills.filter(p => p.how !== 'need' && dose(S, p, today).due);
+export const taken = (S, today) => Object.keys(S.days).filter(d => d <= today && S.days[d].took?.length).sort().reverse().flatMap(d => S.days[d].took.map((t, i) => ({ ...t, date: d, i })).reverse());
+// Two or more doses today that share something, such as paracetamol.
+export function mixed(S, today) {
+  const c = {}; for (const t of S.days[today]?.took || []) for (const w of new Set((S.pills.find(p => p.id === t.id)?.when || '').toLowerCase().split(/\s*(?:,|\+| and )\s*/).filter(Boolean))) c[w] = (c[w] || 0) + 1;
+  const [what, k] = Object.entries(c).sort((a, b) => b[1] - a[1])[0] || []; return k > 1 ? { what, n: k } : null;
+}
 export const flipDay = (list, d) => list.includes(d) ? list.filter(x => x !== d) : [...list, d].sort();
 // A head shower, done or taken back. Serum goes on right after one, so it goes when the shower goes.
 export function wash(S, d, yes = !S.hair.log.includes(d)) { if (S.hair.log.includes(d) !== yes) S.hair.log = flipDay(S.hair.log, d); if (!yes) S.hair.serum = S.hair.serum.filter(x => x !== d); }

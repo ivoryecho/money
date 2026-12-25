@@ -1,5 +1,6 @@
 // Quick add. Plain rules, no AI, no internet: it reads one line and decides where it belongs.
 import { MON, add, diff, n, clock, near, hours, short } from './dates.js';
+import { litres } from './logic.js';
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const FOOD = new Set(('milk curd dahi paneer cheese butter ghee cream yogurt eggs egg bread buns pav rice atta flour maida besan sooji suji poha oats dal daal toor moong chana rajma chole sugar jaggery salt oil mustard turmeric haldi jeera cumin chilli chillies masala garam pepper cinnamon cardamom tea chai coffee biscuits chips namkeen maggi noodles pasta sauce ketchup honey jam peanut almonds cashews walnuts raisins dates seeds makhana banana bananas apple apples orange oranges mango mangoes grapes papaya pomegranate guava lemon lemons lime watermelon strawberries berries avocado avocados onion onions potato potatoes tomato tomatoes garlic ginger carrot carrots beans peas spinach palak methi coriander mint cabbage cauliflower broccoli capsicum cucumber brinjal okra bhindi lauki mushroom mushrooms corn beetroot radish pumpkin tofu chicken fish mutton prawns soap shampoo toothpaste detergent tissues tissue sponge juice water-can soda ice-cream icecream chocolate').split(' '));
 const UNITS = 'kg|kgs|g|gm|gms|gram|grams|l|ltr|litre|litres|ml|packet|packets|pack|packs|dozen|bunch|box|boxes|bottle|bottles|can|cans|loaf';
@@ -34,12 +35,13 @@ function findTime(t) {
 }
 const isFood = s => { const w = s.toLowerCase().replace(/[^a-z\s-]/g, ' ').split(/\s+/).filter(x => x && !new RegExp(`^(${UNITS}|and|of|some|more|a|the|fresh|brown|white|green|red|baby|sweet|powder|leaves)$`).test(x)); return w.length > 0 && w.length <= 3 && w.every(x => FOOD.has(x) || FOOD.has(x.replace(/s$/, ''))); };
 
-// Returns { to, sure, ... }. "to" is one of: water, sleep, pill, hair, serum, iron, parlour, period, care, again, habit, money, buy, event, task.
+// Returns { to, sure, ... }. "to" is one of: water, drink, sleep, pill, hair, serum, iron, parlour, period, care, again, habit, money, buy, event, task.
 export function parse(line, S, today) {
   const raw = line.trim().replace(/^[-*•]\s*/, ''); let t = raw, m; const low = raw.toLowerCase();
   if (!raw) return null;
-  if ((m = low.match(/^(?:drank |had |\+ ?)?(\d{1,2}|a|one|two|three|four)? ?(?:glass(?:es)?|cups?)(?: (?:of )?water)?$/)) || (m = low.match(/^(?:drank |had )?(?:some )?water()$/))) return { to: 'water', sure: true, n: +({ a: 1, one: 1, two: 2, three: 3, four: 4 }[m[1]] || m[1] || 1) };
-  if ((m = low.match(/^(?:drank |had )?(\d{2,4}) ?ml(?: (?:of )?water)?$/)) || (m = low.match(/^(?:drank |had )?(\d(?:\.\d+)?) ?(?:l|litres?)(?: of)? water$/))) return { to: 'water', sure: true, n: Math.max(1, Math.round((low.includes('ml') ? +m[1] : m[1] * 1000) / S.settings.glass)) };
+  if ((m = low.match(/^(?:drank |had |\+ ?)?(\d{1,2}|a|one|two|three|four)? ?(?:glass(?:es)?|cups?)(?: (?:of )?water)?$/)) || (m = low.match(/^(?:drank |had )?(?:some )?water()$/))) return { to: 'water', sure: true, ml: 250 * ({ a: 1, one: 1, two: 2, three: 3, four: 4 }[m[1]] || m[1] || 1) };
+  if ((m = low.match(/^(?:drank |had )?(\d{2,4}) ?ml(?: (?:of )?water)?$/)) || (m = low.match(/^(?:drank |had )?(\d(?:\.\d+)?) ?(?:l|lit(?:re|er)s?)(?: of)? water$/))) return { to: 'water', sure: true, ml: Math.round(low.includes('ml') ? +m[1] : m[1] * 1000) };
+  if (m = low.match(/^(?:drank|had) (?:an? |some |my )?(.+)$/)) { const d = S.drinks?.find(d => !d.water && d.name.toLowerCase() === m[1]); if (d) return { to: 'drink', sure: true, id: d.id, name: d.name, ml: d.ml }; }
   if ((m = low.match(/^(?:slept|sleep)(?: for)? (\d{1,2})(?:[.:](\d{1,2}))? ?(?:h|hr|hrs|hours?)?(?: ?(\d{1,2}) ?(?:m|min|mins)?)?$/)) || (m = low.match(/^(\d{1,2})(?:\.(\d))? ?(?:h|hrs?|hours?)(?: ?(\d{1,2}) ?(?:m|mins?)?)?(?: of)? sleep$/))) { const dot = low.includes('.') ? +`0.${m[2] || 0}` * 60 : +(m[2] || 0), v = Math.round((m[1] * 60 + dot + +(m[3] || 0)) / 15) * 15; if (v <= 720) return { to: 'sleep', sure: true, min: v }; }
   { // Hair and parlour days: "straightened my hair", "hair serum yesterday", "got a facial and a manicure on 20 nov"
     const f = findDate(low, today, true), when = f && f.date <= today ? f.date : null, w = (when ? f.rest : low).replace(/\s+/g, ' ').trim(), at = when ? { date: when } : {};
@@ -67,7 +69,7 @@ export function parse(line, S, today) {
     const d = findDate(m[2], today), items = (d ? d.rest : m[2]).split(/\s*,\s*(?:and )?/).map(x => cap(tidy(x))).filter(Boolean); return { to: 'card', type: 'list', sure: true, title: cap(m[1]), text: cap(m[1]), items, date: d?.date || today };
   }
   const bare = low.replace(/^(took|taken|had|did|done)\s+(my\s+)?/, '').replace(/\s+(done|taken)$/, '');
-  const pill = S.pills.find(p => p.name.toLowerCase() === bare); if (pill) return { to: 'pill', sure: true, id: pill.id, title: pill.name };
+  const pill = S.pills.find(p => p.name.toLowerCase() === bare && (p.how !== 'need' || bare !== low)); if (pill) return { to: 'pill', sure: true, id: pill.id, title: pill.name };
   const habit = S.habits.find(h => h.name.toLowerCase() === bare || h.name.toLowerCase() === low); if (habit) return { to: 'habit', sure: true, id: habit.id, title: habit.name };
   if (/^(i )?read( today)?$/.test(low)) { const h = S.habits.find(h => /\bread\b/i.test(h.name)); if (h) return { to: 'habit', sure: true, id: h.id, title: h.name }; }
 
@@ -93,7 +95,8 @@ export function parse(line, S, today) {
   return { ...base, to: 'task', sure: false, date: base.date || today };
 }
 export function describe(p, S, today) {
-  if (p.to === 'water') return `Water, ${p.n} ${p.n === 1 ? 'glass' : 'glasses'}`;
+  if (p.to === 'water') return `Water, ${litres(p.ml)}`;
+  if (p.to === 'drink') return `${p.name}, ${litres(p.ml)}`;
   if (p.to === 'sleep') return `Sleep, ${hours(p.min)}`;
   if (p.to === 'hair') return `Head shower, done ${near(p.date || today, today)}`;
   if (p.to === 'iron') return `Straightened hair, ${near(p.date || today, today)}`;

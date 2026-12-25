@@ -13,14 +13,14 @@ test('head shower counts from the day it was done', () => {
 test('quick add from the brief', () => {
   const d = p('dentist tue 4pm'); assert.deepEqual([d.to, d.title, d.date, d.start, d.end, d.sure], ['event', 'Dentist', '2026-12-29', 960, 1020, true]);
   assert.deepEqual([p('buy flowers').to, p('buy flowers').sure], ['task', true]); assert.equal(p('milk').to, 'buy');
-  assert.deepEqual([p('2 glasses').to, p('2 glasses').n], ['water', 2]); const c = p('coffee 250'); assert.deepEqual([c.to, c.amt, c.title, c.sure], ['money', 250, 'Coffee', true]);
+  assert.deepEqual([p('2 glasses').to, p('2 glasses').ml], ['water', 500]); const c = p('coffee 250'); assert.deepEqual([c.to, c.amt, c.title, c.sure], ['money', 250, 'Coffee', true]);
 });
 test('quick add, the harder ones', () => {
   for (const [s, to, more] of [
     ['buy milk and eggs', 'buy', { items: ['Milk', 'Eggs'] }], ['2 kg onions', 'buy', {}], ['tomatoes, lemons, dahi', 'buy', { items: ['Tomatoes', 'Lemons', 'Dahi'] }],
     ['lunch with meera tomorrow 1:30pm', 'event', { title: 'Lunch with meera', date: '2026-12-26', start: 810 }], ['client call 3-4pm', 'event', { start: 900, end: 960, cal: 'work', date: T }], ['workshop 11am to 1pm mon', 'event', { start: 660, end: 780, date: '2026-12-28' }], ['workshop 11-1pm', 'event', { start: 660, end: 780 }],
     ['movie at 7', 'event', { start: 1140 }], ['meera birthday 14 jan', 'event', { date: '2027-01-14', yearly: true, start: null }], ['call mum friday', 'task', { date: '2027-01-01', title: 'Call mum' }], ['pay rent 25,000', 'money', { sure: false, amt: 25000 }],
-    ['₹1,20,000 sofa', 'money', { amt: 120000, title: 'Sofa' }], ['spent 90 on chai', 'money', { amt: 90, title: 'Chai' }], ['slept 7.5 hours', 'sleep', { min: 450 }], ['slept 7h 15m', 'sleep', { min: 435 }], ['500 ml', 'water', { n: 2 }], ['took iron', 'pill', { id: 'p2' }], ['head shower', 'hair', {}], ['read', 'habit', { id: 'read' }],
+    ['₹1,20,000 sofa', 'money', { amt: 120000, title: 'Sofa' }], ['spent 90 on chai', 'money', { amt: 90, title: 'Chai' }], ['slept 7.5 hours', 'sleep', { min: 450 }], ['slept 7h 15m', 'sleep', { min: 435 }], ['500 ml', 'water', { ml: 500 }], ['1.2 l water', 'water', { ml: 1200 }], ['had coffee', 'drink', { ml: 100 }], ['took headache tablet', 'pill', { id: 'p4' }], ['headache tablet', 'task', {}], ['took iron', 'pill', { id: 'p2' }], ['head shower', 'hair', {}], ['read', 'habit', { id: 'read' }],
     ['curtains', 'task', { sure: false }], ['send invoice!', 'task', { pri: 3, title: 'Send invoice', cal: 'work' }], ['call bank 15 jan', 'task', { date: '2027-01-15' }], ['dentist 31/2', 'task', {}], ['milk 60', 'money', { amt: 60 }], ['email 3 designers', 'task', { title: 'Email 3 designers' }], ['trip to goa 11 jan', 'event', { count: true, start: null }], ['meet at 9:30', 'event', { start: 570 }],
   ]) { const r = p(s); assert.equal(r.to, to, `${s} -> ${r.to}`); for (const k in more) assert.deepEqual(r[k], more[k], `${s}: ${k}`); }
 });
@@ -102,4 +102,16 @@ test('the period log guesses only from real gaps', () => {
   assert.equal(cycle(s, '2027-01-04').forgot, true); s.period.unshift({ id: 'w', start: '2026-11-24', end: '2026-11-28' }, { id: 'v', start: '2026-10-27', end: '2026-10-30' }); c = cycle(s, T); assert.deepEqual([c.len, c.due], [29, '2027-01-21']); // 28 and 29 days, so 28.5
   assert.deepEqual(['2026-11-28', '2026-11-29', '2026-12-25', '2026-12-26'].map(d => bleeds(s, d, T)), [true, false, true, false]);
   assert.deepEqual([p('period started').to, p('period started yesterday').date, p('period ended').end, p('my period').to], ['period', '2026-12-24', true, 'period']);
+});
+
+import { drink, undrink, litres, others, dose, dueToday, mixed, taken } from '../js/logic.js';
+test('drinks: only water fills the glass', () => {
+  const d = { water: 0 }; drink(d, { id: 'a', name: 'Water', ml: 1200, water: true }, 5); drink(d, { id: 'b', name: 'Coffee', ml: 100 }, 6); drink(d, { id: 'b', name: 'Coffee', ml: 100 }, 7);
+  assert.equal(d.water, 1200); assert.equal(others(d), 'coffee 200 ml'); assert.deepEqual([litres(250), litres(1200), litres(1000)], ['250 ml', '1.2 L', '1 L']); undrink(d); undrink(d); undrink(d); assert.deepEqual([d.water, d.sips.length], [0, 0]);
+});
+test('medicine: weekly, on hold, only when needed', () => {
+  const d3 = { id: 'x', name: 'Weekly', how: 6, from: '2026-12-27' }, hold = { id: 'h', name: 'Later', how: 'hold' }, a = { id: 'a', name: 'A', how: 'need', when: 'Ibuprofen, paracetamol' }, b = { id: 'b', name: 'B', how: 'need', when: 'Paracetamol' }, s = { pills: [d3, hold, a, b], days: {} };
+  assert.deepEqual([dose(s, d3, '2026-12-25').next, dose(s, d3, '2026-12-25').missed, dose(s, d3, '2026-12-27').due], ['2026-12-27', null, true]); assert.equal(dose(s, d3, '2026-12-29').missed, '2026-12-27'); assert.equal(dose(s, d3, '2026-12-29').next, '2027-01-03');
+  s.days['2026-12-28'] = { pills: { x: 600 } }; assert.equal(dose(s, d3, '2026-12-29').missed, null); assert.equal(dueToday(s, '2026-12-25').length, 0); assert.deepEqual(dueToday(s, '2027-01-03').map(p => p.id), ['x']);
+  s.days['2026-12-29'] = { pills: {}, took: [{ id: 'a', name: 'A', at: 600 }] }; assert.equal(mixed(s, '2026-12-29'), null); s.days['2026-12-29'].took.push({ id: 'b', name: 'B', at: 700 }); assert.deepEqual(mixed(s, '2026-12-29'), { what: 'paracetamol', n: 2 }); assert.equal(taken(s, '2026-12-30')[0].id, 'b');
 });

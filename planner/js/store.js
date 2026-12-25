@@ -22,6 +22,8 @@ export async function load() {
   // The order of Today changed once, on 25 December 2026. Older planners take the new one; what was switched off stays off.
   if (store.S.settings?.order !== 2) store.S.boxes = d.boxes.map(b => ({ id: b.id, on: store.S.boxes.find(x => x.id === b.id)?.on ?? true }));
   store.S.period ||= []; store.S.hair.serum ||= []; store.S.hair.iron ||= [];
+  // Water was counted in glasses until 25 December 2026. Now it is in ml.
+  if (!store.S.settings.ml) { const g = store.S.settings.glass || 250; for (const k in store.S.days) store.S.days[k].water *= g; store.S.settings.goal = (store.S.settings.goal || 8) * g; delete store.S.settings.glass; }
   store.S.settings = { ...d.settings, ...store.S.settings, order: 2 };
   const ran = store.S.patches ||= []; for (const p of patches) if (!ran.includes(p.id)) { p.run(store.S, today()); ran.push(p.id); save(); }
   navigator.storage?.persist?.().catch(() => {});
@@ -42,5 +44,6 @@ export function commit(fn) {
 // One day's log, made the first time it is needed.
 const EMPTY = Object.freeze({ sleep: null, water: 0, pills: Object.freeze({}), mood: Object.freeze({}), habits: Object.freeze([]) });
 export const dayOf = (S, d) => S.days[d] || EMPTY;
-export const openDay = (S, d) => S.days[d] ||= { sleep: null, water: 0, pills: {}, mood: {}, habits: [] };
+// Once something real is written on a made-up day, the day is kept.
+export const openDay = (S, d) => { const x = S.days[d] ||= { sleep: null, water: 0, pills: {}, mood: {}, habits: [] }; delete x.fake; return x; };
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);

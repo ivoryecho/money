@@ -1,7 +1,7 @@
 // Quick add: type normally, one thought per line. It says where each went, with an undo.
 import { store, commit, today, uid, openDay } from './store.js';
 import { parse, describe } from './parse.js';
-import { flipDay, setCare, needed, again, cycle } from './logic.js';
+import { flipDay, setCare, needed, again, cycle, drink } from './logic.js';
 import { nowMin } from './dates.js';
 import { icon } from './ink.js';
 import { $, $$, esc, on, sheet } from './ui.js';
@@ -10,8 +10,9 @@ const without = (key, ids) => S => S[key] = S[key].filter(x => !ids.includes(x.i
 // Do it, and hand back exactly how to take only this one thing back.
 function put(p) {
   const T = today(), D = S => openDay(S, T);
-  if (p.to === 'water') { commit(S => D(S).water += p.n); return S => D(S).water = Math.max(0, D(S).water - p.n); }
+  if (p.to === 'water' || p.to === 'drink') { const s = { id: p.id || 'w', name: p.name || 'Water', ml: p.ml, water: p.to === 'water' }, at = Math.floor(nowMin()); commit(S => drink(D(S), s, at)); return S => { const d = D(S), i = (d.sips || []).findLastIndex(x => x.id === s.id && x.at === at && x.ml === s.ml); if (i < 0) return; d.sips = d.sips.filter((_, k) => k !== i); if (s.water) d.water = Math.max(0, d.water - s.ml); }; }
   if (p.to === 'sleep') { const was = openDay(store.S, T).sleep; commit(S => D(S).sleep = p.min); return S => D(S).sleep = was; }
+  if (p.to === 'pill' && store.S.pills.find(x => x.id === p.id)?.how === 'need') { const at = Math.floor(nowMin()); commit(S => D(S).took = [...(D(S).took || []), { id: p.id, name: p.title, at }]); return S => { const d = D(S), i = (d.took || []).findLastIndex(x => x.id === p.id && x.at === at); d.took = (d.took || []).filter((_, k) => k !== i); }; }
   if (p.to === 'pill') { const was = openDay(store.S, T).pills[p.id]; commit(S => D(S).pills[p.id] ??= Math.floor(nowMin())); return S => { if (was == null) delete D(S).pills[p.id]; }; }
   if (p.to === 'habit') { const had = openDay(store.S, T).habits.includes(p.id); commit(S => { if (!had) D(S).habits.push(p.id); }); return S => { if (!had) D(S).habits = D(S).habits.filter(x => x !== p.id); }; }
   if (p.to === 'hair') { const d = p.date || T, had = store.S.hair.log.includes(d); commit(S => { if (!had) S.hair.log = [...S.hair.log, d].sort(); }); return S => { if (!had) S.hair.log = S.hair.log.filter(x => x !== d); }; }

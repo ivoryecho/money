@@ -2,9 +2,11 @@
 import { store, load, commit, tidy, today, dayOf } from './store.js';
 import { blank, sample, real } from './sample.js';
 import { weekday, monthName, hours } from './dates.js';
+import { dueToday, litres } from './logic.js';
 import { fill } from './repeat.js';
 import * as line from './dayline.js';
-import { sleep, water, pills, mood } from './body.js';
+import { sleep, water, mood } from './body.js';
+import { pills } from './meds.js';
 import { money, coming, trip } from './life.js';
 import { list, mine, habits, listCount } from './plan.js';
 import { work, page as workPage } from './work.js';
@@ -56,12 +58,12 @@ function update() {
   $('.foot').innerHTML = store.S.sample ? '<p>The days here are made up, so you can feel the page.</p><button class="btn">Clear the made-up days</button>' : '';
 }
 function rings() {
-  const d = dayOf(store.S, today()), { goal } = store.S.settings, took = store.S.pills.filter(p => d.pills[p.id] != null).length, [done, all] = listCount();
+  const d = dayOf(store.S, today()), { goal } = store.S.settings, due = dueToday(store.S, today()), took = due.filter(p => d.pills[p.id] != null).length, [done, all] = listCount();
   const set = (id, f, s, say) => { const r = $(`#ring-${id}`); $('.on', r).style.strokeDashoffset = 1 - Math.min(1, f || 0); r.classList.toggle('full', f >= 1); setText($('b', r), s); r.setAttribute('role', 'img'); r.setAttribute('aria-label', say); };
-  set('sleep', d.sleep / 480, d.sleep == null ? '0h' : `${Math.round(d.sleep / 6) / 10}h`.replace('.0', ''), `Sleep ${d.sleep == null ? 'not logged' : hours(d.sleep)}`); set('water', d.water / goal, `${d.water}/${goal}`, `Water ${d.water} of ${goal}`);
-  set('pills', took / store.S.pills.length, `${took}/${store.S.pills.length}`, `Medicine ${took} of ${store.S.pills.length}`); set('list', done / all, `${done}/${all}`, `List ${done} of ${all}`);
+  set('sleep', d.sleep / 480, d.sleep == null ? '0h' : `${Math.round(d.sleep / 6) / 10}h`.replace('.0', ''), `Sleep ${d.sleep == null ? 'not logged' : hours(d.sleep)}`); set('water', d.water / goal, `${Math.floor(d.water / 100) / 10}L`, `Water ${litres(d.water)} of ${litres(goal)}`);
+  set('pills', due.length ? took / due.length : 0, due.length ? `${took}/${due.length}` : 'None', due.length ? `Medicine ${took} of ${due.length}` : 'No medicine today'); set('list', done / all, `${done}/${all}`, `List ${done} of ${all}`);
 }
-function clearAll() { const back = commit(S => { const keep = { boxes: S.boxes, settings: S.settings, covers: S.covers }, own = real(S); for (const k in S) delete S[k]; Object.assign(S, blank(today()), keep, own); }); scrollTo({ top: 0, behavior: 'smooth' }); toast('Cleared. What you added at work is still here.', back); }
+function clearAll() { const back = commit(S => { const keep = { boxes: S.boxes, settings: S.settings, covers: S.covers }, own = real(S); for (const k in S) delete S[k]; Object.assign(S, blank(today()), keep, own); }); scrollTo({ top: 0, behavior: 'smooth' }); toast('Cleared. What you added yourself is still here.', back); }
 // The phone's bottom bar has room for four. Everything else lives behind More.
 function more() {
   sheet('More', `<ul class="mores">${[['care', 'Self-care', 'Skin, hair and parlour'], ['settings', 'Settings', 'Boxes on Today, my day']].map(([k, n, s]) => `<li><button data-to="${k}">${icon(k)}<span><b>${n}</b><small>${s}</small></span></button></li>`).join('')}</ul>`, el => on(el, 'click', '[data-to]', b => b.dataset.to === 'settings' ? settings() : (closeSheet(), go('care'))));
@@ -69,14 +71,14 @@ function more() {
 function settings() {
   const S = store.S, s = S.settings, num = (n, l, min, max) => field(l, `<input name="${n}" type="number" inputmode="numeric" min="${min}" max="${max}" value="${s[n]}">`), hr = (n, a, b) => `<select name="${n}">${Array.from({ length: b - a + 1 }, (_, i) => a + i).map(h => `<option value="${h}" ${h === s[n] ? 'selected' : ''}>${h % 12 || 12} ${h % 24 < 12 ? 'am' : 'pm'}</option>`).join('')}</select>`;
   sheet('Settings', `<h3>Boxes on Today</h3><p class="note">Drag to change the order. Switch off what you don’t want.</p><ul class="arr">${S.boxes.map(b => `<li data-id="${b.id}"><button class="grip" aria-hidden="true" tabindex="-1">${icon('grip')}</button><span>${BOX[b.id].name}</span><button class="round" data-mv="-1" aria-label="Move ${BOX[b.id].name} up">${icon('up')}</button><button class="round" data-mv="1" aria-label="Move ${BOX[b.id].name} down">${icon('down')}</button><label class="switch"><input type="checkbox" aria-label="Show ${BOX[b.id].name}" ${b.on ? 'checked' : ''}><i></i></label></li>`).join('')}</ul>
-    <h3>My day</h3><form class="set"><div class="two">${field('Day line starts', hr('start', 3, 11))}${field('Day line ends', hr('end', 18, 24))}</div><div class="two">${num('goal', 'Glasses a day', 1, 20)}${num('glass', 'One glass, in ml', 50, 1000)}</div>${num('hair', 'Head shower every, in days', 1, 14)}</form>
+    <h3>My day</h3><form class="set"><div class="two">${field('Day line starts', hr('start', 3, 11))}${field('Day line ends', hr('end', 18, 24))}</div><div class="two">${num('goal', 'Water a day, in ml', 250, 6000)}${num('hair', 'Head shower every, in days', 1, 14)}</div></form>
     <h3>Made-up days</h3><div class="two acts">${S.sample ? '<button class="btn" data-clear>Clear the made-up days</button>' : '<button class="btn" data-fill>Show made-up days again</button>'}</div><p class="note">Everything is saved in this browser only. Your phone, iPad and Mac won’t match yet.</p>`, el => {
     const save = () => commit(S => { const old = new Map(S.boxes.map(b => [b.id, b])); S.boxes = $$('.arr li', el).map(li => ({ ...old.get(li.dataset.id), on: $('input', li).checked })); });
     sortable(el, '.arr', 'li', save); $('.arr', el).addEventListener('change', save);
     on(el, 'click', '[data-mv]', b => { const li = b.closest('li'); if (b.dataset.mv < 0) li.previousElementSibling?.before(li); else li.nextElementSibling?.after(li); b.focus(); save(); });
     $('.set', el).addEventListener('change', e => { const i = e.target, v = Math.round(+i.value), lo = +i.min || 0, hi = +i.max || 99; if (!v || v < lo || v > hi) { i.value = store.S.settings[i.name]; return toast(`Pick a number from ${lo} to ${hi}.`); } commit(S => S.settings[i.name] = v); });
     $('.set', el).addEventListener('submit', e => e.preventDefault());
-    on(el, 'click', '[data-clear]', () => { clearAll(); settings(); }); on(el, 'click', '[data-fill]', () => { const back = commit(S => { const keep = { boxes: S.boxes, settings: S.settings, covers: S.covers }, own = real(S); for (const k in S) delete S[k]; const x = sample(today()); Object.assign(S, x, keep, own, Object.fromEntries(['tasks', 'events', 'projects'].map(k => [k, [...own[k], ...x[k]]]))); }); settings(); toast('Made-up days are back.', back); });
+    on(el, 'click', '[data-clear]', () => { clearAll(); settings(); }); on(el, 'click', '[data-fill]', () => { const back = commit(S => { const keep = { boxes: S.boxes, settings: S.settings, covers: S.covers }, own = real(S); for (const k in S) delete S[k]; const x = sample(today()); Object.assign(S, x, keep, own, Object.fromEntries(['tasks', 'events', 'projects', 'pills'].map(k => [k, [...own[k], ...x[k]]])), { days: { ...x.days, ...own.days } }); }); settings(); toast('Made-up days are back.', back); });
   });
 }
 await load(); wireSheet(); shell(); build();
