@@ -1,4 +1,4 @@
-// The rules for the Library, with no drawing in them. Books sit in S.books. "I read today" is the habit, so there is only one tick.
+// The rules for the Bibliophile page, with no drawing in them. Books sit in S.books. "I read today" is the habit, so there is only one tick.
 import { near, long } from './dates.js';
 export const STATES = [['now', 'Reading'], ['next', 'Bucket list'], ['done', 'Read']];
 // Two shelves: what is still to come, and what has been read.

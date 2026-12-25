@@ -67,3 +67,5 @@
 @container (max-width: 330px) { #reading .lb-bars li { grid-template-columns: minmax(0, 1fr); } #reading .lb-bars .lb-cover { display: none; } #reading .lb-bars p input { width: 58px; } }
 /* With less room the book lies on top and its page is below */
 @container (max-width: 900px) { .lb-open { --pw: clamp(120px, 36cqw, 210px); grid-template-columns: minmax(0, 1fr); border-radius: 26px; } .lb-below .lb-open { width: 100%; } .lb-stage { padding: 40px 0 0; display: grid; justify-items: center; perspective-origin: 50% 200px; } .lb-scene { border-radius: 26px 26px 0 0; } .lb-scene svg { top: calc(40px + var(--ph) / 2); } .lb-pic { position: relative; left: auto; bottom: auto; margin: 26px 0 18px; } .lb-page { margin: 0 10px 10px; padding: 22px 20px 14px; border-radius: 18px; min-height: 0; } }
+/* A long name for a page: it steps down before it meets the words beside it */
+@media (max-width: 1180px) { #v-library .title > b { font-size: 72px; } } @media (max-width: 859px) { #v-library .title > b { font-size: calc((100vw - 535px) / 4.3); } } @media (max-width: 699px) { #v-library .title > b { font-size: min(92px, 21vw); } }

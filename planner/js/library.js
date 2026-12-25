@@ -1,4 +1,4 @@
-// The Library: tall books on a shelf. Press one and it opens where it stands.
+// The Bibliophile page: tall books on a shelf. Press one and it opens where it stands.
 import { store, commit, tidy, today, uid, openDay, dayOf } from './store.js';
 import { STATES, SHELVES, TONES, toneOf, artOf, sizeOf, twoLines, shelfOf, newBook, setState, lines, readHabit, planText, setPage, through } from './shelf.js';
 import { add, near, short } from './dates.js';
@@ -122,12 +122,12 @@ function wireBars(el, show) {
 }
 export const readingBox = {
   id: 'reading', name: 'Books I’m reading',
-  html: () => '<header><h2>Reading</h2><a class="link" href="#library">Library</a></header><div class="lb-bars"><ul></ul></div><div class="rest"><p>No book open right now.</p><a class="btn" href="#library">Pick one</a></div>',
+  html: () => '<header><h2>Reading</h2><a class="link" href="#library">Bibliophile</a></header><div class="lb-bars"><ul></ul></div><div class="rest"><p>No book open right now.</p><a class="btn" href="#library">Pick one</a></div>',
   mount(el) { wireBars(el, openBook); },
   update(el) { $('.rest', el).hidden = !!drawBars($('ul', el)); },
 };
 export const page = {
-  html: bar => `<header class="head"><h1 class="title"><b>Library</b></h1><p class="sum big"></p><div class="side">${bar}</div></header>
+  html: bar => `<header class="head"><h1 class="title"><b>Bibliophile</b></h1><p class="sum big"></p><div class="side">${bar}</div></header>
     <div class="lb-bar"><label class="nb-find">${icon('search')}<input type="search" placeholder="Find a book" aria-label="Find a book" autocomplete="off"></label><button class="btn main" data-add>${icon('add')}Add a book</button></div>
     ${SHELVES.map(([name, states], i) => `<section class="lb-shelf" aria-labelledby="lb-s${i}"><h2 id="lb-s${i}">${name}</h2><div class="lb-hall"><div class="lb-row">${STATES.filter(([k]) => states.includes(k)).map(([k, n]) => `<div class="lb-set" data-set="${k}" role="group" aria-label="${n}"><ul></ul><p><b>${n}</b><span></span></p></div>`).join('')}</div><div class="lb-slide" role="group" aria-label="Move along the shelf"><button class="round" data-slide="-1" aria-label="Books to the left">${icon('back')}</button><button class="round" data-slide="1" aria-label="Books to the right">${icon('on')}</button></div><div class="lb-none"><p></p><button class="btn" data-add>Add a book</button></div></div><div class="lb-below"></div></section>`).join('')}
     <div class="lb-under"><section class="lb-read"><button aria-pressed="false">${svg(120, 140, lantern, 'lantern')}<span><b>I read today</b><small></small></span><i class="tick">${icon('tick')}</i></button><div class="lb-days" role="img"></div></section><div class="lb-side"><section class="lb-bars"><h2>Where I am</h2><ul></ul></section><section class="lb-quote"><h2>Lines I’ve saved</h2><blockquote></blockquote><footer><button class="link" data-from-book></button><div><button class="round" data-q="-1" aria-label="The line before">${icon('back')}</button><button class="round" data-q="1" aria-label="The next line">${icon('on')}</button></div></footer></section></div></div>`,
