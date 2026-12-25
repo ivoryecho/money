@@ -15,6 +15,7 @@ import { editEvent, editTask, editCard, editRepeat, reviewEvent, STAGES } from '
 import { flipTask, addTask } from './plan.js';
 import { openProject } from './work.js';
 import { shrink } from './month.js';
+import { picture } from './frame.js';
 import { outArt } from './pantry.js';
 import { OUTS } from './food.js';
 const VIEWS = [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['year', 'Year']], HOUR = 56;
@@ -47,7 +48,7 @@ const tilt = id => { let k = 0; for (const c of String(id)) k = (k * 31 + c.char
 const card = (x, cls, body) => `<li class="pinned ${cls} ${x.done ? 'done' : ''} ${x.gone ? 'gone' : ''}" style="--tilt:${tilt(x.id)}deg"><div class="k-card" role="button" tabindex="0" ${key(x)} ${handle(x)}>${body}</div></li>`;
 const stars = k => `<i class="stars" role="img" aria-label="${k ? `${k} out of 5 stars` : 'Not rated yet'}">${[1, 2, 3, 4, 5].map(i => `<svg class="ico ${i <= k ? 'full' : ''}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`).join('')}</i>`;
 // Once a film is over, the ticket is torn and there is room to say how it was.
-const seenIt = x => card(x, 'seen', `<div class="k-film">${x.pic ? `<img src="${esc(x.pic)}" alt="" draggable="false">` : `<em><b>${+x.day.slice(8)}</b><small>${MON[+x.day.slice(5, 7) - 1]}</small></em>`}<div><span>Seen</span><strong>${esc(x.title)}</strong>${x.note || x.place ? `<span>${esc(x.note || x.place)}</span>` : ''}${stars(x.stars || 0)}</div></div>${x.review ? `<p>${esc(x.review)}</p>` : ''}`);
+const seenIt = x => card(x, 'seen', `<div class="k-film">${x.pic ? `<span class="k-still">${picture(store.S.shows.find(s => s.ev === x.id && s.pic) || x)}</span>` : `<em><b>${+x.day.slice(8)}</b><small>${MON[+x.day.slice(5, 7) - 1]}</small></em>`}<div><span>Seen</span><strong>${esc(x.title)}</strong>${x.note || x.place ? `<span>${esc(x.note || x.place)}</span>` : ''}${stars(x.stars || 0)}</div></div>${x.review ? `<p>${esc(x.review)}</p>` : ''}`);
 const parcel = x => card(x, 'parcel', `<em>Parcel</em><strong>${esc(x.title)}</strong>${x.from ? `<span>From ${esc(x.from)}</span>` : ''}<ol>${STAGES.map((s, i) => `<li class="${i <= x.state ? 'on' : ''}" ${i === x.state ? 'aria-current="step"' : ''}><i></i>${s}</li>`).join('')}</ol>`);
 const carry = x => `<li class="pinned todo carry" style="--tilt:${tilt(x.id)}deg"><button class="k-head" ${key(x)} ${handle(x)}><strong>${esc(x.title)}</strong></button><ul>${x.items.map((i, k) => `<li class="${i.done ? 'done' : ''}"><button class="tick" data-li="${esc(x.id)}|${k}" aria-pressed="${!!i.done}" aria-label="Got it: ${esc(i.t)}">${icon('tick')}</button><span>${esc(i.t)}</span></li>`).join('')}</ul></li>`;
 const cardSub = x => x.type === 'parcel' ? [x.from && `From ${x.from}`, STAGES[x.state]].filter(Boolean).join(', ') : `${x.items.filter(i => i.done).length} of ${x.items.length} ticked`;

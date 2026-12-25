@@ -7,7 +7,7 @@ export const ROWS = [['now', 'Watching'], ['next', 'Up next'], ['done', 'Finishe
 export const TINTS = ['teal', 'rust', 'olive', 'ochre', 'slate', 'tan'], SCENES = ['hills', 'sea', 'city', 'space', 'light', 'door', 'train', 'road', 'forest', 'house', 'court', 'mask', 'blade', 'palace', 'photo', 'herbs', 'flask', 'shop', 'lantern', 'rooms', 'ghats', 'web', 'shield'];
 export const tintOf = x => x.tone || TINTS[seedOf(x.title) % TINTS.length], sceneOf = x => x.scene || SCENES[seedOf(x.title + 'tv') % 10];
 export const serial = x => x.kind !== 'film';
-export const newTitle = (id, v) => ({ id, kind: 'film', title: '', state: 'next', where: '', about: '', note: '', review: '', rate: 0, season: null, ep: 0, eps: null, air: null, from: null, began: null, ended: null, ev: null, tone: '', scene: '', pic: null, seen: [], back: null, out: null, like: false, fav: false, at: Date.now(), ...v });
+export const newTitle = (id, v) => ({ id, kind: 'film', title: '', state: 'next', where: '', about: '', note: '', review: '', rate: 0, season: null, ep: 0, eps: null, air: null, crop: null, from: null, began: null, ended: null, ev: null, tone: '', scene: '', pic: null, seen: [], back: null, out: null, like: false, fav: false, at: Date.now(), ...v });
 const bare = s => s.toLowerCase().replace(/^(the|a|an) /, '').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
 export const findTitle = (S, t) => S.shows.find(x => bare(x.title) === bare(t)) || null;
 export function rowOf(S, state, { kind = 'all', q = '' } = {}, today) {
