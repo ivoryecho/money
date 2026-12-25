@@ -355,7 +355,7 @@ test('dream: steps, tasks behind them, and finishing', () => {
 });
 test('dream: medals come from the days', () => {
   const s = blank(T), a = monday(T), put = (d, w) => { s.days[d] = { sleep: null, water: w, pills: {}, mood: {}, habits: [] }; }; const old = add(a, -7);
-  for (let k = 0; k < 4; k++) put(add(old, k), 2000); assert.equal(medals(s, T).length, 0); put(add(old, 6), 2500); assert.deepEqual(medals(s, T).map(m => [m.id, m.count, m.at]), [[`water:week:${old}`, 5, add(old, 6)]]);
+  for (let k = 0; k < 6; k++) put(add(old, k), 2000); assert.equal(medals(s, T).length, 0); put(add(old, 6), 2500); assert.deepEqual(medals(s, T).map(m => [m.id, m.count, m.at]), [[`water:week:${old}`, 7, add(old, 6)]]);
   put(T, 2000); assert.equal(reach(s, T).find(m => m.kind === 'water').count, 1); assert.equal(medals(s, T).some(m => m.kind === 'spend'), false);
   s.money.spends.push({ id: 'x', title: 'Tea', amt: 20, date: add(a, -15) }); assert.deepEqual(medals(s, T).filter(m => m.kind === 'spend').map(m => m.from), [old, add(old, -7)]);
 });

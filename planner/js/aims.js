@@ -36,7 +36,7 @@ export const aimsToday = (S, d) => aimDates(S).filter(a => a.step && !by(S, 'goa
 const isBrush = s => /brush|teeth/i.test(s.name), isBath = s => /\bbath|\bshower/i.test(s.name) && !/hair|head/i.test(s.name);
 const stepsLike = (S, is) => ['am', 'pm'].map(p => [p, S.care[p].filter(is)]).filter(([, l]) => l.length), ticked = (S, d, [p, l]) => l.some(s => S.days[d]?.care?.[p]?.ids.includes(s.id));
 const brushed = (S, d) => stepsLike(S, isBrush).every(x => ticked(S, d, x)), bathed = (S, d) => stepsLike(S, isBath).some(x => ticked(S, d, x));
-export const TIERS = { week: ['Week', 5, 'clay'], month: ['Month', 20, 'mist'], year: ['Year', 240, 'straw'], goal: ['Goal', 1, 'straw'], wish: ['Bucket list', 1, 'sage'] };
+export const TIERS = { week: ['Week', 7, 'clay'], month: ['Month', 25, 'mist'], year: ['Year', 300, 'straw'], goal: ['Goal', 1, 'straw'], wish: ['Bucket list', 1, 'sage'] };
 // kind, name, drawing, what is counted, was it done that day, what one of them is called
 export const KINDS = [
   ['water', 'Water', 'drop', 'days of finishing my water', (S, d) => S.days[d]?.water >= S.settings.goal, 'day'],
