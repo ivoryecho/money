@@ -1,8 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { setMakeup, again, timesOf, cycle, bleeds, wash, care, setCare, flipDay, hair, hairNext, headline, yearlyNext, streak, rupees, padState, coming } from '../js/logic.js';
 import { findNotes, headOf, restOf, setSecs, board, arrange } from '../js/notes.js'; import { parse } from '../js/parse.js'; import { blank, sample } from '../js/sample.js';
-import { sync, newTitle, airs, waiting, nextAir, watched, finish, planFor, shelve, showDates, moveShow } from '../js/screen.js';
-import { soon, topTen, playAt } from '../js/screen.js';
+import { sync, newTitle, airs, waiting, nextAir, watched, finish, planFor, shelve, showDates, moveShow, seenFrom, seenText, nextSeason, soon, topTen, playAt } from '../js/screen.js';
 import { planOut, syncOuts, moveMeal, mealsOn, buyToday } from '../js/food.js';
 const T = '2026-12-25'; // a Friday
 const S = sample(T), p = s => parse(s, S, T);
@@ -265,4 +264,11 @@ test('coming soon, my top ten and where to play it', () => {
   const x = (id, v) => ({ id, kind: 'film', title: id, state: 'done', rate: 0, ep: 0, ...v }), S = { shows: [x('a', { rate: 3 }), x('b', { rate: 5 }), x('c'), x('d', { state: 'next', from: '2026-12-30' }), x('e', { kind: 'show', state: 'now', ep: 2, air: { date: '2026-12-20', ep: 2, gap: 7 } }), x('f', { state: 'next' })] };
   assert.deepEqual(soon(S, T).map(y => y.id), ['e', 'd']); assert.deepEqual(soon(S, T, 'film').map(y => y.id), ['d']); assert.deepEqual(topTen(S).map(y => y.id), ['b', 'a']);
   assert.equal(playAt({ title: 'Salt & Road', where: 'On Netflix' }), 'https://www.netflix.com/search?q=Salt%20%26%20Road'); assert.equal(playAt({ title: 'x', where: 'Cinema' }), '');
+});
+
+test('earlier seasons, and the part still to come', () => {
+  const x = { id: 'a', kind: 'anime', title: 'Moss', state: 'done', season: 3, ep: 12, eps: 12, began: '2026-10-01', ended: T, rate: 0, back: { what: 'Part 2', date: '2027-04-02' } }, S = { shows: [x], events: [] };
+  assert.deepEqual(showDates(x).map(d => [d.title, d.date]), [['Moss, part 2', '2027-04-02']]); assert.equal(soon(S, T).length, 1); moveShow(x, 'back', '2027-04-03'); assert.equal(x.back.date, '2027-04-03');
+  nextSeason(S, x, '2027-04-03'); assert.deepEqual([x.season, x.ep, x.back, x.seen[0].name, x.seen[0].eps], [3, 0, null, 'Season 3, part 1', 12]); nextSeason(S, x, T); assert.equal(x.season, 4); assert.equal(x.seen[1].name, 'Season 3');
+  const l = seenFrom('Season 1, 24 episodes\nPrequel, 1 episode\nA film', [{ name: 'Season 1', eps: 20, ended: T }]); assert.deepEqual(l.map(s => [s.name, s.eps, s.ended]), [['Season 1', 24, T], ['Prequel', 1, undefined], ['A film', null, undefined]]); assert.equal(seenText({ seen: l }), 'Season 1, 24 episodes\nPrequel, 1 episode\nA film');
 });
