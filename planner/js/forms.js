@@ -21,12 +21,21 @@ export function editEvent(id, seed = {}) {
 }
 export function editTask(id) {
   const t = store.S.tasks.find(x => x.id === id); if (!t) return;
-  sheet('Edit task', `<form>${field('What', `<input name="text" value="${esc(t.text)}" autocomplete="off" required>`)}${field('Day', `<input type="date" name="date" value="${t.date || today()}" required>`)}${seg('cal', CAL, t.cal)}
+  sheet('Edit task', `<form>${field('What', `<input name="text" value="${esc(t.text)}" autocomplete="off" required>`)}${field('Day', `<input type="date" name="date" value="${t.date || ''}">`)}${seg('cal', CAL, t.cal)}${store.S.projects.length ? `<div data-proj ${t.cal === 'work' ? '' : 'hidden'}>${field('Project', `<select name="project"><option value="">None</option>${store.S.projects.map(p => `<option value="${p.id}" ${p.id === t.project ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>`)}</div>` : ''}
     <fieldset><legend>Priority</legend>${seg('pri', [[0, 'None'], [1, 'Low'], [2, 'Medium'], [3, 'High']], t.pri)}</fieldset>${toggle('top', 'In my top 3', t.top)}${foot('Delete')}</form>`, el => {
-    const f = $('form', el);
+    const f = $('form', el), pj = $('[data-proj]', f); if (pj) f.addEventListener('change', () => pj.hidden = f.cal.value !== 'work');
     f.onsubmit = ev => { ev.preventDefault(); const text = f.elements.text.value.trim(); if (!text) return; const top = f.top.checked; if (top && !t.top && topFull()) return toast('Your top 3 is full. Move one out first.');
-      const v = { text, date: f.date.value, cal: f.cal.value, pri: +f.pri.value, top }; const back = commit(S => Object.assign(S.tasks.find(x => x.id === id), v)); closeSheet(); if (v.date > today()) toast(`Moved to ${near(v.date, today())}.`, back); };
+      if (!f.date.value && (top || !(f.cal.value === 'work' && f.project?.value))) return toast('Pick a day. Only project steps can wait without one.');
+      const v = { text, date: f.date.value || null, project: f.cal.value === 'work' && f.project?.value || null, cal: f.cal.value, pri: +f.pri.value, top }; const back = commit(S => Object.assign(S.tasks.find(x => x.id === id), v)); closeSheet(); if (v.date && v.date > today()) toast(`Moved to ${near(v.date, today())}.`, back); };
     $('[data-del]', f).onclick = () => { const back = commit(S => S.tasks = S.tasks.filter(x => x.id !== id)); closeSheet(); toast('Task deleted.', back); };
+  });
+}
+export function editProject(id, then) {
+  const p = store.S.projects.find(x => x.id === id) || { name: '', due: '', done: false };
+  sheet(id ? 'Edit project' : 'New project', `<form>${field('Name', `<input name="pname" value="${esc(p.name)}" autocomplete="off" required>`)}${field('Due, if it has an end', `<input type="date" name="due" value="${p.due || ''}">`)}${id ? toggle('fin', 'Finished', p.done) : ''}${foot(id && 'Delete', id ? 'Save' : 'Start project')}</form>`, el => {
+    const f = $('form', el); if (!id) f.pname.focus();
+    f.onsubmit = ev => { ev.preventDefault(); const name = f.pname.value.trim(), nid = id || uid(); if (!name) return; const v = { name, due: f.due.value || null, done: !!f.fin?.checked }; then?.(nid); const back = commit(S => { const x = S.projects.find(x => x.id === id); x ? Object.assign(x, v) : S.projects.push({ id: nid, note: '', ...v }); }); closeSheet(); toast(id ? 'Saved.' : `${name} started.`, back); };
+    const d = $('[data-del]', f); if (d) d.onclick = () => { const back = commit(S => { S.projects = S.projects.filter(x => x.id !== id); S.tasks = S.tasks.filter(t => t.project !== id || t.date); S.tasks.forEach(t => { if (t.project === id) t.project = null; }); }); closeSheet(); toast(`${p.name} deleted. Its dated tasks stay in your list.`, back); };
   });
 }
 export const topFull = () => store.S.tasks.filter(t => t.top && (t.done ? t.done === today() : t.date <= today())).length >= 3;

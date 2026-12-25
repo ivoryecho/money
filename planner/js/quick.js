@@ -18,7 +18,7 @@ function put(p) {
   const id = uid();
   if (p.to === 'money') { commit(S => { S.money.spends.push({ id, title: p.title, amt: p.amt, date: T }); if (S.money.safe != null) S.money.safe -= p.amt; }); return S => { const i = S.money.spends.findIndex(x => x.id === id); if (i < 0) return; S.money.spends.splice(i, 1); if (S.money.safe != null) S.money.safe += p.amt; }; }
   if (p.to === 'event') { commit(S => S.events.push({ id, title: p.title, date: p.date, start: p.start, end: p.end, cal: p.cal, place: '', travel: 0, count: !!p.count, yearly: !!p.yearly, made: T })); return without('events', [id]); }
-  commit(S => S.tasks.push({ id, text: p.text, cal: p.cal, date: p.date, done: null, top: false, pri: p.pri || 0, ord: Math.max(0, ...S.tasks.map(t => t.ord)) + 1 })); return without('tasks', [id]);
+  commit(S => S.tasks.push({ id, text: p.text, cal: p.cal, project: p.project || null, date: p.date, done: null, top: false, pri: p.pri || 0, ord: Math.max(0, ...S.tasks.map(t => t.ord)) + 1 })); return without('tasks', [id]);
 }
 const CHOICE = [['task', 'Tasks'], ['buy', 'To buy'], ['event', 'Calendar']];
 function results(ul, text) {
@@ -35,7 +35,7 @@ function results(ul, text) {
 }
 const hint = (out, v) => { const ls = v.split('\n').map(x => x.trim()).filter(Boolean), p = ls.length ? parse(ls.at(-1), store.S, today()) : null; out.textContent = p ? (p.sure ? describe(p, store.S, today()) : `${describe(p, store.S, today())}? I’ll check with you.`) : ''; };
 
-export const bar = () => `<form class="quick" role="search"><textarea id="quick" rows="1" placeholder="Type anything. Dentist tue 4pm" aria-label="Quick add" autocomplete="off" enterkeyhint="done"></textarea><button class="round go" aria-label="Add">${icon('add')}</button><div class="drop" hidden><p class="hint" aria-live="polite"></p><ul class="went"></ul><footer><span>Shift and Enter for a new line</span><button type="button" class="link" data-empty>Empty my head</button></footer></div></form>`;
+export const bar = () => `<form class="quick" role="search"><textarea rows="1" placeholder="Type anything. Dentist tue 4pm" aria-label="Quick add" autocomplete="off" enterkeyhint="done"></textarea><button class="round go" aria-label="Add">${icon('add')}</button><div class="drop" hidden><p class="hint" aria-live="polite"></p><ul class="went"></ul><footer><span>Shift and Enter for a new line</span><button type="button" class="link" data-empty>Empty my head</button></footer></div></form>`;
 export function mountBar(root) {
   const f = $('.quick', root), t = $('textarea', f), drop = $('.drop', f), ul = $('.went', f);
   const grow = () => { t.style.height = 'auto'; t.style.height = Math.min(160, t.scrollHeight) + 'px'; hint($('.hint', f), t.value); };

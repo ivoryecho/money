@@ -22,7 +22,7 @@ function shape() {
 const curve = (a, b) => { if (b <= a) return ''; const n = Math.max(2, Math.ceil((b - a) * 60)); let d = ''; for (let i = 0; i <= n; i++) { const q = geo.pos(a + (b - a) * i / n); d += `${i ? 'L' : 'M'}${q.x.toFixed(1)} ${q.y.toFixed(1)}`; } return d; };
 
 export function update() {
-  if (!el || drag) return; shape(); const S = store.S, ev = eventsOn(S, today()), now = nowMin(), box = $('.tags', el);
+  if (!el || drag || !$('.line', el).clientWidth) return; shape(); const S = store.S, ev = eventsOn(S, today()), now = nowMin(), box = $('.tags', el);
   const next = ev.find(e => e.start > now), [a, b] = span();
   el.classList.toggle('dome', geo.phone);
   // keep focus on the same event when things are redrawn

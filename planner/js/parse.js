@@ -46,7 +46,7 @@ export function parse(line, S, today) {
   if (/^(i )?read( today)?$/.test(low)) { const h = S.habits.find(h => /\bread\b/i.test(h.name)); if (h) return { to: 'habit', sure: true, id: h.id, title: h.name }; }
 
   const pri = /!{3}\s*$/.test(t) || /!\s*$/.test(t) && !/!!\s*$/.test(t) ? 3 : /!!\s*$/.test(t) ? 2 : 0; if (pri) t = t.replace(/\s*!+\s*$/, '');
-  let cal = null; t = t.replace(/(^|\s)#(work|personal|home)\b/i, (_, a, b) => { cal = b.toLowerCase() === 'work' ? 'work' : 'home'; return ' '; }); cal ||= WORK.test(low) ? 'work' : 'home';
+  let cal = null; t = t.replace(/(^|\s)#(work|personal|home)\b/i, (_, a, b) => { cal = b.toLowerCase() === 'work' ? 'work' : 'home'; return ' '; }); let project = null; t = t.replace(/(^|\s)#([\p{L}\d]{2,})/u, (all, a, b) => { const p = S.projects.find(p => !p.done && p.name.toLowerCase().split(/\s+/).some(w => w.startsWith(b.toLowerCase()))); if (!p) return all; project = p.id; cal = 'work'; return ' '; }); cal ||= WORK.test(low) ? 'work' : 'home';
   if (isFood(raw.replace(/^(buy|get)\s+/i, '')) && !/\d+(\.\d+)? ?(rs|rupees)|₹/i.test(raw)) { const q = raw.replace(/^(buy|get)\s+/i, ''); const last = q.match(/^[a-z ]+ (\d{2,6})$/i); if (!last) return { to: 'buy', sure: true, items: q.split(/\s*(?:,|\band\b)\s*/i).map(cap).filter(Boolean) }; }
 
   const d = findDate(t, today); if (d) t = d.rest; const tm = findTime(t); if (tm) t = tm.rest;
@@ -54,11 +54,11 @@ export function parse(line, S, today) {
     m = t.match(/(?:₹|\brs\.? ?)\s*([\d,]+(?:\.\d+)?)/i) || t.match(/\b(?:spent |paid )([\d,]+)\b/i) || t.match(/^\s*[a-z][a-z' ]* ([\d,]{2,})\s*$/i) || t.match(/^\s*([\d,]{2,}) (?:on |for )?[a-z][a-z' ]*$/i);
     if (m) { const amt = +m[1].replace(/,/g, ''), what = tidy(t.replace(m[0].includes('₹') || /rs|spent|paid/i.test(m[0]) ? m[0] : m[1], ' ').replace(/\b(spent|paid|rupees|rs)\b/gi, ' ')); if (amt) return { to: 'money', sure: !VERB.test(what.toLowerCase()) && !(amt < 100 && !/₹|rs|spent|paid/i.test(raw)), amt, title: cap(what) || 'Something', cal, date: today, start: null, end: null, pri: 0, text: cap(raw) }; }
   }
-  const title = cap(tidy(t)) || cap(raw), base = { title, text: title, cal, date: d?.date || null, start: tm?.start ?? null, end: tm ? tm.end ?? Math.min(1439, tm.start + 60) : null, pri }, verb = VERB.test(title.toLowerCase());
+  const title = cap(tidy(t)) || cap(raw), base = { title, text: title, cal, project, date: d?.date || null, start: tm?.start ?? null, end: tm ? tm.end ?? Math.min(1439, tm.start + 60) : null, pri }, verb = VERB.test(title.toLowerCase());
   if (tm) return { ...base, to: 'event', sure: true, date: base.date || today };
   if (/\b(birthday|anniversary)\b/i.test(title) && d) return { ...base, to: 'event', sure: true, yearly: true, count: true };
   if (d && !verb && EVENTISH.test(low)) return { ...base, to: 'event', sure: true, count: /\b(wedding|trip|holiday|function|flight|sangeet|mehendi|engagement)\b/i.test(low) };
-  if (verb || pri || /^(to|need to|remember to) /i.test(title)) return { ...base, to: 'task', sure: true, date: base.date || today };
+  if (verb || pri || project || /^(to|need to|remember to) /i.test(title)) return { ...base, to: 'task', sure: true, date: base.date || today };
   return { ...base, to: 'task', sure: false, date: base.date || today };
 }
 export function describe(p, S, today) {
@@ -71,5 +71,5 @@ export function describe(p, S, today) {
   if (p.to === 'buy') return `To buy, ${p.items.join(', ')}`;
   const when = near(p.date, today);
   if (p.to === 'event') return `Calendar, ${when}${diff(today, p.date) > 1 && diff(today, p.date) < 7 ? ` ${short(p.date)}` : ''}${p.start != null ? `, ${clock(p.start)}` : ''}`;
-  return `Tasks, ${when}`;
+  const pr = S.projects.find(x => x.id === p.project); return `Tasks, ${when}${pr ? `, ${pr.name}` : ''}`;
 }

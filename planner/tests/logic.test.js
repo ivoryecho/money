@@ -34,3 +34,11 @@ test('rupees, birthdays, streaks, the pad', () => {
   assert.equal(streak(S, 'read', T).now, 12); assert.equal(streak(S, 'h3', T).now, 0); assert.equal(streak(S, 'h3', T).best, 10);
   const s = blank('2026-12-25'); assert.equal(padState(s, '2026-12-25').left, 6); assert.equal(padState(s, '2027-01-01').ended, true); assert.equal(padState(s, '2027-01-01').next, '2027-01');
 });
+import { workDay, workAhead, progress } from '../js/logic.js';
+test('work: today, carried over, the week ahead, projects', () => {
+  const w = workDay(S, T), a = workAhead(S, T);
+  assert.deepEqual(w.tasks.map(t => t.id), ['t1']); assert.deepEqual(w.carried.map(t => t.id), ['t4']); assert.ok(w.events.every(e => e.cal === 'work'));
+  assert.deepEqual(a.map(x => x.date), [...a.map(x => x.date)].sort()); assert.ok(a.every(x => x.date > T && x.date <= '2027-01-01')); assert.ok(a.some(x => x.kind === 'project' && x.id === 'j2')); assert.ok(!a.some(x => x.id === 'j1'));
+  assert.deepEqual(progress(S, 'j1'), { done: 3, all: 6 });
+  const q = p('send proof fri #tea'); assert.deepEqual([q.to, q.title, q.project, q.cal, q.date], ['task', 'Send proof', 'j1', 'work', '2027-01-01']); assert.equal(p('buy ink #work').cal, 'work');
+});

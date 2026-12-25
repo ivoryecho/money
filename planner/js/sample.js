@@ -1,9 +1,9 @@
 // Made-up days, so the page can be felt before it is used. None of this is real.
 import { add, ym, nowMin } from './dates.js';
-const BOXES = ['sleep', 'water', 'pills', 'mood', 'money', 'coming', 'list', 'habits', 'month'];
+const BOXES = ['sleep', 'water', 'pills', 'mood', 'money', 'coming', 'list', 'work', 'habits', 'month'];
 export const blank = today => ({
   v: 1, sample: false, settings: { glass: 250, goal: 8, start: 6, end: 24, hair: 3 },
-  boxes: BOXES.map(id => ({ id, on: true })), events: [], tasks: [], buy: [], pills: [], habits: [{ id: 'read', name: 'I read today' }], days: {},
+  boxes: BOXES.map(id => ({ id, on: true })), events: [], tasks: [], projects: [], buy: [], pills: [], habits: [{ id: 'read', name: 'I read today' }], days: {},
   hair: { log: [] }, money: { safe: null, spends: [], bills: [] }, pad: ym(today), covers: {},
 });
 export function sample(today) {
@@ -17,6 +17,11 @@ export function sample(today) {
   const tk = (id, text, cal, more) => ({ id, text, cal, date: today, done: null, top: false, pri: 0, ord: +id.slice(1), ...more });
   S.tasks = [tk('t1', 'Send the packaging files to print', 'work', { top: true, pri: 3 }), tk('t2', 'Choose three colours for the hallway', 'home', { top: true }), tk('t3', 'Call the tailor about the blouse', 'home', { top: true, done: today }),
     tk('t4', 'Reply to Farhan about the icon set', 'work', { date: D(-1) }), tk('t5', 'Renew the library card', 'home'), tk('t6', 'Water the money plant', 'home', { done: today }), tk('t7', 'Sharpen pencils, order 4B', 'home', { pri: 1 })];
+  S.projects = [{ id: 'j1', name: 'Tea box packaging', due: D(12), done: false, note: 'Uncoated stock, two inks only.\nPrinter needs files a week before.' }, { id: 'j2', name: 'Icon set', due: D(6), done: false, note: 'Farhan wants 24 px and 32 px.' }, { id: 'j3', name: 'Portfolio refresh', due: null, done: false, note: '' }];
+  S.tasks[0].project = 'j1'; S.tasks[3].project = 'j2';
+  const step = (id, project, text, date, done = null) => tk(id, text, 'work', { project, date, done });
+  S.tasks.push(step('t11', 'j1', 'Measure the inner tray', D(-6), D(-6)), step('t12', 'j1', 'Ink the leaf border', D(-3), D(-2)), step('t13', 'j1', 'Pick the paper stock', D(-2), D(-2)), step('t14', 'j1', 'Check the first proof', D(5)), step('t15', 'j1', 'Photograph the finished box', null),
+    step('t16', 'j2', 'Draw the first twelve', D(-4), D(-3)), step('t17', 'j2', 'Draw the last twelve', D(2)), step('t18', 'j2', 'Export and name the files', null), step('t19', 'j3', 'Choose six projects to show', D(-8), D(-7)), step('t20', 'j3', 'Write a short line for each', null));
   S.buy = [{ id: 'b1', text: 'Milk', done: null }, { id: 'b2', text: 'Lemons', done: null }, { id: 'b3', text: 'Coriander', done: today }];
   S.pills = [{ id: 'p1', name: 'Vitamin D', when: 'After breakfast' }, { id: 'p2', name: 'Iron', when: 'After lunch' }, { id: 'p3', name: 'Magnesium', when: 'Before bed' }];
   S.habits = [{ id: 'read', name: 'I read today' }, { id: 'h2', name: 'Draw for ten minutes' }, { id: 'h3', name: 'Stretch' }];

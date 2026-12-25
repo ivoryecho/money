@@ -32,6 +32,7 @@ export const pill = () => svg(64, 64, `<g class="zz"><path d="M45 13h6l-6 7h6M54
 // Small line icons for the menu and buttons.
 const I = {
   today: '<path d="M3 15.500h18M6.500 15.500a5.500 5.500 0 0 1 11 0M12 6V3.500M5.500 8.500L4 7M18.500 8.500L20 7M7 19h10"/>',
+  work: '<path d="M4 8.500h16v10.500H4zM9 8.500V5.500h6v3M4 13q8 3.500 16 0M12 13.500v2"/>',
   add: '<path d="M12 4.500v15M4.500 12h15"/>', minus: '<path d="M5 12h14"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>',
   arrange: '<path d="M4 4.500h9v7H4zM16.500 4.500H20v7h-3.500zM4 15h5v4.500H4zM12.500 15H20v4.500h-7.500z"/>',
   settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/>',
@@ -40,5 +41,7 @@ const I = {
   tick: '<path class="tk" pathLength="1" d="M5 12.800q2.600 2.400 4.300 5.200Q12.500 10 19.500 5.500"/>', edit: '<path d="M4.500 19.500l1-4.500L16 4.500l3.500 3.500L9 18.500z"/>', image: '<path d="M4 5h16v14H4zM4 16l5-5 4 4 2.500-2.500L20 16.500"/><circle cx="15.500" cy="9" r="1.300"/>',
 };
 export const icon = k => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
+// Progress as a route: solid behind, dotted ahead, a flag at the end. --f says how far.
+export const track = () => '<i class="track" aria-hidden="true"><u></u></i>';
 export const mark = cal => `<i class="mk ${cal}" role="img" aria-label="${cal === 'work' ? 'Work' : 'Personal'}"></i>`;
 export const ring = (id, name) => `<div class="ring" id="ring-${id}"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/><circle class="on" cx="24" cy="24" r="21" pathLength="1"/></svg><b></b><span>${name}</span></div>`;

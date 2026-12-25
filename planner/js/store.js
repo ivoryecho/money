@@ -14,7 +14,10 @@ export async function load() {
   try { db = await openDb(); raw = await read(); } catch { db = null; try { raw = localStorage.getItem(DB); where = 'local'; } catch { where = 'memory'; } }
   try { store.S = raw ? JSON.parse(raw) : null; } catch { store.S = null; }
   if (!store.S?.v) store.S = sample(today());
+  // Planners saved before Work existed: made-up days get made-up projects, real ones start empty.
+  if (store.S.sample && !store.S.projects) { const x = sample(today()), have = new Map(store.S.tasks.map(t => [t.id, t])); store.S.projects = x.projects; for (const t of x.tasks) if (t.project) have.has(t.id) ? have.get(t.id).project = t.project : +t.id.slice(1) > 10 && store.S.tasks.push(t); }
   const d = blank(today()); for (const k in d) if (store.S[k] === undefined) store.S[k] = d[k];
+  d.boxes.forEach((b, i) => { if (!store.S.boxes.some(x => x.id === b.id)) store.S.boxes.splice(store.S.boxes.findIndex(x => x.id === d.boxes[i - 1]?.id) + 1, 0, b); });
   store.S.settings = { ...d.settings, ...store.S.settings };
   navigator.storage?.persist?.().catch(() => {});
 }

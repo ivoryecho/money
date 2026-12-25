@@ -6,27 +6,28 @@ import * as line from './dayline.js';
 import { sleep, water, pills, mood } from './body.js';
 import { money, coming } from './life.js';
 import { list, habits, listCount } from './plan.js';
+import { work, page as workPage } from './work.js';
 import { month } from './month.js';
 import { bar, mountBar, empty } from './quick.js';
 import { icon, compass, ring } from './ink.js';
-import { $, $$, on, sheet, wireSheet, toast, hideToast, sortable, setText, field } from './ui.js';
-const BOX = Object.fromEntries([sleep, water, pills, mood, money, coming, list, habits, month].map(b => [b.id, b]));
+import { $, $$, on, calm, sheet, wireSheet, toast, hideToast, sortable, setText, field } from './ui.js';
+const BOX = Object.fromEntries([sleep, water, pills, mood, money, coming, list, work, habits, month].map(b => [b.id, b]));
 let day = null; const live = new Map();
 
-const railBtn = (act, name, cls = '') => `<button data-act="${act}" class="${cls}" ${act === 'today' ? 'aria-current="page"' : ''}>${icon(act)}<span>${name}</span></button>`;
+const railBtn = (act, name, cls = '') => `<button data-act="${act}" class="${cls}" >${icon(act)}<span>${name}</span></button>`;
 function shell() {
-  $('#rail').innerHTML = `<div class="slab">${railBtn('add', 'Add anything', 'plus')}${railBtn('today', 'Today')}<span class="gap"></span>${railBtn('settings', 'Settings')}<button data-act="names" class="names" aria-label="Show names" aria-expanded="false">${icon('names')}</button></div>`;
-  $('#bar').innerHTML = `${railBtn('today', 'Today')}<button data-act="add" class="plus" aria-label="Add anything">${icon('add')}</button>${railBtn('settings', 'Settings')}`;
-  const act = b => ({ add: () => empty(), today: () => scrollTo({ top: 0, behavior: 'smooth' }), settings, names: () => b.setAttribute('aria-expanded', $('#rail').classList.toggle('open')) })[b.dataset.act]();
+  $('#rail').innerHTML = `<div class="slab">${railBtn('add', 'Add anything', 'plus')}${railBtn('today', 'Today')}${railBtn('work', 'Work')}<span class="gap"></span>${railBtn('settings', 'Settings')}<button data-act="names" class="names" aria-label="Show names" aria-expanded="false">${icon('names')}</button></div>`;
+  $('#bar').innerHTML = `${railBtn('today', 'Today')}${railBtn('work', 'Work')}<button data-act="add" class="plus" aria-label="Add anything">${icon('add')}</button>${railBtn('settings', 'Settings')}`;
+  const act = b => ({ add: () => empty(), today: () => go('today'), work: () => go('work'), settings, names: () => b.setAttribute('aria-expanded', $('#rail').classList.toggle('open')) })[b.dataset.act]();
   for (const n of ['#rail', '#bar']) on($(n), 'click', '[data-act]', act);
-  addEventListener('keydown', e => { if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName) && !$('#sheet').open) { e.preventDefault(); const q = $('#quick'); q.offsetParent ? q.focus() : empty(); } });
+  addEventListener('keydown', e => { if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName) && !$('#sheet').open) { e.preventDefault(); const q = $$('.quick textarea').find(x => x.offsetParent); q ? q.focus() : empty(); } });
   addEventListener('pointerdown', e => { if (!e.target.closest('#rail')) { $('#rail').classList.remove('open'); $('.names')?.setAttribute('aria-expanded', false); } });
 }
 function build() {
   day = today(); live.clear(); line.hidePeek();
-  $('#page').innerHTML = `<header class="head"><h1><b>${+day.slice(8)}</b><span><strong>${weekday(day)}</strong><em>${monthName(day.slice(0, 7), true)}</em></span></h1><div class="word">${compass()}<span>Navigate</span></div>
-    <div class="side">${bar()}<div class="rings" role="group" aria-label="So far today">${ring('sleep', 'Sleep')}${ring('water', 'Water')}${ring('pills', 'Medicine')}${ring('list', 'List')}</div></div></header>${line.html()}<div class="boxes"></div><footer class="foot"></footer>`;
-  line.mount($('#page')); mountBar($('#page')); layout(); update();
+  $('#page').innerHTML = `<section id="v-today"><header class="head"><h1><b>${+day.slice(8)}</b><span><strong>${weekday(day)}</strong><em>${monthName(day.slice(0, 7), true)}</em></span></h1><div class="word">${compass()}<span>Navigate</span></div>
+    <div class="side">${bar()}<div class="rings" role="group" aria-label="So far today">${ring('sleep', 'Sleep')}${ring('water', 'Water')}${ring('pills', 'Medicine')}${ring('list', 'List')}</div></div></header>${line.html()}<div class="boxes"></div><footer class="foot"></footer></section><section id="v-work">${workPage.html(bar())}</section>`;
+  line.mount($('#v-today')); mountBar($('#v-today')); mountBar($('#v-work')); workPage.mount($('#v-work')); layout(); show(); update();
   $('.foot').addEventListener('click', e => { if (e.target.closest('button')) clearAll(); });
 }
 function layout() {
@@ -34,8 +35,11 @@ function layout() {
   for (const [id, el] of live) if (!want.includes(id)) { el.remove(); live.delete(id); }
   want.forEach((id, i) => { let el = live.get(id); const b = BOX[id]; if (!el) { el = document.createElement('section'); el.className = `box ${b.cls || ''}`; el.id = id; el.setAttribute('aria-label', b.name); el.innerHTML = b.html(); live.set(id, el); wrap.append(el); b.mount(el); b.update(el); } if (wrap.children[i] !== el) wrap.insertBefore(el, wrap.children[i] || null); });
 }
+const view = () => location.hash === '#work' ? 'work' : 'today';
+const go = v => view() === v ? scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }) : location.hash = v;
+function show() { const v = view(); line.hidePeek(); for (const x of ['today', 'work']) $(`#v-${x}`).hidden = x !== v; $$('[data-act]').forEach(b => b.dataset.act === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); }
 function update() {
-  if (day !== today()) return build(); layout(); for (const [id, el] of live) BOX[id].update(el); line.update(); rings();
+  if (day !== today()) return build(); if (view() === 'work') return workPage.update($('#v-work')); layout(); for (const [id, el] of live) BOX[id].update(el); line.update(); rings();
   $('.foot').innerHTML = store.S.sample ? '<p>These days are made up, so you can feel the page.</p><button class="btn">Clear it all</button>' : '';
 }
 function rings() {
@@ -60,6 +64,7 @@ function settings() {
 }
 await load(); wireSheet(); shell(); build();
 store.onchange = () => { hideToast(); update(); }; store.onfail = () => toast('This browser would not save that. Keep this tab open.');
+addEventListener('hashchange', () => { workPage.flush($('#v-work')); show(); update(); scrollTo(0, 0); });
 setInterval(() => { if (day !== today()) build(); else line.glide(); }, 5000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (day !== today()) build(); else line.glide(); } });
 document.fonts?.ready.then(() => line.update());

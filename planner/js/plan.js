@@ -6,15 +6,15 @@ import { icon, mark } from './ink.js';
 import { $, $$, esc, on, toast, keyed, setText, sortable } from './ui.js';
 import { editTask, editList, topFull } from './forms.js';
 const PRI = ['', 'Low', 'Medium', 'High'];
-const row = () => `<li class="task"><button class="tick" aria-pressed="false">${icon('tick')}</button><button class="txt"><span></span><small></small></button><i class="pri" role="img"><b></b><b></b><b></b></i><span class="cal"></span><button class="grip" tabindex="-1" aria-hidden="true">${icon('grip')}</button></li>`;
-const paint = (li, t) => { const T = today(); li.classList.toggle('done', !!t.done); $('.tick', li).setAttribute('aria-pressed', !!t.done); $('.tick', li).setAttribute('aria-label', `Done: ${t.text}`); setText($('.txt span', li), t.text); setText($('.txt small', li), t.note || (!t.done && t.date < T ? `From ${near(t.date, T)}` : '')); const p = $('.pri', li); p.hidden = !t.pri; p.dataset.p = t.pri || 0; p.setAttribute('aria-label', `${PRI[t.pri || 0]} priority`); if (li.dataset.cal !== t.cal) { li.dataset.cal = t.cal || ''; $('.cal', li).innerHTML = t.cal ? `${mark(t.cal)}<span>${t.cal === 'work' ? 'Work' : 'Personal'}</span>` : ''; } };
+export const row = () => `<li class="task"><button class="tick" aria-pressed="false">${icon('tick')}</button><button class="txt"><span></span><small></small></button><i class="pri" role="img"><b></b><b></b><b></b></i><span class="cal"></span><button class="grip" tabindex="-1" aria-hidden="true">${icon('grip')}</button></li>`;
+export const paint = (li, t) => { const T = today(); li.classList.toggle('done', !!t.done); $('.tick', li).setAttribute('aria-pressed', !!t.done); $('.tick', li).setAttribute('aria-label', `Done: ${t.text}`); setText($('.txt span', li), t.text); setText($('.txt small', li), t.note || (!t.done && t.date && t.date < T ? `From ${near(t.date, T)}` : '')); const p = $('.pri', li); p.hidden = !t.pri; p.dataset.p = t.pri || 0; p.setAttribute('aria-label', `${PRI[t.pri || 0]} priority`); if (li.dataset.cal !== t.cal) { li.dataset.cal = t.cal || ''; $('.cal', li).innerHTML = t.cal ? `${mark(t.cal)}<span>${t.cal === 'work' ? 'Work' : 'Personal'}</span>` : ''; } };
 
 export const list = {
   id: 'list', name: 'Today’s list',
   html: () => `<header><h2>Today’s list</h2><p class="left"></p></header><h3>Top 3</h3><ol class="tasks top"></ol><p class="spot">Drag a task up here, or tap one and choose it.</p><h3 class="then">Then</h3><ol class="tasks rest"></ol><form class="new"><button class="tick" aria-label="Add task">${icon('add')}</button><input name="t" id="new-task" placeholder="Add a task" autocomplete="off" enterkeyhint="done" aria-label="Add a task"></form><div class="buys"><h3>To buy</h3><ul class="tasks buy"></ul></div>`,
   mount(el) {
-    const flip = (key, id) => commit(S => { const t = S[key].find(x => x.id === id); t.done = t.done ? null : today(); if (key === 'tasks' && !t.done && !t.date) t.date = today(); });
-    on(el, 'click', '.tasks .tick', b => { const li = b.closest('li'), id = li.dataset.k; if (id === 'hair') { const h = hair(store.S, today()); commit(S => h.doneToday ? S.hair.log.pop() : S.hair.log.push(today())); if (!h.doneToday) toast(`Next head shower is ${near(hair(store.S, today()).due, today())}, ${short(hair(store.S, today()).due)}.`); } else flip(li.parentNode.classList.contains('buy') ? 'buy' : 'tasks', id); });
+    const flipBuy = id => commit(S => { const t = S.buy.find(x => x.id === id); t.done = t.done ? null : today(); });
+    on(el, 'click', '.tasks .tick', b => { const li = b.closest('li'), id = li.dataset.k; if (id === 'hair') { const h = hair(store.S, today()); commit(S => h.doneToday ? S.hair.log.pop() : S.hair.log.push(today())); if (!h.doneToday) toast(`Next head shower is ${near(hair(store.S, today()).due, today())}, ${short(hair(store.S, today()).due)}.`); } else li.parentNode.classList.contains('buy') ? flipBuy(id) : flipTask(id); });
     on(el, 'click', '.top .txt, .rest .txt', b => { const id = b.closest('li').dataset.k; if (id !== 'hair') editTask(id); });
     on(el, 'click', '.buy .txt', b => { const id = b.closest('li').dataset.k, back = commit(S => S.buy = S.buy.filter(x => x.id !== id)); toast('Taken off the list.', back); });
     $('.new', el).onsubmit = e => { e.preventDefault(); const i = e.target.t, v = i.value.trim(); if (!v) return i.focus(); addTask({ text: v }); i.value = ''; };
@@ -31,6 +31,7 @@ export const list = {
     setText($('.left', el), !any ? 'Nothing here yet.' : !n ? 'All done. Rest now.' : n === 1 ? 'One thing left.' : `${n} things left. One at a time.`);
   },
 };
+export const flipTask = id => commit(S => { const t = S.tasks.find(x => x.id === id); t.done = t.done ? null : today(); });
 export function addTask(v) { const id = uid(); commit(S => S.tasks.push({ id, cal: 'home', date: today(), done: null, top: false, pri: 0, ord: Math.max(0, ...S.tasks.map(t => t.ord)) + 1, ...v })); return id; }
 export const listCount = () => { const T = today(), a = todayTasks(store.S, T), h = hair(store.S, T), x = h.doneToday || h.isDue ? 1 : 0; return [a.filter(t => t.done).length + (h.doneToday ? 1 : 0), a.length + x]; };
 
