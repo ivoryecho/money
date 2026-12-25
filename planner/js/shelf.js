@@ -16,9 +16,12 @@ export function shelfOf(S, state, q = '') {
   const w = q.toLowerCase().split(/\s+/).filter(Boolean), k = key[state];
   return S.books.filter(b => b.state === state && w.every(x => `${b.title} ${b.by} ${b.about}`.toLowerCase().includes(x))).sort((a, b) => (state === 'done' ? k(b).localeCompare(k(a)) : k(a).localeCompare(k(b))) || a.at - b.at);
 }
-export const newBook = (id, v, today) => ({ id, title: '', by: '', about: '', notes: '', rate: 0, quotes: [], state: 'next', from: null, due: null, began: null, ended: null, cover: null, tone: '', at: Date.now(), ...v, ...(v.state === 'now' ? { began: today } : v.state === 'done' ? { ended: today } : {}) });
+export const newBook = (id, v, today) => ({ id, title: '', by: '', about: '', notes: '', rate: 0, quotes: [], state: 'next', from: null, due: null, began: null, ended: null, cover: null, tone: '', page: null, pages: null, at: Date.now(), ...v, ...(v.state === 'now' ? { began: today } : v.state === 'done' ? { ended: today } : {}) });
 // Moving a book along fills in the day by itself. The day can be changed afterwards.
 export function setState(b, state, today) { b.state = state; if (state === 'next') b.began = b.ended = null; if (state === 'now') { b.began ||= today; b.ended = null; } if (state === 'done') b.ended ||= today; }
+// Where I am in a book. Only for the bar: it is typed when I feel like it, never asked for.
+export function setPage(b, k, v) { const n = Math.min(99999, Math.max(0, Math.round(+v || 0))); b[k] = n || null; if (b.pages && b.page > b.pages) { if (k === 'pages') b.pages = b.page; else b.page = b.pages; } }
+export const through = b => b.pages && b.page ? b.page / b.pages : 0;
 export const findBook = (S, t) => { const x = t.toLowerCase().trim(), bare = s => s.toLowerCase().replace(/^(the|a|an) /, ''); return S.books.find(b => bare(b.title) === bare(x)) || (x.length > 3 ? S.books.find(b => b.title.toLowerCase().includes(x)) : null) || null; };
 export const reading = S => shelfOf(S, 'now').at(-1) || null; // the one begun last
 export const lines = S => S.books.flatMap(b => b.quotes.map(q => ({ ...q, book: b }))).sort((a, b) => b.at - a.at);

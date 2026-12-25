@@ -199,9 +199,10 @@ test('quick add for the notebook and the pinboard', () => {
 });
 import { kindOf } from '../js/vessel.js';
 test('shelf drawings for things that sound alike', () => assert.deepEqual(['Underarm roll-on', 'Deodorant', 'Under eye cream', 'Upper lip hair', 'Lip balm'].map(name => kindOf({ name })), ['roll', 'roll', 'tube', 'razor', 'stick']));
-import { shelfOf, newBook, setState, datesOf, readHabit, lines, findBook } from '../js/shelf.js'; import { spread as onDays, shift as moveIt } from '../js/cal.js';
+import { shelfOf, newBook, setState, datesOf, readHabit, lines, findBook, setPage, through } from '../js/shelf.js'; import { spread as onDays, shift as moveIt } from '../js/cal.js';
 test('the library: states, days on the calendar, saved lines', () => {
   const s = sample(T); assert.deepEqual(shelfOf(s, 'now').map(b => b.id), ['r1', 'r2']); assert.equal(shelfOf(s, 'done')[0].id, 'r7'); assert.equal(shelfOf(s, 'next')[0].id, 'r3'); assert.deepEqual(shelfOf(s, 'next', 'leela').map(b => b.id), ['r5']);
+  const pg = newBook('y', { title: 'Pages' }, T); assert.equal(through(pg), 0); setPage(pg, 'pages', '200'); setPage(pg, 'page', '50'); assert.equal(through(pg), .25); setPage(pg, 'page', '900'); assert.equal(pg.page, 200); setPage(pg, 'pages', '100'); assert.equal(pg.pages, 200); setPage(pg, 'page', ''); assert.equal(pg.page, null);
   const b = newBook('x', { title: 'New', from: '2027-01-04' }, T); s.books.push(b); assert.equal(datesOf(b)[0].title, 'Start New'); const on = d => onDays(s, d, d, T).get(d).filter(x => x.kind === 'book' && / New$/.test(x.title)).map(x => x.title);
   assert.deepEqual(on('2027-01-04'), ['Start New']); moveIt(s, 'book', 'x:from', '2027-01-04', '2027-01-06'); assert.equal(b.from, '2027-01-06'); assert.ok(coming(s, T).some(x => x.kind === 'book' && x.title === 'Start New')); setState(b, 'now', T); assert.equal(b.began, T); assert.deepEqual(on('2027-01-06'), []); setState(b, 'done', '2027-01-20'); assert.deepEqual([b.began, b.ended], [T, '2027-01-20']); assert.deepEqual(on('2027-01-20'), ['Finished New']); setState(b, 'next', T); assert.equal(b.ended, null);
   assert.equal(readHabit(s).id, 'read'); assert.equal(lines(s)[0].book.id, 'r1'); assert.equal(findBook(s, 'lamplighter').id, 'r1'); assert.equal(findBook(s, 'the paper harbour').id, 'r5');
