@@ -1,7 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { setMakeup, again, timesOf, cycle, bleeds, wash, care, setCare, flipDay, hair, hairNext, headline, yearlyNext, streak, rupees, padState, coming } from '../js/logic.js';
 import { findNotes, headOf, restOf, setSecs, board, arrange } from '../js/notes.js'; import { parse } from '../js/parse.js'; import { blank, sample } from '../js/sample.js';
-import { sync, newTitle, airs, waiting, nextAir, watched, finish, planFor, shelve, showDates, moveShow, seenFrom, seenText, nextSeason, soon, topTen, playAt, loved, anime, love, flag, seasons, score, ratable, rateIt } from '../js/screen.js';
+import { sync, newTitle, airs, waiting, nextAir, watched, finish, planFor, shelve, showDates, moveShow, seenFrom, seenText, nextSeason, soon, topTen, playAt, loved, anime, love, flag, seasons, score, ratable, rateIt, liked, like } from '../js/screen.js';
 import { planOut, syncOuts, moveMeal, mealsOn, buyToday } from '../js/food.js';
 const T = '2026-12-25'; // a Friday
 const S = sample(T), p = s => parse(s, S, T);
@@ -274,7 +274,7 @@ test('earlier seasons, and the part still to come', () => {
 });
 test('favourites, the anime shelf, card labels and the list of seasons', () => {
   const T = '2026-12-25', S = { shows: [newTitle('a', { title: 'A', kind: 'anime', state: 'done', rate: 5 }), newTitle('b', { title: 'B', kind: 'anime', state: 'now', season: 3, ep: 9, eps: 12, back: { what: 'Part 2', date: '2027-04-02' }, seen: [{ name: 'Season 1', eps: 24 }] }), newTitle('c', { title: 'C', kind: 'show', state: 'next', season: 2, from: '2027-01-18', auto: true }), newTitle('d', { title: 'D', kind: 'show', state: 'now', ep: 3, eps: 8, air: { date: '2026-12-24', ep: 5, gap: 7 } })] }, [a, b, c, d] = S.shows;
-  assert.deepEqual(loved(S), [], 'five stars alone do not make a favourite'); love(c); assert.deepEqual(loved(S), [c]); assert.equal(c.auto, undefined); love(c); assert.deepEqual(loved(S), []);
+  assert.deepEqual(loved(S), [], 'five stars alone do not make a favourite'); love(c); assert.deepEqual(loved(S), [c]); assert.equal(c.auto, undefined); love(c); assert.deepEqual(loved(S), []); like(c); assert.deepEqual([liked(S), loved(S)], [[c], []], 'a thumb is not a heart');
   assert.deepEqual(anime(S), [b, a]); assert.equal(flag(a, T), null); assert.deepEqual(flag(b, T), ['Part 2', 'Coming Soon']); assert.deepEqual(flag(c, T), ['New Season', 'Coming Soon']); assert.deepEqual(flag(c, '2027-01-18'), ['New Season', 'Watch Now']); assert.deepEqual(flag(d, T), ['2 New Episodes', 'Watch Now']);
   assert.deepEqual(seasons(b).map(s => s.name), ['Season 1', 'Season 3, part 1', 'Part 2']); assert.deepEqual(seasons(newTitle('f', {})), []);
 });

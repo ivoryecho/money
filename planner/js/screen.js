@@ -7,7 +7,7 @@ export const ROWS = [['now', 'Watching'], ['next', 'Up next'], ['done', 'Finishe
 export const TINTS = ['teal', 'rust', 'olive', 'ochre', 'slate', 'tan'], SCENES = ['hills', 'sea', 'city', 'space', 'light', 'door', 'train', 'road', 'forest', 'house', 'court', 'mask', 'blade', 'palace', 'photo', 'herbs', 'flask', 'shop', 'lantern', 'rooms', 'ghats', 'web', 'shield'];
 export const tintOf = x => x.tone || TINTS[seedOf(x.title) % TINTS.length], sceneOf = x => x.scene || SCENES[seedOf(x.title + 'tv') % 10];
 export const serial = x => x.kind !== 'film';
-export const newTitle = (id, v) => ({ id, kind: 'film', title: '', state: 'next', where: '', about: '', note: '', review: '', rate: 0, season: null, ep: 0, eps: null, air: null, from: null, began: null, ended: null, ev: null, tone: '', scene: '', pic: null, seen: [], back: null, out: null, fav: false, at: Date.now(), ...v });
+export const newTitle = (id, v) => ({ id, kind: 'film', title: '', state: 'next', where: '', about: '', note: '', review: '', rate: 0, season: null, ep: 0, eps: null, air: null, from: null, began: null, ended: null, ev: null, tone: '', scene: '', pic: null, seen: [], back: null, out: null, like: false, fav: false, at: Date.now(), ...v });
 const bare = s => s.toLowerCase().replace(/^(the|a|an) /, '').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
 export const findTitle = (S, t) => S.shows.find(x => bare(x.title) === bare(t)) || null;
 export function rowOf(S, state, { kind = 'all', q = '' } = {}, today) {
@@ -79,6 +79,9 @@ export const topTen = (S, kind = 'all') => S.shows.filter(x => score(x) && (x.st
 const order = { now: 0, next: 1, done: 2 };
 export const loved = (S, kind = 'all') => S.shows.filter(x => x.fav && (kind === 'all' || x.kind === kind)).sort((a, b) => (a.favAt || 0) - (b.favAt || 0));
 export const anime = S => S.shows.filter(x => x.kind === 'anime').sort((a, b) => order[a.state] - order[b.state] || (a.from || '9').localeCompare(b.from || '9') || (b.ended || '').localeCompare(a.ended || '') || a.at - b.at);
+// A thumb up is a favourite. The heart is for the few I love most, and has a place of its own.
+export const liked = (S, kind = 'all') => S.shows.filter(x => x.like && (kind === 'all' || x.kind === kind)).sort((a, b) => (b.likeAt || 0) - (a.likeAt || 0));
+export function like(x) { x.like = !x.like; if (x.like) { x.likeAt = Date.now(); delete x.auto; } }
 export function love(x, yes = !x.fav) { x.fav = yes; if (yes) { x.favAt = Date.now(); delete x.auto; } }
 // The label along the bottom of a card, in two halves: what it is, and whether it is here yet.
 export function flag(x, today) {
