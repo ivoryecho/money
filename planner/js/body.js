@@ -1,9 +1,9 @@
 // How I am: sleep, water, medicine, mood.
 import { store, commit, today, dayOf, openDay } from './store.js';
 import { sleepWord, drink, undrink, litres, others } from './logic.js';
-import { n as N, add, nowMin, weekday, dim, ym, pad, long, monthName } from './dates.js';
+import { n as N, add, nowMin, weekday, dim, ym, pad, long, short, monthName } from './dates.js';
 import { icon, moonLit, face, mouth, energy } from './ink.js';
-import { $, $$, on, calm, keyed, setText, seg } from './ui.js';
+import { $, $$, on, calm, keyed, setText, seg, sheet } from './ui.js';
 import { drawing, editDrinks } from './drinks.js';
 const D = () => dayOf(store.S, today()), log = fn => commit(S => fn(openDay(S, today())));
 
@@ -14,7 +14,7 @@ const WORDS = [['poor', 150], ['fair', 345], ['good', 435], ['great', 555]], LIN
 export const sleep = {
   id: 'sleep', name: 'Sleep', cls: 'night',
   html: () => { let t = ''; for (let m = 0; m <= MAX; m += 30) t += `M${p2(at(m, R - 13))}L${p2(at(m, R - (m % 60 ? 16 : 20)))}`;
-    return `<h2>Sleep</h2><svg class="ink dial" viewBox="0 0 400 210"><path class="hair ticks" d="${t}"/><path class="dots" d="${arc(0, MAX)}"/><path class="fill"/>${WORDS.map(([w, m]) => { const [x, y] = at(m, R + 37); return `<text data-w="${w}" x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="middle">${w}</text>`; }).join('')}<path class="band" d="${arc(0, MAX)}"/>
+    return `<header><h2>Sleep</h2><button class="link" data-nights>Edit nights</button></header><svg class="ink dial" viewBox="0 0 400 210"><path class="hair ticks" d="${t}"/><path class="dots" d="${arc(0, MAX)}"/><path class="fill"/>${WORDS.map(([w, m]) => { const [x, y] = at(m, R + 37); return `<text data-w="${w}" x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="middle">${w}</text>`; }).join('')}<path class="band" d="${arc(0, MAX)}"/>
       <g class="knob" role="slider" tabindex="0" aria-label="Hours slept" aria-valuemin="0" aria-valuemax="720"><circle class="hit" r="34"/><circle class="back" r="21"/><path class="lit"/><path class="hair crater" d="M4-9a3.500 3.500 0 1 0 .1 0M-7 4a2.200 2.200 0 1 0 .1 0M7 8a1.500 1.500 0 1 0 .1 0"/></g></svg>
       <output><b></b></output><div class="hrs"><button class="round" data-by="-15" aria-label="15 minutes less">${icon('minus')}</button><p class="say"></p><button class="round" data-by="15" aria-label="15 minutes more">${icon('add')}</button></div>
       <ol class="week" aria-label="The last seven nights"></ol>`; },
@@ -27,6 +27,7 @@ export const sleep = {
   mount(el) {
     const s = $('.dial', el), k = $('.knob', el); let val = null;
     const from = e => { const r = s.getBoundingClientRect(), x = (e.clientX - r.left) * 400 / r.width - CX, y = CY - (e.clientY - r.top) * 400 / r.width; let a = Math.atan2(y, x); if (a < 0) a = x < 0 ? Math.PI : 0; return Math.max(0, Math.min(MAX, Math.round((1 - a / Math.PI) * MAX / 15) * 15)); };
+    $('[data-nights]', el).onclick = () => nights();
     const set = v => { log(d => d.sleep = Math.max(0, Math.min(MAX, v))); };
     const down = e => { if (e.button) return; e.preventDefault(); s.setPointerCapture(e.pointerId); el.classList.add('drag'); val = from(e); sleep.draw(el, val);
       const mv = m => { val = from(m); sleep.draw(el, val); }, up = m => { s.removeEventListener('pointermove', mv); s.removeEventListener('pointerup', up); s.removeEventListener('pointercancel', up); el.classList.remove('drag'); m.type === 'pointerup' ? set(val) : sleep.update(el); };
@@ -40,6 +41,16 @@ export const sleep = {
     $('.week', el).innerHTML = Array.from({ length: 7 }, (_, i) => { const d = add(today(), i - 6), m = dayOf(store.S, d).sleep; return `<li class="${i === 6 ? 'is' : ''}"><svg class="ink" viewBox="-11 -11 22 22" role="img" aria-label="${weekday(d)}, ${m == null ? 'not logged' : `${Math.floor(m / 60)} hours ${m % 60} minutes`}"><circle class="back" r="9"/>${m == null ? '' : `<path class="lit" d="${moonLit(9, m / 480)}"/>`}</svg><span>${weekday(d)[0]}</span></li>`; }).join('');
   },
 };
+
+// Nights that were missed or logged wrong. Only on Self-care.
+function nights(count = 7) {
+  const T = today(), opt = (l, v, f) => l.map(x => `<option value="${x}" ${x === v ? 'selected' : ''}>${f(x)}</option>`).join('');
+  const row = d => { const m = dayOf(store.S, d).sleep, k = N(T) - N(d); return `<li data-d="${d}"><p><b>${k === 0 ? 'Last night' : k === 1 ? 'The night before' : `${weekday(add(d, -1))} night`}</b><small>Woke up ${k === 0 ? 'today' : k === 1 ? 'yesterday' : `on ${weekday(d)}`}, ${short(d)}</small></p><select name="h" aria-label="Hours"><option value="">Not logged</option>${opt(Array.from({ length: 13 }, (_, i) => i), m == null ? null : Math.floor(m / 60), x => `${x} h`)}</select><select name="m" aria-label="Minutes" ${m == null ? 'disabled' : ''}>${opt([0, 15, 30, 45], m == null ? 0 : m % 60, x => `${x} min`)}</select></li>`; };
+  sheet('Past nights', `<ul class="nights">${Array.from({ length: count }, (_, i) => row(add(T, -i))).join('')}</ul><footer>${count < 28 ? '<button class="btn quiet" data-older>Show older nights</button>' : '<span></span>'}<button class="btn main" data-close>Done</button></footer>`, el => {
+    el.addEventListener('change', e => { const li = e.target.closest('li'), h = $('[name=h]', li).value, m = $('[name=m]', li); m.disabled = h === ''; if (h === '' || h === '12') m.value = 0; commit(S => openDay(S, li.dataset.d).sleep = h === '' ? null : +h * 60 + +m.value); });
+    const o = $('[data-older]', el); if (o) o.onclick = () => { const y = $('#sheet').scrollTop; nights(count + 7); $('#sheet').scrollTop = y; };
+  });
+}
 
 /* Water: the jug tips, the glass fills, and a koi comes when it is full. */
 const G = { l: 30, r: 158, top: 78, bot: 246, in: 12 }; // the big glass

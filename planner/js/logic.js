@@ -12,24 +12,28 @@ export function hair(S, today) {
 
 // Skin routines, morning (am) and evening (pm). A day keeps how many steps there were then, so changing the steps never rewrites the past.
 export const partNow = min => min >= 1020 ? 'pm' : 'am';
-// how: '' is every time, 'many' is through the day, 'loose' is now and then, 'makeup' is only on days with make-up.
-export const howOf = s => s.how || (s.loose ? 'loose' : '');
-export const needed = (steps, day) => steps.filter(s => { const h = howOf(s); return h !== 'loose' && (h !== 'makeup' || !!day?.makeup); });
+// how: '' is every time, 'many' is through the day, 'loose' is now and then, 'makeup' is only on days with make-up, 'skip' is every time but may be skipped for a day, 0 to 6 is one weekday from Monday.
+export const howOf = s => s.how ?? (s.loose ? 'loose' : '');
+export const onShelf = (steps, day, d) => steps.filter(s => { const h = howOf(s); return typeof h === 'number' ? (n(d) + 3) % 7 === h : h !== 'makeup' || !!day?.makeup; });
+export const needed = (steps, day, d) => onShelf(steps, day, d).filter(s => howOf(s) !== 'loose' && !day?.skip?.includes(s.id));
+// A cold day: set by hand, or a high under 20 degrees.
+export const isCold = (S, d) => { const f = S.days[d]?.feel; return f ? f === 'cold' : S.weather?.now?.day === d && S.weather.now.hi < 20; };
+export function skip(S, d, day, part, id, yes) { day.skip = [...(day.skip || []).filter(x => x !== id), ...(yes ? [id] : [])]; if (!day.skip.length) delete day.skip; const ids = day.care?.[part]?.ids || []; if (ids.length) setCare(day, S.care[part], part, yes ? ids.filter(x => x !== id) : ids, d); }
 export function care(S, d, part, today) {
-  const got = S.days[d]?.care?.[part], ids = got?.ids || [], must = needed(S.care[part], S.days[d]), n = d === today ? must.filter(s => ids.includes(s.id)).length : got?.n || 0, of = d === today ? must.length : got?.of || 0;
+  const got = S.days[d]?.care?.[part], ids = got?.ids || [], must = needed(S.care[part], S.days[d], d), n = d === today ? must.filter(s => ids.includes(s.id)).length : got?.n || 0, of = d === today ? must.length : got?.of || 0;
   return { ids, n, of, all: of > 0 && n >= of };
 }
-export function setCare(day, steps, part, ids) {
-  const must = needed(steps, day), all = { ...day.care }; if (ids.length) all[part] = { ids, n: must.filter(s => ids.includes(s.id)).length, of: must.length }; else delete all[part]; day.care = all;
+export function setCare(day, steps, part, ids, d) {
+  const must = needed(steps, day, d), all = { ...day.care }; if (ids.length) all[part] = { ids, n: must.filter(s => ids.includes(s.id)).length, of: must.length }; else delete all[part]; day.care = all;
 }
-export function setMakeup(S, day, yes) { if (yes) day.makeup = true; else delete day.makeup; for (const p of ['am', 'pm']) if (day.care?.[p]) setCare(day, S.care[p], p, yes ? day.care[p].ids : day.care[p].ids.filter(id => howOf(S.care[p].find(s => s.id === id) || {}) !== 'makeup')); }
+export function setMakeup(S, day, yes, d) { if (yes) day.makeup = true; else delete day.makeup; for (const p of ['am', 'pm']) if (day.care?.[p]) setCare(day, S.care[p], p, yes ? day.care[p].ids : day.care[p].ids.filter(id => howOf(S.care[p].find(s => s.id === id) || {}) !== 'makeup'), d); }
 // A step used through the day, such as lip balm, has one count for the day, whichever shelf it is on.
 const key = s => s.name.trim().toLowerCase();
 export const timesOf = (day, s) => day?.times?.[key(s)] || 0;
-export function again(S, day, s, by, part) {
+export function again(S, day, s, by, part, d) {
   const n = Math.max(0, timesOf(day, s) + by); day.times = { ...day.times, [key(s)]: n }; const has = p => day.care?.[p]?.ids || [];
-  if (by > 0 && part) setCare(day, S.care[part], part, [...new Set([...has(part), s.id])]);
-  if (!n) for (const p of ['am', 'pm']) setCare(day, S.care[p], p, has(p).filter(id => !S.care[p].some(x => x.id === id && key(x) === key(s))));
+  if (by > 0 && part) setCare(day, S.care[part], part, [...new Set([...has(part), s.id])], d);
+  if (!n) for (const p of ['am', 'pm']) setCare(day, S.care[p], p, has(p).filter(id => !S.care[p].some(x => x.id === id && key(x) === key(s))), d);
 }
 // The period log. The next one is only guessed once there are two starts to measure between.
 export function cycle(S, today) {
