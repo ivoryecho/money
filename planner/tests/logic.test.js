@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { setMakeup, again, timesOf, cycle, bleeds, wash, care, setCare, flipDay, hair, hairNext, headline, yearlyNext, streak, rupees, padState, coming } from '../js/logic.js';
-import { parse } from '../js/parse.js'; import { blank, sample } from '../js/sample.js';
+import { findNotes, headOf, restOf, setSecs, board, arrange } from '../js/notes.js'; import { parse } from '../js/parse.js'; import { blank, sample } from '../js/sample.js';
 const T = '2026-12-25'; // a Friday
 const S = sample(T), p = s => parse(s, S, T);
 test('head shower counts from the day it was done', () => {
@@ -183,4 +183,18 @@ test('quick add for Fitness, and nothing else gets caught', () => {
   assert.deepEqual(['6,000 steps', 'walked 4.2 km yesterday', '5 flights', 'heart rate 72', 'temp 98.6', 'oxygen 98%', 'stood 9 hours', 'breathing 15'].map(q), [['steps', 6000, undefined], ['km', 4.2, '2026-12-24'], ['flights', 5, undefined], ['hr', 72, undefined], ['temp', 37, undefined], ['o2', 98, undefined], ['stand', 9, undefined], ['breath', 15, undefined]]);
   assert.deepEqual(['45 min cycling', 'indoor walk 20 mins 1.5 km', 'worked out for 1.5 hours yesterday', 'walked for 30 minutes', '1 hour yoga'].map(q), [['cycle', 45, undefined, undefined], ['iwalk', 20, 1.5, undefined], ['lift', 90, undefined, '2026-12-24'], ['walk', 30, undefined, undefined], ['yoga', 60, undefined, undefined]]);
   assert.deepEqual(['yoga at 7am', 'coffee 250', 'flight tomorrow 6am', 'walk 30', 'gym 1500', '2 glasses'].map(s => p(s).to), ['event', 'money', 'event', 'money', 'money', 'water']);
+});
+test('the notebook finds, sorts and keeps every note', () => {
+  const s = sample(T); assert.equal(findNotes(s, null)[0].id, 'j1'); assert.deepEqual(findNotes(s, 'ideas').map(n => n.id), ['j3']); assert.deepEqual(findNotes(s, 'ideas', 'COFFEE bookshop').map(n => n.id), ['j1']); assert.equal(findNotes(s, null, 'coffee zebra').length, 0);
+  assert.equal(headOf({ title: '', text: '\nFirst line\nSecond' }), 'First line'); assert.equal(restOf({ title: '', text: 'First line\nSecond' }), 'Second');
+  const k = s.notes.length; setSecs(s, [{ id: 'work', name: 'Studio' }]); assert.equal(s.notes.length, k); assert.ok(s.notes.every(n => n.sec === 'work')); setSecs(s, []); assert.equal(s.secs.length, 1);
+});
+test('the pinboard shares its tasks with the lists', () => {
+  const s = sample(T), ids = (tab, who = 'all') => board(s, tab, who, T).list.map(x => x.id); assert.ok(ids('pins').includes('t2')); assert.ok(!ids('pins').includes('s4')); assert.ok(ids('all').includes('s4')); assert.ok(ids('done').includes('s5')); assert.ok(!ids('pins', 'work').includes('t2'));
+  s.tasks.find(t => t.id === 't2').done = T; assert.ok(!ids('pins').includes('t2')); assert.ok(ids('done').includes('t2'));
+  arrange(s, ['s:s3', 's:s1', 's:s2']); assert.deepEqual(ids('pins').slice(0, 3), ['s3', 's1', 's2']); s.tasks.push({ id: 'far', text: 'Later', date: '2027-03-01', cal: 'home', done: null }); assert.ok(!ids('all').includes('far')); assert.ok(board(s, 'all', 'all', T, true).list.some(x => x.id === 'far'));
+});
+test('quick add for the notebook and the pinboard', () => {
+  assert.deepEqual([p('note: ask about paint 250').to, p('note: ask about paint 250').sec], ['note', 'personal']); assert.equal(p('idea: paper lamp').sec, 'ideas'); assert.deepEqual([p('note: call back #rel').sec, p('note: call back #rel').text], ['relations', 'Call back']);
+  assert.deepEqual([p('pin: gate code 4512').to, p('pin: gate code 4512').text], ['sticky', 'Gate code 4512']); assert.equal(p('buy notebook').to, p('buy pencils').to);
 });

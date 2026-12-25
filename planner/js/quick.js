@@ -13,6 +13,8 @@ function put(p) {
   const T = today(), D = S => openDay(S, T);
   if (p.to === 'water' || p.to === 'drink') { const s = { id: p.id || 'w', name: p.name || 'Water', ml: p.ml, water: p.to === 'water' }, at = Math.floor(nowMin()); commit(S => drink(D(S), s, at)); return S => { const d = D(S), i = (d.sips || []).findLastIndex(x => x.id === s.id && x.at === at && x.ml === s.ml); if (i < 0) return; d.sips = d.sips.filter((_, k) => k !== i); if (s.water) d.water = Math.max(0, d.water - s.ml); }; }
   if (p.to === 'sleep') { const was = openDay(store.S, T).sleep; commit(S => D(S).sleep = p.min); return S => D(S).sleep = was; }
+  if (p.to === 'note') { const id = uid(); commit(S => S.notes.push({ id, sec: p.sec || S.secs[0].id, title: '', text: p.text, date: T, at: Date.now(), pin: false })); return without('notes', [id]); }
+  if (p.to === 'sticky') { const id = uid(); commit(S => { S.stickies.push({ id, text: p.text, tone: 'straw', cal: 'home', pin: true, done: null, at: Date.now() }); S.board.unshift(`s:${id}`); }); return without('stickies', [id]); }
   if (p.to === 'fit') { const d = p.date || T, was = fitOf(store.S, d)[p.key]; commit(S => setFit(S, d, p.key, p.val)); return S => setFit(S, d, p.key, was); }
   if (p.to === 'move') { const id = uid(); commit(S => S.moves.push({ id, kind: p.kind, min: p.min, date: p.date || T, ...(p.km ? { km: p.km } : {}) })); return without('moves', [id]); }
   if (p.to === 'pill' && store.S.pills.find(x => x.id === p.id)?.how === 'need') { const at = Math.floor(nowMin()); commit(S => D(S).took = [...(D(S).took || []), { id: p.id, name: p.title, at }]); return S => { const d = D(S), i = (d.took || []).findLastIndex(x => x.id === p.id && x.at === at); d.took = (d.took || []).filter((_, k) => k !== i); }; }
@@ -31,7 +33,7 @@ function put(p) {
   if (p.to === 'event') { commit(S => S.events.push({ id, title: p.title, date: p.date || T, start: p.start, end: p.end, cal: p.cal, job: p.job, place: '', note: p.note || '', look: p.look || '', seen: !!p.seen, travel: 0, count: !!p.count, yearly: !!p.yearly, made: T })); return without('events', [id]); }
   commit(S => S.tasks.push({ id, text: p.text, cal: p.cal, job: p.job, project: p.project || null, date: p.date, mine: !!p.mine, done: null, top: false, pri: p.pri || 0, ord: Math.max(0, ...S.tasks.map(t => t.ord)) + 1 })); return without('tasks', [id]);
 }
-const CHOICE = [['task', 'Tasks'], ['buy', 'To buy'], ['event', 'Calendar']];
+const CHOICE = [['task', 'Tasks'], ['buy', 'To buy'], ['event', 'Calendar'], ['note', 'Notebook']];
 function results(ul, text) {
   const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
   for (const line of lines) {

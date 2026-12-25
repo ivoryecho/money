@@ -21,6 +21,11 @@
   --tea: #D7A03A;
   --cola: #4B2A22;
 
+  --straw: #E7D3A0;       /* sticky notes */
+  --mist: #C3D3CF;
+  --sage: #C6CDB0;
+  --clay: #DDB797;
+
   --stand: drop-shadow(0 1px 1px rgba(92, 66, 36, .2)) drop-shadow(0 5px 5px rgba(92, 66, 36, .24)); /* bottles on a shelf */
 
   --night: #2A2420;       /* the one bold panel */

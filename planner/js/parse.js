@@ -36,7 +36,7 @@ function findTime(t) {
 }
 const isFood = s => { const w = s.toLowerCase().replace(/[^a-z\s-]/g, ' ').split(/\s+/).filter(x => x && !new RegExp(`^(${UNITS}|and|of|some|more|a|the|fresh|brown|white|green|red|baby|sweet|powder|leaves)$`).test(x)); return w.length > 0 && w.length <= 3 && w.every(x => FOOD.has(x) || FOOD.has(x.replace(/s$/, ''))); };
 
-// Returns { to, sure, ... }. "to" is one of: water, drink, sleep, fit, move, pill, hair, serum, iron, parlour, period, care, again, habit, money, buy, event, task.
+// Returns { to, sure, ... }. "to" is one of: water, drink, note, sticky, sleep, fit, move, pill, hair, serum, iron, parlour, period, care, again, habit, money, buy, event, task.
 export function parse(line, S, today) {
   const raw = line.trim().replace(/^[-*•]\s*/, ''); let t = raw, m; const low = raw.toLowerCase();
   if (!raw) return null;
@@ -44,6 +44,10 @@ export function parse(line, S, today) {
   if ((m = low.match(/^(?:drank |had )?(\d{2,4}) ?ml(?: (?:of )?water)?$/)) || (m = low.match(/^(?:drank |had )?(\d(?:\.\d+)?) ?(?:l|lit(?:re|er)s?)(?: of)? water$/))) return { to: 'water', sure: true, ml: Math.round(low.includes('ml') ? +m[1] : m[1] * 1000) };
   if (m = low.match(/^(?:drank|had) (?:an? |some |my )?(.+)$/)) { const d = S.drinks?.find(d => !d.water && d.name.toLowerCase() === m[1]); if (d) return { to: 'drink', sure: true, id: d.id, name: d.name, ml: d.ml }; }
   if ((m = low.match(/^(?:slept|sleep)(?: for)? (\d{1,2})(?:[.:](\d{1,2}))? ?(?:h|hr|hrs|hours?)?(?: ?(\d{1,2}) ?(?:m|min|mins)?)?$/)) || (m = low.match(/^(\d{1,2})(?:\.(\d))? ?(?:h|hrs?|hours?)(?: ?(\d{1,2}) ?(?:m|mins?)?)?(?: of)? sleep$/))) { const dot = low.includes('.') ? +`0.${m[2] || 0}` * 60 : +(m[2] || 0), v = Math.round((m[1] * 60 + dot + +(m[3] || 0)) / 15) * 15; if (v <= 720) return { to: 'sleep', sure: true, min: v }; }
+  { // The notebook and the pinboard: "note: ask about paint", "idea: paper lamp", "pin: gate code 4512"
+    const m = raw.match(/^(note|notes|journal|idea|ideas)\s*[:,-]\s*(.+)$/i) || raw.match(/^(note to self|write down)\b[\s:,-]+(.+)$/i), st = raw.match(/^(?:sticky(?: note)?|pin|pinboard|stick)\s*[:,-]\s*(.+)$/i); if (st) return { to: 'sticky', sure: true, text: cap(st[1]) };
+    if (m) { let text = m[2], sec = /^idea/i.test(m[1]) && S.secs?.find(s => /^ideas?$/i.test(s.name))?.id; text = text.replace(/(^|\s)#([\p{L}\d]{2,})/u, (all, a, b) => { const s = S.secs?.find(s => s.name.toLowerCase().startsWith(b.toLowerCase())); if (!s) return all; sec = s.id; return ''; }).trim(); if (text) return { to: 'note', sure: true, text: cap(text), sec: sec || S.secs?.[0]?.id }; }
+  }
   { // Fitness: "6000 steps", "walked 4.2 km yesterday", "5 flights", "heart 72", "temp 98.6", "45 min cycling"
     const f = findDate(low, today, true), when = f && f.date <= today ? f.date : null, w = (when ? f.rest : low).replace(/(\d),(?=\d)/g, '$1').replace(/\s+/g, ' ').trim().replace(/^(?:i )?(?:just )?(?:did |had )?/, ''), at = when ? { date: when } : {}, put = (key, v) => (v >= LIMIT[key][0] && v <= LIMIT[key][1] && v > 0 ? { to: 'fit', sure: true, key, val: v, ...at } : null); let q;
     if (when || !f) {
@@ -108,6 +112,7 @@ export function describe(p, S, today) {
   if (p.to === 'water') return `Water, ${litres(p.ml)}`;
   if (p.to === 'drink') return `${p.name}, ${litres(p.ml)}`;
   if (p.to === 'sleep') return `Sleep, ${hours(p.min)}`;
+  if (p.to === 'note') return `Notebook, ${S.secs.find(s => s.id === (p.sec || S.secs[0].id))?.name}`; if (p.to === 'sticky') return 'Pinboard, a sticky note';
   if (p.to === 'fit') { const v = p.val, s = { steps: `${v.toLocaleString('en-IN')} steps`, km: `${v} km walked`, flights: `${v} ${v === 1 ? 'flight' : 'flights'} of stairs`, stand: `${v} hours with standing`, hr: `resting heart ${v}`, breath: `${v} breaths a minute`, temp: `temperature ${toF(v)}°F`, o2: `oxygen ${v}%` }[p.key]; return `Fitness, ${s}, ${near(p.date || today, today)}`; }
   if (p.to === 'move') return `Fitness, ${nameOf(p).toLowerCase()}, ${p.min} min${p.km ? `, ${p.km} km` : ''}, ${near(p.date || today, today)}`;
   if (p.to === 'hair') return `Head shower, done ${near(p.date || today, today)}`;
