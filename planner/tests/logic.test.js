@@ -116,12 +116,11 @@ test('medicine: weekly, on hold, only when needed', () => {
   s.days['2026-12-29'] = { pills: {}, took: [{ id: 'a', name: 'A', at: 600 }] }; assert.equal(mixed(s, '2026-12-29'), null); s.days['2026-12-29'].took.push({ id: 'b', name: 'B', at: 700 }); assert.deepEqual(mixed(s, '2026-12-29'), { what: 'paracetamol', n: 2 }); assert.equal(taken(s, '2026-12-30')[0].id, 'b');
 });
 
-import { skip, isCold, needed as must } from '../js/logic.js';
-test('care: weekday steps, skipping a day, cold days', () => {
-  const s = { care: { am: [{ id: 'a', name: 'Brush' }, { id: 'b', name: 'Bath', how: 'skip' }, { id: 'c', name: 'Mask', how: 6 }], pm: [] }, days: {}, weather: {} }, sun = '2026-12-27', fri = '2026-12-25';
+import { skip, needed as must } from '../js/logic.js';
+test('care: weekday steps, skipping a day', () => {
+  const s = { care: { am: [{ id: 'a', name: 'Brush' }, { id: 'b', name: 'Bath', how: 'skip' }, { id: 'c', name: 'Mask', how: 6 }], pm: [] }, days: {} }, sun = '2026-12-27', fri = '2026-12-25';
   assert.deepEqual([must(s.care.am, {}, fri).length, must(s.care.am, {}, sun).length], [2, 3]); const day = s.days[fri] = {}; setCare(day, s.care.am, 'am', ['a'], fri); assert.equal(care(s, fri, 'am', fri).all, false);
   skip(s, fri, day, 'am', 'b', true); assert.equal(care(s, fri, 'am', fri).all, true); assert.equal(day.care.am.of, 1); skip(s, fri, day, 'am', 'b', false); assert.equal(care(s, fri, 'am', fri).all, false); assert.equal(day.skip, undefined);
-  assert.equal(isCold(s, fri), false); s.weather.now = { day: fri, hi: 14 }; assert.equal(isCold(s, fri), true); day.feel = 'warm'; assert.equal(isCold(s, fri), false);
 });
 
 import { slips, tracked } from '../js/logic.js';
@@ -198,3 +197,5 @@ test('quick add for the notebook and the pinboard', () => {
   assert.deepEqual([p('note: ask about paint 250').to, p('note: ask about paint 250').sec], ['note', 'personal']); assert.equal(p('idea: paper lamp').sec, 'ideas'); assert.deepEqual([p('note: call back #rel').sec, p('note: call back #rel').text], ['relations', 'Call back']);
   assert.deepEqual([p('pin: gate code 4512').to, p('pin: gate code 4512').text], ['sticky', 'Gate code 4512']); assert.equal(p('buy notebook').to, p('buy pencils').to);
 });
+import { kindOf } from '../js/vessel.js';
+test('shelf drawings for things that sound alike', () => assert.deepEqual(['Underarm roll-on', 'Deodorant', 'Under eye cream', 'Upper lip hair', 'Lip balm'].map(name => kindOf({ name })), ['roll', 'roll', 'tube', 'razor', 'stick']));

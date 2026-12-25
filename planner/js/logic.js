@@ -16,8 +16,6 @@ export const partNow = min => min >= 1020 ? 'pm' : 'am';
 export const howOf = s => s.how ?? (s.loose ? 'loose' : '');
 export const onShelf = (steps, day, d) => steps.filter(s => { const h = howOf(s); return typeof h === 'number' ? (n(d) + 3) % 7 === h : h !== 'makeup' || !!day?.makeup; });
 export const needed = (steps, day, d) => onShelf(steps, day, d).filter(s => howOf(s) !== 'loose' && !day?.skip?.includes(s.id));
-// A cold day: set by hand, or a high under 20 degrees.
-export const isCold = (S, d) => { const f = S.days[d]?.feel; return f ? f === 'cold' : S.weather?.now?.day === d && S.weather.now.hi < 20; };
 export function skip(S, d, day, part, id, yes) { day.skip = [...(day.skip || []).filter(x => x !== id), ...(yes ? [id] : [])]; if (!day.skip.length) delete day.skip; const ids = day.care?.[part]?.ids || []; if (ids.length) setCare(day, S.care[part], part, yes ? ids.filter(x => x !== id) : ids, d); }
 export function care(S, d, part, today) {
   const got = S.days[d]?.care?.[part], ids = got?.ids || [], must = needed(S.care[part], S.days[d], d), n = d === today ? must.filter(s => ids.includes(s.id)).length : got?.n || 0, of = d === today ? must.length : got?.of || 0;

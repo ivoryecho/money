@@ -1,10 +1,9 @@
 // Self-care: a morning shelf, an evening shelf, and hair. Also the small shelf on Today.
 import { store, commit, today, dayOf, openDay, uid } from './store.js';
-import { care as routine, setCare, partNow, needed, onShelf, skip, isCold, howOf, timesOf, again, setMakeup, bleeds, hair, wash, flipDay, PARLOUR, lastOf, wentFor } from './logic.js';
+import { care as routine, setCare, partNow, needed, onShelf, skip, howOf, timesOf, again, setMakeup, bleeds, hair, wash, flipDay, PARLOUR, lastOf, wentFor } from './logic.js';
 import { add, addM, diff, dim, long, short, near, monthName, nowMin, pad, weekday, ym, n as dayNo } from './dates.js';
 import { icon, mouth } from './ink.js';
 import { MOOD } from './body.js';
-import * as sky from './weather.js';
 import { vessel, place, kindOf, kindName, KINDS, rose } from './vessel.js';
 import { $, $$, esc, on, calm, keyed, setText, seg, sheet, closeSheet, toast, field, sortable } from './ui.js';
 const WEEK = ['Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays', 'Sundays'], PART = { am: 'Morning', pm: 'Evening' }, days = n => `${n} ${n === 1 ? 'day' : 'days'}`;
@@ -15,7 +14,7 @@ function paintShelf(ul) {
   const part = ul.dataset.part, day = dayOf(store.S, today()), T = today(), steps = onShelf(store.S.care[part], day, T), { ids } = routine(store.S, today(), part, today()); ul.hidden = !steps.length; ul.nextElementSibling.hidden = steps.length > 0; const wk = store.S.care[part].filter(s => typeof howOf(s) === 'number' && !steps.includes(s)), by = [...new Set(wk.map(howOf))].map(w => `${WEEK[w]}: ${wk.filter(s => howOf(s) === w).map(s => s.name.toLowerCase()).join(', ')}`).join('. '), lt = ul.nextElementSibling.nextElementSibling; lt.hidden = !by; setText(lt, by);
   keyed(ul, steps, s => s.id, () => `<li><button class="use"><i class="stand"></i><i class="ok">${icon('tick')}</i><span></span><small></small></button><button class="round less" aria-label="Take one back">${icon('minus')}</button><button class="link skip"></button></li>`, (li, s) => {
     const b = $('.use', li), k = kindOf(s), did = ids.includes(s.id); if (b.dataset.draw !== k) { b.dataset.draw = k; $('.stand', b).innerHTML = vessel(k); }
-    b.setAttribute('aria-pressed', did); setText($('span', b), s.name); const h = howOf(s), n = timesOf(day, s); setText($('small', b), h === 'many' ? (n ? `${n} ${n === 1 ? 'time' : 'times'} today` : 'Through the day') : h === 'loose' ? 'Now and then' : typeof h === 'number' ? WEEK[h] : ''); b.dataset.how = h; $('.less', li).hidden = h !== 'many' || !n; const off = !!day.skip?.includes(s.id), k2 = $('.skip', li); li.classList.toggle('off', off); k2.hidden = h !== 'skip' || did; setText(k2, off ? 'Skipped. Undo' : isCold(store.S, T) ? 'Cold, skip it' : 'Skip today'); k2.setAttribute('aria-label', off ? `Undo skipping ${s.name.toLowerCase()}` : `Skip ${s.name.toLowerCase()} today`);
+    b.setAttribute('aria-pressed', did); setText($('span', b), s.name); const h = howOf(s), n = timesOf(day, s); setText($('small', b), h === 'many' ? (n ? `${n} ${n === 1 ? 'time' : 'times'} today` : 'Through the day') : h === 'loose' ? 'Now and then' : typeof h === 'number' ? WEEK[h] : ''); b.dataset.how = h; $('.less', li).hidden = h !== 'many' || !n; const off = !!day.skip?.includes(s.id), k2 = $('.skip', li); li.classList.toggle('off', off); k2.hidden = h !== 'skip' || did; setText(k2, off ? 'Skipped. Undo' : 'Skip today'); k2.setAttribute('aria-label', off ? `Undo skipping ${s.name.toLowerCase()}` : `Skip ${s.name.toLowerCase()} today`);
   });
 }
 function tip(b) {
@@ -23,13 +22,13 @@ function tip(b) {
   v.animate([{ transform: 'none' }, { transform: 'translate(-4px,-16px) rotate(-7deg)', offset: .25 }, { transform: 'translate(-2px,-18px) rotate(-38deg)', offset: .55 }, { transform: 'translate(0,-8px) rotate(-4deg)', offset: .82 }, { transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.3,.7,.3,1)' });
 }
 const stepOf = b => { const part = b.closest('.shelf').dataset.part, id = b.closest('li').dataset.k; return { part, id, s: store.S.care[part].find(x => x.id === id) }; };
-const wireShelf = el => { on(el, 'click', '[data-sky]', () => sky.open()); on(el, 'click', '.skip', b => { const { part, id } = stepOf(b); commit(S => { const d = openDay(S, today()); skip(S, today(), d, part, id, !d.skip?.includes(id)); }); }); on(el, 'click', '.less', b => { const { part, s } = stepOf(b); commit(S => again(S, openDay(S, today()), s, -1, part, today())); });
+const wireShelf = el => { on(el, 'click', '.skip', b => { const { part, id } = stepOf(b); commit(S => { const d = openDay(S, today()); skip(S, today(), d, part, id, !d.skip?.includes(id)); }); }); on(el, 'click', '.less', b => { const { part, s } = stepOf(b); commit(S => again(S, openDay(S, today()), s, -1, part, today())); });
   on(el, 'click', '[data-makeup]', () => commit(S => { const d = openDay(S, today()); setMakeup(S, d, !d.makeup, today()); })); on(el, 'click', '.use:not([data-trip])', b => {
   const { part, id, s } = stepOf(b); if (howOf(s) === 'many') { tip(b); return commit(S => again(S, openDay(S, today()), s, 1, part, today())); } const { ids } = routine(store.S, today(), part, today()), had = ids.includes(id); if (!had) tip(b);
   commit(S => { const d = openDay(S, today()); if (!had && d.skip?.includes(id)) skip(S, today(), d, part, id, false); setCare(d, S.care[part], part, had ? ids.filter(x => x !== id) : [...ids, id], today()); });
 }); };
 const madeUp = part => part === 'pm' && store.S.care[part].some(s => howOf(s) === 'makeup') ? `<button class="btn mk-up" data-makeup></button>` : '';
-function paintUp(box, part) { const h = $('.up-here', box); if (part === 'am') { if (!$('.sky', h)) h.innerHTML = sky.html; sky.paint(h); return sky.look(); } const is = !!dayOf(store.S, today()).makeup, want = madeUp(part); if (!!h.firstChild !== !!want) h.innerHTML = want; const b = $('[data-makeup]', h); if (b) { b.setAttribute('aria-pressed', is); setText(b, is ? 'Make-up today' : 'I wore make-up'); } }
+function paintUp(box, part) { const h = $('.up-here', box); const is = !!dayOf(store.S, today()).makeup, want = madeUp(part); if (!!h.firstChild !== !!want) h.innerHTML = want; const b = $('[data-makeup]', h); if (b) { b.setAttribute('aria-pressed', is); setText(b, is ? 'Make-up today' : 'I wore make-up'); } }
 const said = part => { const { n, of, all } = routine(store.S, today(), part, today()); return !of ? '' : all ? 'All done.' : n ? `${of - n} left` : `${of} ${of === 1 ? 'step' : 'steps'}`; };
 
 /* Change the steps: name, drawing, order, and whether it is every time. */
