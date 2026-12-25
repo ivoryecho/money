@@ -135,3 +135,9 @@ test('the period line joins up from one day to the next', () => {
   const ends = h => { const p = h.match(/M([^z]+)z/)[1].split('L'), at = x => p.filter(q => q.startsWith(`${x} `)).map(q => q.split(' ')[1]).join(); return [at(0), at(40)]; };
   assert.equal(ends(stream([{ flow: 3 }], 1, 2))[1], ends(stream([{ flow: 2 }], 3, 0))[0]); assert.equal(ends(stream([{ flow: 0, first: true }], 0, 3))[1], ends(stream([{ flow: 3, last: true }], 0, 0))[0]);
 });
+import { layers } from '../js/logic.js';
+test('the big glass: other drinks lie where they came, and it is full when the water is done', () => {
+  const g = layers({ water: 750, sips: [{ name: 'Water', ml: 250, water: true }, { name: 'Coffee', ml: 100 }, { name: 'Water', ml: 250, water: true }] }, 2000);
+  assert.deepEqual(g, { all: 850, holds: 2100, others: [{ name: 'Coffee', from: 500, to: 600 }] }); // 250 ml came before drinks were kept one by one
+  const f = layers({ water: 2000, sips: [{ name: 'Juice', ml: 210 }] }, 2000); assert.equal(f.all, f.holds); assert.deepEqual(layers({ water: 0 }, 2000).others, []);
+});

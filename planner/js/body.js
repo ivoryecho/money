@@ -1,10 +1,10 @@
 // How I am: sleep, water, medicine, mood.
 import { store, commit, today, dayOf, openDay } from './store.js';
-import { sleepWord, drink, undrink, litres, others } from './logic.js';
+import { sleepWord, drink, undrink, litres, others, layers } from './logic.js';
 import { n as N, add, nowMin, weekday, dim, ym, pad, long, short, monthName } from './dates.js';
 import { icon, moonLit, face, mouth, energy } from './ink.js';
 import { $, $$, on, calm, keyed, setText, seg, sheet } from './ui.js';
-import { drawing, editDrinks } from './drinks.js';
+import { drawing, tone, editDrinks } from './drinks.js';
 const D = () => dayOf(store.S, today()), log = fn => commit(S => fn(openDay(S, today())));
 
 /* Sleep: drag the moon along the arc. */
@@ -59,9 +59,9 @@ const JUG = 'M-27-42L-40-49Q-31-52-22-50H24Q28-50 28-46L31 38Q31 47 22 47H-22Q-3
 export const water = {
   id: 'water', name: 'Water',
   html: () => `<header><h2>Water</h2><button class="link" data-edit>Edit</button></header><div class="tot"><p class="count"><b></b><span></span></p><button class="round" data-less>${icon('minus')}</button></div>
-    <button class="scene" aria-label="Pour some water"><svg class="ink" viewBox="0 0 300 262"><defs><clipPath id="cg"><path d="${inner}"/></clipPath><clipPath id="cj"><path d="${JUG}"/></clipPath></defs>
+    <button class="scene" aria-label="Pour some water"><svg class="ink" viewBox="0 0 300 262"><defs><clipPath id="cg"><path d="${inner}"/></clipPath><clipPath id="cw"><path class="cw"/></clipPath><clipPath id="cj"><path d="${JUG}"/></clipPath></defs>
       <path class="hair" d="M8 251q70-3 142 0t142-1"/>
-      <g clip-path="url(#cg)"><path class="wet gw"/><g class="koi"><path class="tail paper"/><path class="fins paper"/><path class="body paper"/><path class="patch"/><path class="hair scale"/><path class="dot eye"/></g><path class="hair dash"/></g><path class="top"/><path class="hair" d="M${G.r - 24} ${G.top + 22}l-5 92M${G.r - 31} ${G.top + 132}l-.500 9"/>
+      <g clip-path="url(#cg)"><path class="wet gw"/><g class="lays" clip-path="url(#cw)"></g><g class="koi"><path class="tail paper"/><path class="fins paper"/><path class="body paper"/><path class="patch"/><path class="hair scale"/><path class="dot eye"/></g><path class="hair dash"/></g><path class="top"/><path class="hair" d="M${G.r - 24} ${G.top + 22}l-5 92M${G.r - 31} ${G.top + 132}l-.500 9"/>
       <path d="M${G.l} ${G.top - 4}L${G.l + G.in} ${G.bot - 11}Q${G.l + G.in + 1} ${G.bot} ${G.l + G.in + 11} ${G.bot}H${G.r - G.in - 11}Q${G.r - G.in - 1} ${G.bot} ${G.r - G.in} ${G.bot - 11}L${G.r} ${G.top - 4}"/><ellipse cx="${(G.l + G.r) / 2}" cy="${G.top - 4}" rx="${(G.r - G.l) / 2}" ry="5"/>
       <path class="wet stream"/><g class="jug"><path class="paper" d="${JUG}"/><g clip-path="url(#cj)"><g class="lvl"><rect class="wet" x="-90" y="0" width="180" height="180"/><path d="M-90 0H90"/></g></g><path d="${JUG}"/><path d="M28-34Q55-36 54-4 53 24 30 26M29-25Q46-27 45-4 44 15 30 17"/><path class="hair" d="M-22-32l-2 40M-24 16v8"/></g></svg></button>
     <div class="sips w" role="group" aria-label="Water"></div><div class="sips o" role="group" aria-label="Other drinks"></div><p class="also"></p>`,
@@ -69,10 +69,12 @@ export const water = {
     const take = d => { const from = this.goalFrac(); log(x => drink(x, d, Math.floor(nowMin()))); if (d.water) { this.st.until = performance.now() + Math.min(2600, 600 + (this.goalFrac() - from) * 4600); this.run(el); } };
     on(el, 'click', '[data-k]', b => { const d = store.S.drinks.find(d => d.id === b.dataset.k); take(d); if (!d.water && !calm()) $('.brew', b)?.animate([{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 800, easing: 'cubic-bezier(.3,.7,.3,1)' }); }); $('.scene', el).onclick = () => { const d = store.S.drinks.find(d => d.water); if (d) take(d); };
     $('[data-less]', el).onclick = () => log(undrink); $('[data-edit]', el).onclick = editDrinks;
-    const f = this.goalFrac(); this.st = { lift: 0, level: f, jug: 1 - f, amp: 0, until: 0, koi: f >= 1 ? 1 : 0, swim: 0, u: 0 }; this.paint(el, 0);
+    const f = this.goalFrac(); this.st = { holds: this.glass().holds, lift: 0, level: f, jug: this.jugTo(f), amp: 0, until: 0, koi: f >= 1 ? 1 : 0, swim: 0, u: 0 }; this.paint(el, 0);
     $('.scene', el).addEventListener('pointerenter', () => { if (this.goalFrac() >= 1) { this.st.swim = Math.max(this.st.swim, 2.4); this.run(el); } });
   },
-  goalFrac: () => Math.min(1, D().water / store.S.settings.goal),
+  glass: () => layers(D(), store.S.settings.goal),
+  goalFrac() { const g = this.glass(); return Math.min(1, g.all / g.holds); },
+  jugTo(level) { const f = this.goalFrac(); return 1 - (f ? level / f : 0) * Math.min(1, D().water / store.S.settings.goal); },
   update(el) {
     const d = D(), n = d.water, { goal } = store.S.settings, last = d.sips?.at(-1), big = litres(n).split(' '); $('.count b', el).innerHTML = `${big[0]}<small>${big[1]}</small>`; setText($('.count span', el), `of ${litres(goal)}`);
     const less = $('[data-less]', el); less.disabled = !n && !last; less.setAttribute('aria-label', last ? `Take back ${last.name.toLowerCase()}, ${litres(last.ml)}` : 'Take some water back'); el.classList.toggle('full', n >= goal);
@@ -81,19 +83,21 @@ export const water = {
     if (this.st) this.run(el);
   },
   run(el) { const s = this.st; if (s.on) return; s.on = true; let t0 = performance.now(); const go = t => { const dt = Math.min(.05, Math.max(0, (t - t0) / 1000)); t0 = t; if (this.step(dt, t)) requestAnimationFrame(go); else s.on = false; this.paint(el, t); };
-    if (calm()) { const f = this.goalFrac(); Object.assign(s, { lift: 0, level: f, jug: 1 - f, amp: 0, until: 0, koi: f >= 1 ? 1 : 0, swim: 0, on: false }); return this.paint(el, 0); } requestAnimationFrame(go); },
+    if (calm()) { const f = this.goalFrac(); Object.assign(s, { holds: this.glass().holds, lift: 0, level: f, jug: this.jugTo(f), amp: 0, until: 0, koi: f >= 1 ? 1 : 0, swim: 0, on: false }); return this.paint(el, 0); } requestAnimationFrame(go); },
   step(dt, t) {
-    const s = this.st, goal = this.goalFrac(), pouring = t < s.until; s.lift += ((pouring ? 1 : 0) - s.lift) * (1 - Math.exp(-dt * (pouring ? 11 : 7)));
-    s.flow = s.lift > .86 && pouring; const to = s.flow || !pouring ? goal : s.level, d = to - s.level; s.level += Math.sign(d) * Math.min(Math.abs(d), dt * (s.flow ? .22 : .7)); s.jug += ((1 - s.level) - s.jug) * Math.min(1, dt * 10);
+    const s = this.st, goal = this.goalFrac(), { holds } = this.glass(), pouring = t < s.until; s.holds += (holds - s.holds) * (1 - Math.exp(-dt * 7)); s.lift += ((pouring ? 1 : 0) - s.lift) * (1 - Math.exp(-dt * (pouring ? 11 : 7)));
+    s.flow = s.lift > .86 && pouring; const to = s.flow || !pouring ? goal : s.level, d = to - s.level; s.level += Math.sign(d) * Math.min(Math.abs(d), dt * (s.flow ? .22 : .7)); s.jug += (this.jugTo(s.level) - s.jug) * Math.min(1, dt * 10);
     s.amp += ((s.flow ? 3.4 : 0) - s.amp) * (1 - Math.exp(-dt * (s.flow ? 9 : 1.9)));
     const full = goal >= 1 && s.level > .97; if (full && !s.koi) { s.swim = 5.2; s.u = 0; s.koi = .01; } if (goal < 1 && s.koi) { s.koi = 0; s.swim = 0; }
     if (s.koi && s.koi < 1) s.koi = Math.min(1, s.koi + dt * 1.4); if (s.swim > 0) { s.swim -= dt; s.u += dt * Math.min(1, s.swim / 1.2 + .06) * 1.55; }
-    return pouring || s.lift > .004 || Math.abs(goal - s.level) > .001 || s.amp > .05 || s.swim > 0;
+    return pouring || s.lift > .004 || Math.abs(goal - s.level) > .001 || Math.abs(holds - s.holds) > 1 || s.amp > .05 || s.swim > 0;
   },
   paint(el, t) {
     const s = this.st, y = surf(s.level), k = t / 1000, w = x => y + Math.sin(x * .085 + k * 9) * s.amp + Math.sin(x * .19 - k * 13) * s.amp * .4; let d = ''; for (let x = G.l; x <= G.r; x += 4) d += `${d ? 'L' : 'M'}${x} ${w(x).toFixed(1)}`;
     const inset = (y - G.top) / (G.bot - G.top) * G.in + 1; let line = ''; for (let x = G.l + inset + 1; x <= G.r - inset; x += 4) line += `${line ? 'L' : 'M'}${x.toFixed(1)} ${w(x).toFixed(1)}`;
-    $('.gw', el).setAttribute('d', `${d}V${G.bot}H${G.l}z`); $('.top', el).setAttribute('d', s.level > .01 ? line : ''); $('.gw', el).style.opacity = s.level > .005 ? 1 : 0;
+    for (const q of ['.gw', '.cw']) $(q, el).setAttribute('d', `${d}V${G.bot}H${G.l}z`);
+    const edge = ml => ml <= 0 ? [G.bot, 0] : [surf(ml / s.holds), 1.3], run = ([y, a], back) => { const p = []; for (let x = G.l; x <= G.r; x += 8) p.push(`${x} ${(y + Math.sin(x * .06) * a).toFixed(1)}`); return (back ? p.reverse() : p).join('L'); };
+    $('.lays', el).innerHTML = this.glass().others.map(o => `<path class="lay ${tone(o.name)}" d="M${run(edge(o.to))}L${run(edge(o.from), true)}z"/>`).join(''); $('.top', el).setAttribute('d', s.level > .01 ? line : ''); $('.gw', el).style.opacity = s.level > .005 ? 1 : 0;
     $('.dash', el).setAttribute('d', s.level > .12 ? `M${G.l + 30} ${y + 13}h15m6 0h5M${G.r - 58} ${y + 21}h16${s.level > .4 && s.level < .97 ? `M${G.l + 42} ${y + 36}h11` : ''}` : '');
     const L = s.lift, e = L * L * (3 - 2 * L), ang = -66 * e, jx = 236 + (163 - 236) * e, jy = 202 + (26 - 202) * e, rad = ang * Math.PI / 180; $('.jug', el).setAttribute('transform', `translate(${jx.toFixed(1)} ${jy.toFixed(1)}) rotate(${ang.toFixed(1)})`);
     const jl = 46 - s.jug * 82; $('.lvl', el).setAttribute('transform', `rotate(${(-ang).toFixed(1)}) translate(0 ${(jl * Math.cos(rad) - e * 8).toFixed(1)})`); $('.lvl', el).style.opacity = s.jug > .01 ? 1 : 0;

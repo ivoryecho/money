@@ -58,6 +58,12 @@ export function slips(S, d, today, from = tracked(S)) {
 export const litres = ml => ml < 1000 ? `${ml} ml` : `${+(ml / 1000).toFixed(2)} L`;
 export function drink(day, d, at) { day.sips = [...(day.sips || []), { id: d.id, name: d.name, ml: d.ml, at, ...(d.water ? { water: true } : {}) }]; if (d.water) day.water += d.ml; }
 export function undrink(day) { const l = day.sips?.at(-1); if (l) day.sips = day.sips.slice(0, -1); if (!l || l.water) day.water = Math.max(0, day.water - (l?.ml || 250)); }
+// The big glass in layers, bottom first: water, and every other drink where it came in the day. It holds the water goal plus the others, so it is full exactly when the water is done.
+export function layers(day, goal) {
+  const sips = day.sips || [], poured = sips.reduce((a, s) => a + (s.water ? s.ml : 0), 0), out = []; let at = Math.max(0, day.water - poured), other = 0;
+  for (const s of sips) { if (!s.water) { out.push({ name: s.name, from: at, to: at + s.ml }); other += s.ml; } at += s.ml; }
+  return { all: day.water + other, holds: goal + other, others: out };
+}
 export function others(day) { const c = new Map(); for (const s of day.sips || []) if (!s.water) c.set(s.name, (c.get(s.name) || 0) + s.ml); return [...c].map(([n, ml], i) => `${n.toLowerCase()} ${litres(ml)}`).join(', '); }
 
 // Medicine. how: nothing is every day, 0 to 6 is one day a week from Monday, 'need' is only when needed, 'hold' is not started.

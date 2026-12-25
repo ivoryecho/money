@@ -14,6 +14,7 @@ const DRAW = {
   can: '<path class="paper" d="M14 12L17 7H31L34 12V38L31 43H17L14 38z"/><path class="brew cola" d="M14 30Q24 18 34 24V38L31 43H17L14 38z"/><path d="M14 12L17 7H31L34 12V38L31 43H17L14 38z"/><path class="hair" d="M14 12H34M14 38H34M21 7q3 3 6 0"/><path d="M14 30Q24 18 34 24"/>',
 };
 const kind = d => d.water ? (d.ml <= 330 ? 'glass' : d.ml <= 750 ? 'bottle' : d.ml <= 1000 ? 'litre' : 'flask') : [[/tea|chai|kahwa/, 'tea'], [/coffee|latte|milk|cocoa/, 'coffee'], [/juice|lemonade|nimbu|coconut|smoothie|shake/, 'juice'], [/cold|soda|cola|can|fizz/, 'can']].find(([r]) => r.test(d.name.toLowerCase()))?.[1] || 'juice';
+export const tone = name => ({ coffee: 'coffee', tea: 'tea', can: 'cola' })[kind({ name })] || 'juice';
 export const drawing = d => svg(48, 48, DRAW[kind(d)]);
 
 export function editDrinks() {

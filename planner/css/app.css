@@ -192,4 +192,4 @@ dialog { border: 0; padding: 0; color: inherit; background: var(--box); border-r
 @media (max-width: 1000px) { .stack { display: contents; } }
 
 /* A small cup fills with its own colour once you have had one today */
-.brew { stroke: none; opacity: 0; } .had .brew { opacity: 1; } .brew.coffee { fill: var(--coffee); } .brew.juice { fill: var(--juice); } .brew.tea { fill: var(--tea); } .brew.cola { fill: var(--cola); }
+.lay { stroke: none; } .brew { stroke: none; opacity: 0; } .had .brew { opacity: 1; } :is(.brew, .lay).coffee { fill: var(--coffee); } :is(.brew, .lay).juice { fill: var(--juice); } :is(.brew, .lay).tea { fill: var(--tea); } :is(.brew, .lay).cola { fill: var(--cola); }
