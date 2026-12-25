@@ -269,6 +269,7 @@ test('coming soon, my top ten and where to play it', () => {
 test('earlier seasons, and the part still to come', () => {
   const x = { id: 'a', kind: 'anime', title: 'Moss', state: 'done', season: 3, ep: 12, eps: 12, began: '2026-10-01', ended: T, rate: 0, back: { what: 'Part 2', date: '2027-04-02' } }, S = { shows: [x], events: [] };
   assert.deepEqual(showDates(x).map(d => [d.title, d.date]), [['Moss, part 2', '2027-04-02']]); assert.equal(soon(S, T).length, 1); moveShow(x, 'back', '2027-04-03'); assert.equal(x.back.date, '2027-04-03');
+  { const y = newTitle('ah', { kind: 'show', title: 'Ahead', season: 2, eps: 9, ahead: [{ name: 'Season 3', eps: 8 }] }); assert.deepEqual(seasons(y).map(s => s.name), ['Season 2', 'Season 3']); nextSeason(S, y, T); assert.deepEqual([y.season, y.eps, y.ahead], [3, 8, []]); }
   nextSeason(S, x, '2027-04-03'); assert.deepEqual([x.season, x.ep, x.back, x.seen[0].name, x.seen[0].eps], [3, 0, null, 'Season 3, part 1', 12]); nextSeason(S, x, T); assert.equal(x.season, 4); assert.equal(x.seen[1].name, 'Season 3');
   const l = seenFrom('Season 1, 24 episodes\nPrequel, 1 episode\nA film', [{ name: 'Season 1', eps: 20, ended: T }]); assert.deepEqual(l.map(s => [s.name, s.eps, s.ended]), [['Season 1', 24, T], ['Prequel', 1, undefined], ['A film', null, undefined]]); assert.equal(seenText({ seen: l }), 'Season 1, 24 episodes\nPrequel, 1 episode\nA film');
 });

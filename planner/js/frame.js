@@ -1,19 +1,20 @@
 // A picture and how it sits in a card. Tall and wide cards each keep their own view of it:
 // x and y say which part shows (0 to 100), z how close it is, and whole shows all of it with nothing cut.
+// Tall cards can also have a picture of their own.
 import { $, esc, on } from './ui.js';
 export const SHAPES = [['tall', 'On tall cards'], ['wide', 'On wide cards']];
 export const viewOf = (x, k) => ({ x: x.focus ?? 50, y: 28, z: 1, whole: false, ...x.crop?.[k] });
 const css = (v, p) => `--${p}p:${v.x}% ${v.y}%;--${p}z:${v.whole ? 1 : v.z};--${p}f:${v.whole ? 'contain' : 'cover'};--${p}b:${v.whole ? 'block' : 'none'}`;
 export function picture(x) {
-  const t = viewOf(x, 'tall'), w = viewOf(x, 'wide'), src = esc(x.pic);
-  return `<i class="tv-pic" style="${css(t, 't')};${css(w, 'w')}">${t.whole || w.whole ? `<img class="behind" src="${src}" alt="" draggable="false">` : ''}<img src="${src}" alt="" draggable="false"></i>`;
+  const t = viewOf(x, 'tall'), w = viewOf(x, 'wide'), src = esc(x.pic), own = x.picTall ? esc(x.picTall) : '', img = (s, c) => `<img class="${c}" src="${s}" alt="" draggable="false">`;
+  return `<i class="tv-pic" style="${css(t, 't')};${css(w, 'w')}">${own ? `${t.whole ? img(own, 'behind on-tall') : ''}${w.whole ? img(src, 'behind on-wide') : ''}${img(own, 'on-tall')}${img(src, 'on-wide')}` : `${t.whole || w.whole ? img(src, 'behind') : ''}${img(src, '')}`}</i>`;
 }
-export const frames = () => `<div class="tv-frames">${SHAPES.map(([k, n]) => `<div data-shape="${k}"><b>${n}</b><div class="tv-frame ${k}" tabindex="0" role="group" aria-label="${n}. Drag the picture, or use the arrow keys."></div><label class="tv-zoom"><span>Zoom</span><input type="range" min="1" max="3" step=".02" aria-label="Zoom, ${n.toLowerCase()}"></label><button type="button" class="btn" data-whole>Show it all</button></div>`).join('')}<p class="note">Drag a picture to move it, or tap the part you want in the middle.</p></div>`;
-// Wires both frames. `crop` is changed in place, `pic()` gives the picture now chosen and `title()` the name on the card.
+export const frames = () => `<div class="tv-frames">${SHAPES.map(([k, n]) => `<div data-shape="${k}"><b>${n}</b><div class="tv-frame ${k}" tabindex="0" role="group" aria-label="${n}. Drag the picture, or use the arrow keys."></div><label class="tv-zoom"><span>Zoom</span><input type="range" min="1" max="3" step=".02" aria-label="Zoom, ${n.toLowerCase()}"></label><button type="button" class="btn" data-whole>Show it all</button>${k === 'tall' ? '<label class="link tv-own"><span>Use another here</span><input type="file" name="own" accept="image/*"></label>' : ''}</div>`).join('')}<p class="note">Drag a picture to move it, or tap the part you want in the middle.</p></div>`;
+// Wires both frames. `crop` is changed in place, `pic(shape)` gives the picture now chosen and `title()` the name on the card.
 export function wireFrames(el, crop, pic, title) {
   const box = k => $(`[data-shape=${k}]`, el);
   const draw = () => SHAPES.forEach(([k]) => {
-    const b = box(k), f = $('.tv-frame', b), v = crop[k]; if (f.dataset.p !== pic().slice(-60)) { f.dataset.p = pic().slice(-60); f.innerHTML = `${picture({ pic: pic(), crop: { tall: { whole: true }, wide: { whole: true } } })}<strong></strong>`; }
+    const b = box(k), f = $('.tv-frame', b), v = crop[k]; const src = pic(k); if (f.dataset.p !== src.slice(-60)) { f.dataset.p = src.slice(-60); f.innerHTML = `${picture({ pic: src, crop: { tall: { whole: true }, wide: { whole: true } } })}<strong></strong>`; }
     $('.tv-pic', f).style.cssText = `${css(crop.tall, 't')};${css(crop.wide, 'w')}`; $('strong', f).textContent = title(); $('[type=range]', b).value = v.z; b.classList.toggle('is-whole', v.whole); $('[data-whole]', b).setAttribute('aria-pressed', v.whole); $('[type=range]', b).disabled = v.whole;
   });
   // How far the picture spills past the frame, each way.

@@ -7,7 +7,7 @@ export const ROWS = [['now', 'Watching'], ['next', 'Up next'], ['done', 'Finishe
 export const TINTS = ['teal', 'rust', 'olive', 'ochre', 'slate', 'tan'], SCENES = ['hills', 'sea', 'city', 'space', 'light', 'door', 'train', 'road', 'forest', 'house', 'court', 'mask', 'blade', 'palace', 'photo', 'herbs', 'flask', 'shop', 'lantern', 'rooms', 'ghats', 'web', 'shield'];
 export const tintOf = x => x.tone || TINTS[seedOf(x.title) % TINTS.length], sceneOf = x => x.scene || SCENES[seedOf(x.title + 'tv') % 10];
 export const serial = x => x.kind !== 'film';
-export const newTitle = (id, v) => ({ id, kind: 'film', title: '', state: 'next', where: '', about: '', note: '', review: '', rate: 0, season: null, ep: 0, eps: null, air: null, crop: null, from: null, began: null, ended: null, ev: null, tone: '', scene: '', pic: null, seen: [], back: null, out: null, like: false, fav: false, at: Date.now(), ...v });
+export const newTitle = (id, v) => ({ id, kind: 'film', title: '', state: 'next', where: '', about: '', note: '', review: '', rate: 0, season: null, ep: 0, eps: null, air: null, crop: null, from: null, began: null, ended: null, ev: null, tone: '', scene: '', pic: null, seen: [], ahead: [], back: null, out: null, like: false, fav: false, at: Date.now(), ...v });
 const bare = s => s.toLowerCase().replace(/^(the|a|an) /, '').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
 export const findTitle = (S, t) => S.shows.find(x => bare(x.title) === bare(t)) || null;
 export function rowOf(S, state, { kind = 'all', q = '' } = {}, today) {
@@ -48,7 +48,7 @@ export const drop = (S, x) => { tear(S, x); S.shows = S.shows.filter(y => y.id !
 // Up to and including episode k. The last one of the season finishes it.
 export function watched(S, x, k, today, uid) { x.ep = Math.max(0, k); if (x.eps && x.ep >= x.eps) { finish(S, x, today, uid); return true; } if (x.state !== 'now') start(S, x, today); return false; }
 export function nextSeason(S, x, today) { const e = ticket(S, x); if (e) e.old = true; x.ev = null; const part = /\bpart\s*(\d+)/i.exec(x.back?.what || '');
-  x.seen = [...(x.seen || []), { name: `Season ${x.season || 1}${part ? `, part ${part[1] - 1}` : ''}`, eps: x.eps || x.ep || null, began: x.began, ended: x.ended, ...(x.rate ? { rate: x.rate } : {}), ...(x.review ? { say: x.review } : {}) }]; if (!part) x.season = (x.season || 1) + 1; x.back = null; x.ep = 0; x.eps = null; x.air = null; x.rate = 0; x.review = ''; x.ended = null; x.state = 'now'; x.began = today; delete x.auto; }
+  x.seen = [...(x.seen || []), { name: `Season ${x.season || 1}${part ? `, part ${part[1] - 1}` : ''}`, eps: x.eps || x.ep || null, began: x.began, ended: x.ended, ...(x.rate ? { rate: x.rate } : {}), ...(x.review ? { say: x.review } : {}) }]; if (!part) x.season = (x.season || 1) + 1; x.back = null; x.ep = 0; x.eps = part ? null : x.ahead?.[0]?.eps || null; if (!part) x.ahead = (x.ahead || []).slice(1); x.air = null; x.rate = 0; x.review = ''; x.ended = null; x.state = 'now'; x.began = today; delete x.auto; }
 
 // Tickets made on the Calendar or by quick add join the page by themselves, and changes to them come across. Says whether anything changed.
 const OTHER = /\b(concert|gig|theatre|exhibition|museum|match|play)\b/i;
@@ -57,7 +57,7 @@ export function sync(S, today) {
   for (const e of S.events) {
     if (e.look !== 'ticket' || e.old || e.every || e.yearly || e.cal === 'work' || OTHER.test(`${e.title} ${e.note || ''}`)) continue; have.add(e.id); let x = linked.get(e.id); const past = !!e.seen || e.date < today;
     if (!x) { x = S.shows.find(y => !y.ev && y.state !== 'done' && bare(y.title) === bare(e.title)); if (x) x.prev = x.state; else S.shows.push(x = newTitle(`t-${e.id}`, { kind: /\banime\b/i.test(`${e.title} ${e.note || ''}`) ? 'anime' : 'film', auto: true, at: 0 })); x.ev = e.id; if (x.rate && !e.stars) e.stars = x.rate; }
-    x.title = e.title; x.note = e.note || ''; x.rate = e.stars || 0; x.review = e.review || ''; x.pic = e.pic || (x.auto ? null : x.pic); if (past) { x.state = 'done'; x.ended = e.date; x.from = null; } else if (x.state !== 'now') { x.state = 'next'; x.from = e.date; x.ended = null; }
+    if (e.pic && x.pic && e.pic !== x.pic) x.picTall = x.crop = x.focus = null; x.title = e.title; x.note = e.note || ''; x.rate = e.stars || 0; x.review = e.review || ''; x.pic = e.pic || (x.auto ? null : x.pic); if (past) { x.state = 'done'; x.ended = e.date; x.from = null; } else if (x.state !== 'now') { x.state = 'next'; x.from = e.date; x.ended = null; }
   }
   S.shows = S.shows.filter(x => { if (!x.ev || have.has(x.ev)) return true; if (x.auto) return false; x.ev = null; if (x.prev) { x.state = x.prev; x.ended = null; } if (x.state === 'next') x.from = null; delete x.prev; return true; });
   return JSON.stringify(S.shows) !== was;
@@ -88,12 +88,12 @@ export function flag(x, today) {
   const w = waiting(x, today), said = d => d > today ? 'Coming Soon' : 'Watch Now'; if (w && x.state === 'now') return [w === 1 ? 'New Episode' : `${w} New Episodes`, 'Watch Now'];
   if (serial(x) && x.state === 'next' && x.season > 1 && x.from) return ['New Season', said(x.from)]; if (x.out && x.state === 'next') return diff(x.out, today) > 60 ? null : ['New Movie', said(x.out)]; return x.back ? [/season/i.test(x.back.what) ? 'New Season' : x.back.what, said(x.back.date)] : null;
 }
-// Every season I can look at, the one I am on included, in order. A part still to come sits at the end.
-export const seasons = x => serial(x) ? [...(x.seen || []).map(s => ({ ...s, past: true })), { name: x.back && /part/i.test(x.back.what) ? `Season ${x.season || 1}, part ${(+/\d+/.exec(x.back.what)?.[0] || 2) - 1}` : `Season ${x.season || 1}`, eps: x.eps, now: true }, ...(x.back ? [{ name: x.back.what, date: x.back.date, soon: true }] : [])] : [];
+// Every season I can look at, the one I am on included, in order. What is still to come sits at the end.
+export const seasons = x => serial(x) ? [...(x.seen || []).map(s => ({ ...s, past: true })), { name: x.back && /part/i.test(x.back.what) ? `Season ${x.season || 1}, part ${(+/\d+/.exec(x.back.what)?.[0] || 2) - 1}` : `Season ${x.season || 1}`, eps: x.eps, now: true }, ...(x.back ? [{ name: x.back.what, date: x.back.date, soon: true }] : []), ...(x.ahead || []).map(s => ({ ...s, later: true }))] : [];
 // Where I watch it, if that place has a page I can open at this title.
-const PLACES = [[/netflix/i, 'https://www.netflix.com/search?q='], [/prime/i, 'https://www.primevideo.com/search/?phrase='], [/crunchyroll/i, 'https://www.crunchyroll.com/search?q='], [/apple ?tv/i, 'https://tv.apple.com/search?term='], [/youtube/i, 'https://www.youtube.com/results?search_query=']];
-export const playAt = x => { const p = PLACES.find(([r]) => r.test(x.where || '')); return p ? p[1] + encodeURIComponent(x.title) : ''; };
+const PLACES = [[/netflix/i, 'https://www.netflix.com/search?q='], [/prime/i, 'https://www.primevideo.com/search/?phrase='], [/crunchyroll/i, 'https://www.crunchyroll.com/search?q='], [/hotstar/i, 'https://www.hotstar.com/in/explore?search_query='], [/apple ?tv/i, 'https://tv.apple.com/search?term='], [/youtube/i, 'https://www.youtube.com/results?search_query=']];
+export const playAt = x => { const p = PLACES.find(([r]) => r.test(x.where || '')); return p ? p[1] + encodeURIComponent(x.title.replace(/[…?!]+/g, ' ').trim()) : ''; };
 
 // Earlier seasons are written one to a line: "Season 1, 24 episodes". Dates already kept for a season stay with it.
-export const seenText = x => (x.seen || []).map(s => `${s.name}${s.eps ? `, ${s.eps} ${s.eps === 1 ? 'episode' : 'episodes'}` : ''}`).join('\n');
+export const seenText = (x, key = 'seen') => (x[key] || []).map(s => `${s.name}${s.eps ? `, ${s.eps} ${s.eps === 1 ? 'episode' : 'episodes'}` : ''}`).join('\n');
 export const seenFrom = (text, old = []) => text.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const m = l.match(/^(.*?)[,:]?\s*(\d+)\s*ep(?:s|isodes?)?\.?$/i), name = (m && m[1] || l).trim(), had = old.find(s => s.name === name); return { ...had, name, eps: m ? +m[2] : had?.eps || null }; });
