@@ -28,18 +28,29 @@ export const money = {
 };
 
 export const coming = {
-  id: 'coming', name: 'Coming up', cls: 'flat', pick: 0,
-  html: () => `<header><h2>Coming up</h2><button class="link" data-new>Add event</button></header><ol class="ahead"></ol><p class="none">Nothing planned after today.</p><button class="route"><svg class="ink" viewBox="0 0 400 74" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path class="went"/><path class="rest"/><circle class="paper" cx="12" cy="56" r="3.500"/><path class="flag" d="M388 58V32l-17 6 17 6"/><path class="hair sea" d="${wave(110, 70, 1)}${wave(270, 66, 1)}"/><g class="sail">${boat}</g></svg><span><b></b><em></em></span></button>`,
+  id: 'coming', name: 'Coming up', cls: 'flat',
+  html: () => `<header><h2>Coming up</h2><button class="link" data-new>Add event</button></header><ol class="ahead"></ol><p class="none">Nothing planned after today.</p>`,
   mount(el) {
     $('[data-new]', el).onclick = () => editEvent(null, { date: today() }); on(el, 'click', '[data-ev]', b => editEvent(b.dataset.ev)); on(el, 'click', '[data-go]', b => { openProject(b.dataset.go); location.hash = 'work'; });
-    $('.route', el).onclick = () => { const c = countdowns(store.S, today()); if (c.length > 1) { this.pick = (this.pick + 1) % c.length; this.update(el); } else if (c[0]) editEvent(c[0].id); };
   },
   update(el) {
     const t = today(), list = ahead(store.S, t).slice(0, 4); $('.none', el).hidden = list.length > 0;
     $('.ahead', el).innerHTML = list.map(x => `<li><${x.kind === 'event' ? `button data-ev="${x.id}"` : x.kind === 'project' ? `button data-go="${x.id}"` : 'div'} class="up"><time datetime="${x.date}"><b>${+x.date.slice(8)}</b><span>${diff(t, x.date) === 1 ? 'Tomorrow' : diff(t, x.date) < 7 ? weekday(x.date).slice(0, 3) : MON[+x.date.slice(5, 7) - 1]}</span></time><span class="what"><b>${esc(x.title)}</b><span>${mark(x.cal)}${x.sub}</span></span></${x.kind === 'hair' ? 'div' : 'button'}></li>`).join('');
-    const c = countdowns(store.S, t), r = $('.route', el); r.hidden = !c.length; if (!c.length) return; const e = c[this.pick % c.length], total = Math.max(1, diff(e.made, e.date)), f = Math.max(.04, Math.min(.94, 1 - e.days / total));
+  },
+};
+
+// Days left to a trip, a wedding, a birthday. With more than one, a tap shows the next.
+export const trip = {
+  id: 'trip', name: 'Days left', cls: 'flat', pick: 0,
+  html: () => `<button class="route"><svg class="ink" viewBox="0 0 400 74" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path class="went"/><path class="rest"/><circle class="paper" cx="12" cy="56" r="3.500"/><path class="flag" d="M388 58V32l-17 6 17 6"/><path class="hair sea" d="${wave(110, 70, 1)}${wave(270, 66, 1)}"/><g class="sail">${boat}</g></svg><span><b></b><em></em></span></button><div class="start"><p>No trip to count down to yet.</p><button class="btn" data-trip>Add one</button></div>`,
+  mount(el) {
+    $('.route', el).onclick = () => { const c = countdowns(store.S, today()); if (c.length > 1) { this.pick = (this.pick + 1) % c.length; this.update(el); } else if (c[0]) editEvent(c[0].id); };
+    $('[data-trip]', el).onclick = () => editEvent(null, { start: null, end: null, count: true });
+  },
+  update(el) {
+    const t = today(), c = countdowns(store.S, t), r = $('.route', el); r.hidden = !c.length; $('.start', el).hidden = c.length > 0; if (!c.length) return; const e = c[this.pick % c.length], total = Math.max(1, diff(e.made, e.date)), f = Math.max(.04, Math.min(.94, 1 - e.days / total));
     const at = q => [12 + q * 374, 56 - Math.sin(q * Math.PI) * 22 - Math.sin(q * Math.PI * 3) * 6], line = (a, b) => Array.from({ length: 41 }, (_, i) => at(a + (b - a) * i / 40)).map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('');
     $('.went', el).setAttribute('d', line(0, f)); $('.rest', el).setAttribute('d', line(f, .985)); const [x, y] = at(f); $('.sail', el).style.transform = `translate(${x}px, ${y - 11}px)`;
-    $('span b', r).textContent = e.days === 0 ? 'Today' : `${e.days} ${e.days === 1 ? 'day' : 'days'}`; $('span em', r).textContent = e.days === 0 ? e.title : `${e.title}, ${short(e.date)}`; r.setAttribute('aria-label', `${e.days} days to ${e.title}${c.length > 1 ? '. Show the next countdown' : ''}`);
+    $('span b', r).textContent = e.days === 0 ? 'Today' : `${e.days} ${e.days === 1 ? 'day' : 'days'} left`; $('span em', r).textContent = e.days === 0 ? e.title : `${e.title}, ${short(e.date)}`; r.setAttribute('aria-label', `${e.days} days to ${e.title}${c.length > 1 ? '. Show the next countdown' : ''}`);
   },
 };

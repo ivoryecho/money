@@ -1,8 +1,8 @@
 // Made-up days, so the page can be felt before it is used. None of this is real.
 import { add, ym, nowMin } from './dates.js';
-const BOXES = ['sleep', 'water', 'pills', 'mood', 'money', 'coming', 'list', 'work', 'habits', 'month'];
+const BOXES = ['list', 'work', 'money', 'coming', 'trip', 'habits', 'month', 'sleep', 'water', 'pills', 'mood'];
 export const blank = today => ({
-  v: 1, sample: false, settings: { glass: 250, goal: 8, start: 6, end: 24, hair: 3 },
+  v: 1, sample: false, settings: { glass: 250, goal: 8, start: 6, end: 24, hair: 3, order: 2 },
   boxes: BOXES.map(id => ({ id, on: true })), events: [], tasks: [], projects: [], repeats: [], made: [], buy: [], pills: [], habits: [{ id: 'read', name: 'I read today' }], days: {},
   hair: { log: [] }, money: { safe: null, spends: [], bills: [] }, pad: ym(today), covers: {},
 });

@@ -18,7 +18,7 @@ export const month = {
       o.addEventListener('pointermove', mv); o.addEventListener('pointerup', up); o.addEventListener('pointercancel', up); });
   },
   update(el) {
-    if (this.tearing) return; const st = padState(store.S, today()), say = st.ended ? 'Over. Pull it off.' : st.left === 0 ? 'Last day' : `${st.left} ${st.left === 1 ? 'day' : 'days'} left`;
+    if (this.tearing) return; const st = padState(store.S, today()), say = st.ended ? 'Over. Pull it off.' : st.left === 0 ? `Last day of ${monthName(st.month)}` : `${st.left} ${st.left === 1 ? 'day' : 'days'} left in ${monthName(st.month)}`;
     $('.under', el).innerHTML = page(st.next, '', ''); const o = $('.over', el); o.innerHTML = page(st.month, say, st.ended ? 'over-now' : ''); o.setAttribute('aria-label', `${monthName(st.month, true)}. ${say}. Open the month page.`);
   },
   // pretend: tear it for the feel of it, then put it back

@@ -5,14 +5,14 @@ import { weekday, monthName, hours } from './dates.js';
 import { fill } from './repeat.js';
 import * as line from './dayline.js';
 import { sleep, water, pills, mood } from './body.js';
-import { money, coming } from './life.js';
+import { money, coming, trip } from './life.js';
 import { list, habits, listCount } from './plan.js';
 import { work, page as workPage } from './work.js';
 import { month } from './month.js';
 import { bar, mountBar, empty } from './quick.js';
 import { icon, compass, ring } from './ink.js';
 import { $, $$, on, calm, sheet, wireSheet, toast, hideToast, sortable, setText, field } from './ui.js';
-const BOX = Object.fromEntries([sleep, water, pills, mood, money, coming, list, work, habits, month].map(b => [b.id, b]));
+const BOX = Object.fromEntries([sleep, water, pills, mood, money, coming, trip, list, work, habits, month].map(b => [b.id, b]));
 let day = null; const live = new Map();
 
 const railBtn = (act, name, cls = '') => `<button data-act="${act}" class="${cls}" >${icon(act)}<span>${name}</span></button>`;
