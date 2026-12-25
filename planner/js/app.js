@@ -11,6 +11,7 @@ import { money, coming, trip } from './life.js';
 import { list, mine, habits, listCount } from './plan.js';
 import { work, page as workPage } from './work.js';
 import { care, page as carePage } from './care.js';
+import { page as fitPage } from './fitness.js';
 import { period } from './cycle.js';
 import { month } from './month.js';
 import { page as calPage } from './calendar.js';
@@ -24,9 +25,9 @@ let day = null; const live = new Map();
 
 const railBtn = (act, name, cls = '') => `<button data-act="${act}" class="${cls}" >${icon(act)}<span>${name}</span></button>`;
 function shell() {
-  $('#rail').innerHTML = `<div class="slab">${railBtn('add', 'Add anything', 'plus')}${railBtn('today', 'Today')}${railBtn('calendar', 'Calendar')}${railBtn('work', 'Work')}${railBtn('care', 'Self-care')}<span class="gap"></span>${railBtn('settings', 'Settings')}<button data-act="names" class="names" aria-label="Show names" aria-expanded="false">${icon('names')}</button></div>`;
+  $('#rail').innerHTML = `<div class="slab">${railBtn('add', 'Add anything', 'plus')}${railBtn('today', 'Today')}${railBtn('calendar', 'Calendar')}${railBtn('work', 'Work')}${railBtn('care', 'Self-care')}${railBtn('fitness', 'Fitness')}<span class="gap"></span>${railBtn('settings', 'Settings')}<button data-act="names" class="names" aria-label="Show names" aria-expanded="false">${icon('names')}</button></div>`;
   $('#bar').innerHTML = `${railBtn('today', 'Today')}${railBtn('calendar', 'Calendar')}<button data-act="add" class="plus" aria-label="Add anything">${icon('add')}</button>${railBtn('work', 'Work')}${railBtn('more', 'More')}`;
-  const act = b => ({ add: () => empty(), today: () => go('today'), work: () => go('work'), care: () => go('care'), more, calendar: () => { if (view() === 'calendar') calPage.home($('#v-calendar')); go('calendar'); }, settings, names: () => b.setAttribute('aria-expanded', $('#rail').classList.toggle('open')) })[b.dataset.act]();
+  const act = b => ({ add: () => empty(), today: () => go('today'), work: () => go('work'), care: () => go('care'), fitness: () => go('fitness'), more, calendar: () => { if (view() === 'calendar') calPage.home($('#v-calendar')); go('calendar'); }, settings, names: () => b.setAttribute('aria-expanded', $('#rail').classList.toggle('open')) })[b.dataset.act]();
   for (const n of ['#rail', '#bar']) on($(n), 'click', '[data-act]', act);
   addEventListener('keydown', e => { if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName) && !$('#sheet').open) { e.preventDefault(); const q = $$('.quick textarea').find(x => x.offsetParent); q ? q.focus() : empty(); } });
   addEventListener('pointerdown', e => { if (!e.target.closest('#rail')) { $('#rail').classList.remove('open'); $('.names')?.setAttribute('aria-expanded', false); } });
@@ -34,8 +35,8 @@ function shell() {
 function build() {
   day = today(); tidy(S => fill(S, day)); live.clear(); line.hidePeek();
   $('#page').innerHTML = `<section id="v-today"><header class="head"><h1><b>${+day.slice(8)}</b><span><strong>${weekday(day)}</strong><em>${monthName(day.slice(0, 7), true)}</em><em class="h-name"></em></span><i class="h-feast"></i></h1><div class="word">${compass()}<span>Navigate</span></div>
-    <div class="side">${bar()}<div class="rings" role="group" aria-label="So far today">${ring('sleep', 'Sleep')}${ring('water', 'Water')}${ring('pills', 'Medicine')}${ring('list', 'List')}</div></div></header>${line.html()}<div class="boxes"></div><footer class="foot"></footer></section><section id="v-work">${workPage.html(bar())}</section><section id="v-calendar">${calPage.html(bar())}</section><section id="v-care">${carePage.html(bar())}</section>`;
-  line.mount($('#v-today')); mountBar($('#v-today')); mountBar($('#v-work')); workPage.mount($('#v-work')); mountBar($('#v-care')); carePage.mount($('#v-care')); mountBar($('#v-calendar')); calPage.mount($('#v-calendar')); layout(); show(); update();
+    <div class="side">${bar()}<div class="rings" role="group" aria-label="So far today">${ring('sleep', 'Sleep')}${ring('water', 'Water')}${ring('pills', 'Medicine')}${ring('list', 'List')}</div></div></header>${line.html()}<div class="boxes"></div><footer class="foot"></footer></section><section id="v-work">${workPage.html(bar())}</section><section id="v-calendar">${calPage.html(bar())}</section><section id="v-care">${carePage.html(bar())}</section><section id="v-fitness">${fitPage.html(bar())}</section>`;
+  line.mount($('#v-today')); mountBar($('#v-today')); mountBar($('#v-work')); workPage.mount($('#v-work')); mountBar($('#v-care')); carePage.mount($('#v-care')); mountBar($('#v-fitness')); fitPage.mount($('#v-fitness')); mountBar($('#v-calendar')); calPage.mount($('#v-calendar')); layout(); show(); update();
   $('.foot').addEventListener('click', e => { if (e.target.closest('button')) clearAll(); });
 }
 function make(id, into) { const b = BOX[id], el = document.createElement('section'); el.className = `box ${b.cls || ''}`; el.id = id; el.setAttribute('aria-label', b.name); el.innerHTML = b.html(); live.set(id, el); into.append(el); b.mount(el); b.update(el); return el; }
@@ -50,11 +51,11 @@ function layout() {
   if (pair) for (const [k, id] of ['list', 'mine'].entries()) if (stack.children[k] !== live.get(id)) stack.insertBefore(live.get(id), stack.children[k] || null);
   rows.forEach((id, i) => { const el = pair && id === 'list' ? stack : live.get(id); if (wrap.children[i] !== el) wrap.insertBefore(el, wrap.children[i] || null); }); if (!pair) stack?.remove();
 }
-const view = () => ({ '#work': 'work', '#calendar': 'calendar', '#care': 'care' })[location.hash] || 'today';
+const view = () => ({ '#work': 'work', '#calendar': 'calendar', '#care': 'care', '#fitness': 'fitness' })[location.hash] || 'today';
 const go = v => view() === v ? scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }) : location.hash = v;
-function show() { const v = view(); line.hidePeek(); calPage.hide(); for (const x of ['today', 'calendar', 'work', 'care']) $(`#v-${x}`).hidden = x !== v; $$('[data-act]').forEach(b => b.dataset.act === v || b.dataset.act === 'more' && v === 'care' ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); }
+function show() { const v = view(); line.hidePeek(); calPage.hide(); for (const x of ['today', 'calendar', 'work', 'care', 'fitness']) $(`#v-${x}`).hidden = x !== v; $$('[data-act]').forEach(b => b.dataset.act === v || b.dataset.act === 'more' && (v === 'care' || v === 'fitness') ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); }
 function update() {
-  if (day !== today()) return build(); if (view() === 'work') return workPage.update($('#v-work')); if (view() === 'calendar') return calPage.update($('#v-calendar')); if (view() === 'care') { const el = $('#v-care'), mine = ['sleep', 'water', 'mood', 'cycle']; carePage.borrow(el, id => live.get(id) || make(id, el)); for (const id of mine) BOX[id].update(live.get(id)); return carePage.update(el); } layout(); for (const [id, el] of live) BOX[id].update(el); line.update(); rings(); const now = spread(store.S, day, day, day).get(day), h = now.find(isBig) || now.find(x => x.look === 'holiday' || x.look === 'wedding'), was = $('.h-name').textContent; if (was !== (h?.title || '')) { $('.h-name').textContent = h?.title || ''; $('.h-feast').innerHTML = !h ? '' : h.look === 'wedding' ? wedding(h) : feast(h.title); }
+  if (day !== today()) return build(); if (view() === 'work') return workPage.update($('#v-work')); if (view() === 'calendar') return calPage.update($('#v-calendar')); if (view() === 'care') { const el = $('#v-care'), mine = ['water', 'mood', 'cycle']; carePage.borrow(el, id => live.get(id) || make(id, el)); for (const id of mine) BOX[id].update(live.get(id)); return carePage.update(el); } if (view() === 'fitness') { const el = $('#v-fitness'); fitPage.borrow(el, id => live.get(id) || make(id, el)); for (const id of ['sleep', 'pills']) BOX[id].update(live.get(id)); return fitPage.update(el); } layout(); for (const [id, el] of live) BOX[id].update(el); line.update(); rings(); const now = spread(store.S, day, day, day).get(day), h = now.find(isBig) || now.find(x => x.look === 'holiday' || x.look === 'wedding'), was = $('.h-name').textContent; if (was !== (h?.title || '')) { $('.h-name').textContent = h?.title || ''; $('.h-feast').innerHTML = !h ? '' : h.look === 'wedding' ? wedding(h) : feast(h.title); }
   $('.foot').innerHTML = store.S.sample ? '<p>The days here are made up, so you can feel the page.</p><button class="btn">Clear the made-up days</button>' : '';
 }
 function rings() {
@@ -66,7 +67,7 @@ function rings() {
 function clearAll() { const back = commit(S => { const keep = { boxes: S.boxes, settings: S.settings, covers: S.covers }, own = real(S); for (const k in S) delete S[k]; Object.assign(S, blank(today()), keep, own); }); scrollTo({ top: 0, behavior: 'smooth' }); toast('Cleared. What you added yourself is still here.', back); }
 // The phone's bottom bar has room for four. Everything else lives behind More.
 function more() {
-  sheet('More', `<ul class="mores">${[['care', 'Self-care', 'Skin, hair and parlour'], ['settings', 'Settings', 'Boxes on Today, my day']].map(([k, n, s]) => `<li><button data-to="${k}">${icon(k)}<span><b>${n}</b><small>${s}</small></span></button></li>`).join('')}</ul>`, el => on(el, 'click', '[data-to]', b => b.dataset.to === 'settings' ? settings() : (closeSheet(), go('care'))));
+  sheet('More', `<ul class="mores">${[['care', 'Self-care', 'Skin, hair and parlour'], ['fitness', 'Fitness', 'Steps, exercise, readings and sleep'], ['settings', 'Settings', 'Boxes on Today, my day']].map(([k, n, s]) => `<li><button data-to="${k}">${icon(k)}<span><b>${n}</b><small>${s}</small></span></button></li>`).join('')}</ul>`, el => on(el, 'click', '[data-to]', b => b.dataset.to === 'settings' ? settings() : (closeSheet(), go(b.dataset.to))));
 }
 function settings() {
   const S = store.S, s = S.settings, num = (n, l, min, max) => field(l, `<input name="${n}" type="number" inputmode="numeric" min="${min}" max="${max}" value="${s[n]}">`), hr = (n, a, b) => `<select name="${n}">${Array.from({ length: b - a + 1 }, (_, i) => a + i).map(h => `<option value="${h}" ${h === s[n] ? 'selected' : ''}>${h % 12 || 12} ${h % 24 < 12 ? 'am' : 'pm'}</option>`).join('')}</select>`;

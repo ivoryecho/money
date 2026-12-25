@@ -42,10 +42,10 @@ export const sleep = {
   },
 };
 
-// Nights that were missed or logged wrong. Only on Self-care.
+// Nights that were missed or logged wrong. Only on Fitness.
 function nights(count = 7) {
   const T = today(), opt = (l, v, f) => l.map(x => `<option value="${x}" ${x === v ? 'selected' : ''}>${f(x)}</option>`).join('');
-  const row = d => { const m = dayOf(store.S, d).sleep, k = N(T) - N(d); return `<li data-d="${d}"><p><b>${k === 0 ? 'Last night' : k === 1 ? 'The night before' : `${weekday(add(d, -1))} night`}</b><small>Woke up ${k === 0 ? 'today' : k === 1 ? 'yesterday' : `on ${weekday(d)}`}, ${short(d)}</small></p><select name="h" aria-label="Hours"><option value="">Not logged</option>${opt(Array.from({ length: 13 }, (_, i) => i), m == null ? null : Math.floor(m / 60), x => `${x} h`)}</select><select name="m" aria-label="Minutes" ${m == null ? 'disabled' : ''}>${opt([0, 15, 30, 45], m == null ? 0 : m % 60, x => `${x} min`)}</select></li>`; };
+  const row = d => { const m = dayOf(store.S, d).sleep, k = N(T) - N(d); return `<li data-d="${d}"><p><b>${k === 0 ? 'Last night' : k === 1 ? 'The night before' : `${weekday(add(d, -1))} night`}</b><small>Woke up ${k === 0 ? 'today' : k === 1 ? 'yesterday' : `on ${weekday(d)}`}, ${short(d)}</small></p><select name="h" aria-label="Hours"><option value="">Not logged</option>${opt(Array.from({ length: 13 }, (_, i) => i), m == null ? null : Math.floor(m / 60), x => `${x} h`)}</select><select name="m" aria-label="Minutes" ${m == null ? 'disabled' : ''}>${opt([...new Set([0, 15, 30, 45, ...(m == null ? [] : [m % 60])])].sort((a, b) => a - b), m == null ? 0 : m % 60, x => `${x} min`)}</select></li>`; };
   sheet('Past nights', `<ul class="nights">${Array.from({ length: count }, (_, i) => row(add(T, -i))).join('')}</ul><footer>${count < 28 ? '<button class="btn quiet" data-older>Show older nights</button>' : '<span></span>'}<button class="btn main" data-close>Done</button></footer>`, el => {
     el.addEventListener('change', e => { const li = e.target.closest('li'), h = $('[name=h]', li).value, m = $('[name=m]', li); m.disabled = h === ''; if (h === '' || h === '12') m.value = 0; commit(S => openDay(S, li.dataset.d).sleep = h === '' ? null : +h * 60 + +m.value); });
     const o = $('[data-older]', el); if (o) o.onclick = () => { const y = $('#sheet').scrollTop; nights(count + 7); $('#sheet').scrollTop = y; };

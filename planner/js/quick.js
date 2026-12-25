@@ -2,6 +2,7 @@
 import { store, commit, today, uid, openDay } from './store.js';
 import { parse, describe } from './parse.js';
 import { flipDay, setCare, needed, again, cycle, drink } from './logic.js';
+import { fitOf, setFit } from './fit.js';
 import { nowMin } from './dates.js';
 import { icon } from './ink.js';
 import { $, $$, esc, on, sheet } from './ui.js';
@@ -12,6 +13,8 @@ function put(p) {
   const T = today(), D = S => openDay(S, T);
   if (p.to === 'water' || p.to === 'drink') { const s = { id: p.id || 'w', name: p.name || 'Water', ml: p.ml, water: p.to === 'water' }, at = Math.floor(nowMin()); commit(S => drink(D(S), s, at)); return S => { const d = D(S), i = (d.sips || []).findLastIndex(x => x.id === s.id && x.at === at && x.ml === s.ml); if (i < 0) return; d.sips = d.sips.filter((_, k) => k !== i); if (s.water) d.water = Math.max(0, d.water - s.ml); }; }
   if (p.to === 'sleep') { const was = openDay(store.S, T).sleep; commit(S => D(S).sleep = p.min); return S => D(S).sleep = was; }
+  if (p.to === 'fit') { const d = p.date || T, was = fitOf(store.S, d)[p.key]; commit(S => setFit(S, d, p.key, p.val)); return S => setFit(S, d, p.key, was); }
+  if (p.to === 'move') { const id = uid(); commit(S => S.moves.push({ id, kind: p.kind, min: p.min, date: p.date || T, ...(p.km ? { km: p.km } : {}) })); return without('moves', [id]); }
   if (p.to === 'pill' && store.S.pills.find(x => x.id === p.id)?.how === 'need') { const at = Math.floor(nowMin()); commit(S => D(S).took = [...(D(S).took || []), { id: p.id, name: p.title, at }]); return S => { const d = D(S), i = (d.took || []).findLastIndex(x => x.id === p.id && x.at === at); d.took = (d.took || []).filter((_, k) => k !== i); }; }
   if (p.to === 'pill') { const was = openDay(store.S, T).pills[p.id]; commit(S => D(S).pills[p.id] ??= Math.floor(nowMin())); return S => { if (was == null) delete D(S).pills[p.id]; }; }
   if (p.to === 'habit') { const had = openDay(store.S, T).habits.includes(p.id); commit(S => { if (!had) D(S).habits.push(p.id); }); return S => { if (!had) D(S).habits = D(S).habits.filter(x => x !== p.id); }; }

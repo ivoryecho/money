@@ -129,8 +129,8 @@ export const page = {
     for (const [k] of PARLOUR.slice(0, 3)) { const d = lastOf(S.parlour[k], T); say(`#c-parlour [data-trip=${k}] small`, d ? `${short(d)}, ${ago(d)}` : 'Not marked yet'); }
     this.moods(el); this.month(el);
   },
-  // Sleep, water, mood and the period log are the very same boxes as on Today. They move here while this page is open.
-  borrow(el, get) { const row = $('.c-body', el), end = $('#c-moods', el); for (const id of ['sleep', 'water', 'mood']) { const b = get(id); if (b.parentNode !== row) row.insertBefore(b, end); } const c = get('cycle'), at = $('.c-cycle', el); if (c.parentNode !== at) at.append(c); },
+  // Water, mood and the period log are the very same boxes as on Today. They move here while this page is open.
+  borrow(el, get) { const row = $('.c-body', el), end = $('#c-moods', el); for (const id of ['water', 'mood']) { const b = get(id); if (b.parentNode !== row) row.insertBefore(b, end); } const c = get('cycle'), at = $('.c-cycle', el); if (c.parentNode !== at) at.append(c); },
   moods(el) {
     const S = store.S, T = today(), ol = $('.m-cal', el); setText($('#c-moods h2', el), `Mood in ${monthName(moodAt, moodAt.slice(0, 4) !== T.slice(0, 4))}`); ol.style.setProperty('--first', (dayNo(`${moodAt}-01`) + 3) % 7 + 1); $('[data-mm="1"]', el).disabled = moodAt >= ym(T);
     ol.innerHTML = Array.from({ length: dim(moodAt) }, (_, i) => { const d = `${moodAt}-${pad(i + 1)}`, m = dayOf(S, d).mood, v = m.pm?.[0] ?? m.am?.[0]; return `<li class="${d === T ? 'is' : ''} ${v != null ? `v${v}` : ''}" ${v != null ? `role="img" aria-label="${long(d)}, ${MOOD[v]}" title="${long(d)}, ${MOOD[v]}"` : ''}>${v != null ? mouth(v) : `<span>${i + 1}</span>`}</li>`; }).join('');

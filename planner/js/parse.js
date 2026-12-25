@@ -1,6 +1,7 @@
 // Quick add. Plain rules, no AI, no internet: it reads one line and decides where it belongs.
 import { MON, add, diff, n, clock, near, hours, short } from './dates.js';
 import { litres } from './logic.js';
+import { LIMIT, nameOf, readTemp, toF } from './fit.js';
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const FOOD = new Set(('milk curd dahi paneer cheese butter ghee cream yogurt eggs egg bread buns pav rice atta flour maida besan sooji suji poha oats dal daal toor moong chana rajma chole sugar jaggery salt oil mustard turmeric haldi jeera cumin chilli chillies masala garam pepper cinnamon cardamom tea chai coffee biscuits chips namkeen maggi noodles pasta sauce ketchup honey jam peanut almonds cashews walnuts raisins dates seeds makhana banana bananas apple apples orange oranges mango mangoes grapes papaya pomegranate guava lemon lemons lime watermelon strawberries berries avocado avocados onion onions potato potatoes tomato tomatoes garlic ginger carrot carrots beans peas spinach palak methi coriander mint cabbage cauliflower broccoli capsicum cucumber brinjal okra bhindi lauki mushroom mushrooms corn beetroot radish pumpkin tofu chicken fish mutton prawns soap shampoo toothpaste detergent tissues tissue sponge juice water-can soda ice-cream icecream chocolate').split(' '));
 const UNITS = 'kg|kgs|g|gm|gms|gram|grams|l|ltr|litre|litres|ml|packet|packets|pack|packs|dozen|bunch|box|boxes|bottle|bottles|can|cans|loaf';
@@ -35,7 +36,7 @@ function findTime(t) {
 }
 const isFood = s => { const w = s.toLowerCase().replace(/[^a-z\s-]/g, ' ').split(/\s+/).filter(x => x && !new RegExp(`^(${UNITS}|and|of|some|more|a|the|fresh|brown|white|green|red|baby|sweet|powder|leaves)$`).test(x)); return w.length > 0 && w.length <= 3 && w.every(x => FOOD.has(x) || FOOD.has(x.replace(/s$/, ''))); };
 
-// Returns { to, sure, ... }. "to" is one of: water, drink, sleep, pill, hair, serum, iron, parlour, period, care, again, habit, money, buy, event, task.
+// Returns { to, sure, ... }. "to" is one of: water, drink, sleep, fit, move, pill, hair, serum, iron, parlour, period, care, again, habit, money, buy, event, task.
 export function parse(line, S, today) {
   const raw = line.trim().replace(/^[-*•]\s*/, ''); let t = raw, m; const low = raw.toLowerCase();
   if (!raw) return null;
@@ -43,6 +44,15 @@ export function parse(line, S, today) {
   if ((m = low.match(/^(?:drank |had )?(\d{2,4}) ?ml(?: (?:of )?water)?$/)) || (m = low.match(/^(?:drank |had )?(\d(?:\.\d+)?) ?(?:l|lit(?:re|er)s?)(?: of)? water$/))) return { to: 'water', sure: true, ml: Math.round(low.includes('ml') ? +m[1] : m[1] * 1000) };
   if (m = low.match(/^(?:drank|had) (?:an? |some |my )?(.+)$/)) { const d = S.drinks?.find(d => !d.water && d.name.toLowerCase() === m[1]); if (d) return { to: 'drink', sure: true, id: d.id, name: d.name, ml: d.ml }; }
   if ((m = low.match(/^(?:slept|sleep)(?: for)? (\d{1,2})(?:[.:](\d{1,2}))? ?(?:h|hr|hrs|hours?)?(?: ?(\d{1,2}) ?(?:m|min|mins)?)?$/)) || (m = low.match(/^(\d{1,2})(?:\.(\d))? ?(?:h|hrs?|hours?)(?: ?(\d{1,2}) ?(?:m|mins?)?)?(?: of)? sleep$/))) { const dot = low.includes('.') ? +`0.${m[2] || 0}` * 60 : +(m[2] || 0), v = Math.round((m[1] * 60 + dot + +(m[3] || 0)) / 15) * 15; if (v <= 720) return { to: 'sleep', sure: true, min: v }; }
+  { // Fitness: "6000 steps", "walked 4.2 km yesterday", "5 flights", "heart 72", "temp 98.6", "45 min cycling"
+    const f = findDate(low, today, true), when = f && f.date <= today ? f.date : null, w = (when ? f.rest : low).replace(/(\d),(?=\d)/g, '$1').replace(/\s+/g, ' ').trim().replace(/^(?:i )?(?:just )?(?:did |had )?/, ''), at = when ? { date: when } : {}, put = (key, v) => (v >= LIMIT[key][0] && v <= LIMIT[key][1] && v > 0 ? { to: 'fit', sure: true, key, val: v, ...at } : null); let q;
+    if (when || !f) {
+      const hit = (q = w.match(/^(?:walked )?(\d{1,5}) steps(?: (?:walked|done))?$/) || w.match(/^steps (\d{1,5})$/)) ? put('steps', +q[1]) : (q = w.match(/^(?:walked )(\d{1,3}(?:\.\d+)?) ?(?:km|kms|kilomet(?:re|er)s?)$/)) ? put('km', +q[1]) : (q = w.match(/^(?:climbed |took )?(\d{1,3}) (?:flights?|floors?)(?: of stairs| climbed)?$/)) ? put('flights', +q[1]) : (q = w.match(/^(?:stood|standing) (?:for )?(\d{1,2}) ?(?:h|hrs?|hours?)$/)) ? put('stand', +q[1])
+        : (q = w.match(/^(?:my )?(?:resting )?(?:heart(?: ?rate)?|pulse|hr) (?:is |was )?(\d{2,3})(?: ?bpm)?$/)) ? put('hr', +q[1]) : (q = w.match(/^(?:breath(?:s|ing)?|respiratory rate) (\d{1,2}(?:\.\d)?)$/)) ? put('breath', +q[1]) : (q = w.match(/^(?:my )?(?:body )?(?:temp|temperature|fever) (?:is |was |of )?(\d{2,3}(?:\.\d+)?) ?(?:°|degrees?)? ?[fc]?$/)) ? put('temp', readTemp(+q[1])) : (q = w.match(/^(?:oxygen|spo2|o2|blood oxygen) (?:is |was )?(\d{2,3}) ?%?$/)) ? put('o2', +q[1]) : null; if (hit) return hit;
+      const KIND = [['iwalk', /^(?:indoor walk(?:ing)?|treadmill|walked indoors)$/], ['walk', /^(?:walk(?:ing|ed)?|outdoor walk)$/], ['lift', /^(?:workout|work ?out|worked out|gym|weights|strength|exercised?)$/], ['cycle', /^(?:cycl(?:ing|ed|e)|bike|biking|bike ride)$/], ['run', /^(?:run(?:ning)?|ran|jog(?:ging|ged)?)$/], ['yoga', /^yoga$/]], len = w.match(/\b(?:for )?(\d{1,3}) ?(?:m|mins?|minutes?)\b/) || w.match(/\b(?:for )?(\d)(?:\.(\d))? ?(?:h|hrs?|hours?)\b/);
+      if (len) { let rest = w.replace(len[0], ' '); const far = rest.match(/\b(\d{1,3}(?:\.\d+)?) ?kms?\b/); if (far) rest = rest.replace(far[0], ' '); rest = rest.replace(/\b(?:of|and|a|an)\b/g, ' ').replace(/[,\s]+/g, ' ').trim(); const k = KIND.find(([, re]) => re.test(rest)), min = /h/.test(len[0].replace('the', '').replace(/m.*$/, '')) ? Math.round((+len[1] + +(len[2] ? `.${len[2]}` : 0)) * 60) : +len[1]; if (k && min) return { to: 'move', sure: true, kind: k[0], min, ...(far ? { km: +far[1] } : {}), ...at }; }
+    }
+  }
   { // Hair and parlour days: "straightened my hair", "hair serum yesterday", "got a facial and a manicure on 20 nov"
     const f = findDate(low, today, true), when = f && f.date <= today ? f.date : null, w = (when ? f.rest : low).replace(/\s+/g, ' ').trim(), at = when ? { date: when } : {};
     if (/^(?:i )?(?:just )?(?:straightened|ironed) (?:my )?hair$|^(?:did )?(?:hair )?straighten(?:ing|ed)?(?: (?:my )?hair)?(?: done)?$/.test(w) && (when || !f)) return { to: 'iron', sure: true, ...at };
@@ -98,6 +108,8 @@ export function describe(p, S, today) {
   if (p.to === 'water') return `Water, ${litres(p.ml)}`;
   if (p.to === 'drink') return `${p.name}, ${litres(p.ml)}`;
   if (p.to === 'sleep') return `Sleep, ${hours(p.min)}`;
+  if (p.to === 'fit') { const v = p.val, s = { steps: `${v.toLocaleString('en-IN')} steps`, km: `${v} km walked`, flights: `${v} ${v === 1 ? 'flight' : 'flights'} of stairs`, stand: `${v} hours with standing`, hr: `resting heart ${v}`, breath: `${v} breaths a minute`, temp: `temperature ${toF(v)}°F`, o2: `oxygen ${v}%` }[p.key]; return `Fitness, ${s}, ${near(p.date || today, today)}`; }
+  if (p.to === 'move') return `Fitness, ${nameOf(p).toLowerCase()}, ${p.min} min${p.km ? `, ${p.km} km` : ''}, ${near(p.date || today, today)}`;
   if (p.to === 'hair') return `Head shower, done ${near(p.date || today, today)}`;
   if (p.to === 'iron') return `Straightened hair, ${near(p.date || today, today)}`;
   if (p.to === 'serum') return `Hair serum, ${near(p.date || today, today)}`;

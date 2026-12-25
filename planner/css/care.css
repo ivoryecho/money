@@ -62,8 +62,8 @@
 .shelf li { position: relative; } .less { position: absolute; top: 34px; right: max(0px, calc(50% - 62px)); width: 34px; height: 34px; } .less .ico { width: 17px; } .less::after { content: ''; position: absolute; inset: -6px; } .shelf .stand { pointer-events: none; } .use[data-how=many] > span { text-decoration: none !important; color: var(--ink) !important; }
 .mk-up { min-height: 36px; padding: 0 14px; font-size: 15px; position: relative; } .mk-up::after { content: ''; position: absolute; inset: -5px 0; } .mk-up[aria-pressed=true] { background: var(--ink); color: var(--box); box-shadow: none; } .routine > header { min-height: 38px; align-items: center; } .both p { min-height: 38px; display: flex; align-items: center; } .both .up-here { margin-left: auto; }
 
-/* Sleep, water and mood, borrowed from Today, and a month of moods beside them */
-.c-body { display: grid; grid-template-columns: 1.08fr 1fr .9fr; gap: 20px; margin-top: 44px; } #v-care .c-body > .box { order: 0 !important; } .c-body #mood .moods { display: none; } .c-body #mood .pick { margin-top: 14px; } .c-body #mood .said { margin-top: 20px; }
+/* Water and mood, borrowed from Today, and a month of moods beside them */
+.c-body { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 20px; margin-top: 44px; } #v-care .c-body > .box { order: 0 !important; } .c-body #mood .moods { display: none; } .c-body #mood .pick { margin-top: 14px; } .c-body #mood .said { margin-top: 20px; }
 #c-moods > header { min-height: 44px; } #c-moods > header span { display: flex; gap: 8px; margin-right: -8px; } #c-moods .c-names, .m-cal { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; } #c-moods .c-names { font-size: 13px; color: var(--quiet); margin: 12px 0 4px; } .m-cal { gap: 4px; } .m-cal li { aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; font-size: 13.5px; color: var(--quiet); } .m-cal li:first-child { grid-column-start: var(--first); } .m-cal svg { width: 74%; } .m-cal .is { box-shadow: 0 0 0 1.8px var(--accent); }
 .m-key { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: auto; padding-top: 12px; font-size: 13.5px; color: var(--quiet); } .m-key span { display: flex; align-items: center; gap: 4px; background: none; } .m-key svg { width: 17px; }
 
@@ -76,8 +76,8 @@
 @container (max-width: 1080px) { .cyc { grid-template-columns: minmax(0, 1fr) auto; } .cyc-run { grid-column: 1/-1; order: 3; } } @container (max-width: 640px) { .cyc { grid-template-columns: 1fr; } .cyc-run { order: 0; } .flow { flex-wrap: wrap; } .cyc-do .btn { align-self: start; } }
 .c-month .bled > * { box-shadow: inset 0 4px 0 var(--accent); border-radius: 0; } .c-month .bled.is > * { border-radius: 0 0 16px 16px; } .bled-key { width: 22px; height: 4px; background: var(--accent); }
 
-@media (min-width: 1281px) { .c-body > #sleep, .c-body > #water { grid-row: 1/3; } .c-body > #mood, #c-moods { grid-column: 3; } .c-body #water .scene svg { max-width: 330px; } }
-@media (max-width: 1280px) { .c-body { grid-template-columns: 1fr 1fr; } } @media (max-width: 699px) { .c-body { grid-template-columns: 1fr; gap: 14px; margin-top: 34px; } .m-cal svg { width: 66%; } }
+@media (min-width: 1281px) { .c-body #water .scene svg { max-width: 330px; } }
+@media (max-width: 1280px) { .c-body { grid-template-columns: 1fr 1fr; } .c-body > #water { grid-row: 1/3; } } @media (max-width: 699px) { .c-body > #water { grid-row: auto; } .c-body { grid-template-columns: 1fr; gap: 14px; margin-top: 34px; } .m-cal svg { width: 66%; } }
 .routine h2 { white-space: nowrap; } .up-here:empty { display: none; } @container (max-width: 640px) { .cyc-do { justify-self: start; } }
 @media (max-width: 699px) { .routine > header { flex-wrap: wrap; gap: 2px 12px; } .routine .up-here { order: 5; flex: 1 0 100%; padding: 4px 0 2px; } .both p { min-height: 48px; } .both .up-here { margin-left: 14px; } }
 .shelf .skip { position: absolute; left: 0; right: 0; margin: auto; width: max-content; top: 188px; min-height: 30px; height: 30px; z-index: 1; font-size: 14px; white-space: nowrap; } .shelf .skip::after { content: ''; position: absolute; inset: -7px -4px; } #v-care .shelf .skip { top: 224px; } .off .stand { opacity: .35; } .off .use > span { color: var(--quiet); }
@@ -85,10 +85,11 @@
 .sky { display: flex; justify-self: start; width: max-content; max-width: 100%; align-items: center; gap: 10px; min-height: 46px; padding: 2px 16px 3px 8px; border-radius: 23px; margin-block: -4px; background: var(--raised); box-shadow: var(--lift); text-align: left; transition: transform .16s var(--out); } .sky:active { transform: scale(.97); } .sky svg { width: 36px; } .sky b { display: block; font-size: 15px; line-height: 1.2; } .sky small { display: block; font-size: 13.5px; line-height: 1.25; color: var(--quiet); }
 .found { display: grid; gap: 8px; } .found .btn { width: 100%; justify-content: flex-start; font-weight: 400; gap: 6px; } .found:empty, .err:empty { display: none; } .feel { margin-top: 10px; }
 [data-nights] { display: none; } .c-body #water .scene { margin-block: auto; } .note a { color: inherit; }
-.c-body [data-nights] { display: inline-flex; align-items: center; color: var(--on-night); }
+.f-body [data-nights] { display: inline-flex; align-items: center; color: var(--on-night); }
 .nights li { display: grid; grid-template-columns: 1fr 118px 98px; gap: 8px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); } .nights small { display: block; color: var(--quiet); font-size: 14px; } .nights select { width: 100%; } .nights select:disabled { opacity: .4; } @media (max-width: 520px) { .nights li { grid-template-columns: 1fr 1fr; } .nights p { grid-column: 1/-1; } }
 
 /* Hair on Today: one line under the steps */
 .wash-next { display: flex; align-items: center; gap: 16px; margin-top: 14px; padding-top: 16px; border-top: 1px solid var(--line); } .wash-next i .ico { width: 40px; height: 40px; stroke-width: 1.2; } .wash-next i path { fill: var(--wash); } .wash-next.wet i path { fill: var(--wash-deep); }
 .wash-next p { flex: 1; display: grid; grid-template-columns: max-content 1fr; align-items: baseline; gap: 0 12px; } .wash-next small { grid-column: 1/-1; font-size: 15px; color: var(--quiet); } .wash-next b { font-size: 27px; line-height: 1.1; letter-spacing: -.025em; } .wash-next p span { color: var(--quiet); }
 @media (max-width: 699px) { .wash-next { gap: 12px; } .wash-next p { grid-template-columns: 1fr; } .wash-next b { font-size: 24px; } .wash-next p span { font-size: 15px; } }
+@media (min-width: 1281px) { .c-body #water .scene svg { max-width: 270px; } .c-body #mood > header { margin-bottom: auto; } .c-body #mood .pick.en { margin-bottom: auto; } .c-body #mood .pick button { width: 58px; height: 58px; } .c-body #c-moods .c-names { margin-top: 26px; } .c-body .m-cal { gap: 10px 4px; } }
