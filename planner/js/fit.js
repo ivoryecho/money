@@ -1,9 +1,9 @@
 // The rules for Fitness, with no drawing in them. A day's numbers sit in S.fit, exercise sessions in S.moves.
 import { add, diff } from './dates.js';
-export const TOTALS = ['steps', 'km', 'flights', 'stand'], VITALS = ['hr', 'breath', 'temp', 'o2'];
+export const TOTALS = ['steps', 'km', 'flights', 'stand', 'kcal'], VITALS = ['hr', 'breath', 'temp', 'o2'];
 export const KINDS = [['iwalk', 'Indoor walk'], ['walk', 'Walk'], ['lift', 'Workout'], ['cycle', 'Cycling'], ['run', 'Run'], ['yoga', 'Yoga'], ['other', 'Something else']];
 export const nameOf = m => m.name || KINDS.find(k => k[0] === m.kind)?.[1] || 'Exercise';
-export const LIMIT = { steps: [0, 99999], km: [0, 200], flights: [0, 500], stand: [0, 24], hr: [25, 230], breath: [4, 60], temp: [30, 43], o2: [50, 100] };
+export const LIMIT = { steps: [0, 99999], km: [0, 200], flights: [0, 500], stand: [0, 24], kcal: [0, 20000], hr: [25, 230], breath: [4, 60], temp: [30, 43], o2: [50, 100] };
 const EMPTY = Object.freeze({});
 export const fitOf = (S, d) => S.fit[d] || EMPTY;
 // Writing on a made-up day keeps it, the same as everywhere else.

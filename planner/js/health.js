@@ -2,7 +2,7 @@
 // The file can be very large, so it is read as a stream and never held whole.
 import { n, iso, pad } from './dates.js';
 const Q = 'HKQuantityTypeIdentifier', C = 'HKCategoryTypeIdentifier';
-const TOTAL = { [Q + 'StepCount']: 'steps', [Q + 'DistanceWalkingRunning']: 'km', [Q + 'FlightsClimbed']: 'flights' };
+const TOTAL = { [Q + 'StepCount']: 'steps', [Q + 'DistanceWalkingRunning']: 'km', [Q + 'FlightsClimbed']: 'flights', [Q + 'ActiveEnergyBurned']: 'kcal' };
 const MEAN = { [Q + 'RestingHeartRate']: 'hr', [Q + 'RespiratoryRate']: 'breath', [Q + 'BodyTemperature']: 'temp', [Q + 'OxygenSaturation']: 'o2' };
 const KIND = { Walking: 'walk', Hiking: 'walk', Running: 'run', Cycling: 'cycle', Yoga: 'yoga' };
 const LIFT = /Strength|Functional|Core|Interval|CrossTraining|Mixed|Elliptical|Stair|Cardio|Rowing|Pilates|Gymnastics|Fitness/;
@@ -13,7 +13,7 @@ const km = (v, u) => v * ({ km: 1, mi: 1.609344, m: .001, ft: .0003048, yd: .000
 let memoD = '', memoN = 0; const when = s => { const d = s.slice(0, 10); if (d !== memoD) { memoD = d; memoN = n(d); } return memoN * 1440 + +s.slice(11, 13) * 60 + +s.slice(14, 16) + +s.slice(17, 19) / 60; };
 
 export function reader(since) {
-  const from = n(since) * 1440, sums = { steps: new Map(), km: new Map(), flights: new Map() }, means = {}, beats = {}, stood = {}, asleep = {}, inBed = {}, moves = []; let move = null, seen = 0;
+  const from = n(since) * 1440, sums = { steps: new Map(), km: new Map(), flights: new Map(), kcal: new Map() }, means = {}, beats = {}, stood = {}, asleep = {}, inBed = {}, moves = []; let move = null, seen = 0;
   const day = m => iso(Math.floor(m / 1440)), put = (o, k, v) => (o[k] ||= []).push(v);
   // The iPhone and a watch both count the same walk. Keep each one's hours apart, and later believe whichever counted more in that hour.
   const spread = (k, src, a, b, v) => { let h = sums[k].get(src); if (!h) sums[k].set(src, h = new Map()); const x = Math.floor(a / 60), y = Math.max(x, Math.ceil(b / 60) - 1), len = b - a; for (let i = x; i <= y; i++) { const part = len > 0 && x !== y ? (Math.min(b, i * 60 + 60) - Math.max(a, i * 60)) / len : 1; h.set(i, (h.get(i) || 0) + v * part); } };
@@ -25,7 +25,7 @@ export function reader(since) {
       if (sleep) { const v = attr(t, 'value') || ''; if (b > a && /Asleep|InBed/.test(v)) put(/Asleep/.test(v) ? asleep : inBed, day(b + 360), [a, b]); return; }
       if (stand) { if (/Stood$/.test(attr(t, 'value') || '')) (stood[day(a)] ||= new Set()).add(Math.floor(a / 60)); return; }
       const v = +attr(t, 'value'), u = attr(t, 'unit'); if (!Number.isFinite(v)) return;
-      if (tot) return spread(tot, attr(t, 'sourceName'), a, b, tot === 'km' ? km(v, u) : v);
+      if (tot) return spread(tot, attr(t, 'sourceName'), a, b, tot === 'km' ? km(v, u) : tot === 'kcal' && u === 'kJ' ? v / 4.184 : v);
       if (heart) { const x = beats[day(a)] ||= [v, v]; if (v < x[0]) x[0] = v; if (v > x[1]) x[1] = v; return; }
       put(means[mean] ||= {}, day(a), mean === 'temp' && u === 'degF' ? (v - 32) * 5 / 9 : mean === 'o2' && v <= 1 ? v * 100 : v);
     } else if (t.startsWith('<Workout ')) {

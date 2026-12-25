@@ -285,3 +285,8 @@ test('a film waiting for its release day', () => {
   sync(S, '2028-01-05'); assert.equal(x.state, 'next', 'it does not count as watched once it is out');
   const p = parse('movie: Big Two comes out on 17 dec 2027', S, T); assert.deepEqual([p.title, p.date, p.rel], ['Big Two', '2027-12-17', true]); assert.equal(parse('movie: Coming Home on saturday', S, T).rel, undefined);
 });
+test('calories burned: typed, said and brought in from the phone', async () => {
+  const T = '2026-12-25', S = blank(T); assert.deepEqual([parse('burned 20 calories', S, T).key, parse('burnt 161 kcal yesterday', S, T).val], ['kcal', 161]);
+  const r = a => `<Record type="HKQuantityTypeIdentifierActiveEnergyBurned" sourceName="Phone" unit="${a}" startDate="2026-12-24 09:00:00 +0530" endDate="2026-12-24 09:10:00 +0530" value="418.4"/>`;
+  for (const [u, want] of [['kcal', 418], ['kJ', 100]]) assert.equal((await readHealth(new Blob([`<HealthData>${r(u)}</HealthData>`]), '2026-01-01')).days['2026-12-24'].kcal, want);
+});
