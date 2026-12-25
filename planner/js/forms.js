@@ -5,6 +5,7 @@ import { $, $$, esc, sheet, closeSheet, seg, field, toggle, toast, on } from './
 import { icon } from './ink.js';
 import { nth, replan, fill } from './repeat.js';
 import { LOOKS } from './cal.js';
+import { shrink } from './month.js';
 import { live, mainJob, jobOf, holds, finishJob, reopenJob, makeMain, off } from './jobs.js';
 const CAL = [['home', 'Personal'], ['work', 'Work']];
 const foot = (del, save = 'Save') => `<footer>${del ? `<button type="button" class="btn quiet" data-del>${del}</button>` : '<span></span>'}<button class="btn main">${save}</button></footer>`;
@@ -16,14 +17,33 @@ export function editEvent(id, seed = {}) {
   const e = store.S.events.find(x => x.id === id) || { title: '', date: today(), start: 960, end: 1020, cal: 'home', place: '', travel: 0, count: false, ...seed }, all = e.start == null;
   sheet(id ? 'Edit event' : 'New event', `<form>${field('What', `<input name="title" value="${esc(e.title)}" autocomplete="off" required>`)}${field('Day', `<input type="date" name="date" value="${e.date}" required>`)}
     ${toggle('all', 'All day', all)}<div class="two" ${all ? 'hidden' : ''}>${field('From', `<input type="time" name="start" value="${hhmm(e.start ?? 960)}">`)}${field('To', `<input type="time" name="end" value="${hhmm(e.end ?? 1020)}">`)}</div><div data-until ${all ? '' : 'hidden'}>${field('Last day, if it runs longer', `<input type="date" name="until" value="${e.until || ''}">`)}</div>
-    ${seg('cal', CAL, e.cal)}<div data-job ${e.cal === 'work' ? '' : 'hidden'}>${jobPick(id && e, e.job)}</div><div class="two">${field('Where', `<input name="place" value="${esc(e.place)}" autocomplete="off">`)}${field('Minutes to get there', `<input name="travel" inputmode="numeric" value="${e.travel || ''}" placeholder="0">`)}</div>${field('On the pinned week it is', `<select name="look">${LOOKS.map(([v, l]) => `<option value="${v}" ${v === (e.look || '') ? 'selected' : ''}>${l}</option>`).join('')}</select>`)}${toggle('count', 'Count the days to it', e.count)}${toggle('yearly', 'Comes back every year', e.yearly)}<p class="err" role="alert"></p>${foot(id && 'Delete')}</form>`, el => {
+    ${seg('cal', CAL, e.cal)}<div data-job ${e.cal === 'work' ? '' : 'hidden'}>${jobPick(id && e, e.job)}</div><div class="two">${field('Where', `<input name="place" value="${esc(e.place)}" autocomplete="off">`)}${field('Minutes to get there', `<input name="travel" inputmode="numeric" value="${e.travel || ''}" placeholder="0">`)}</div>${field('Note', `<input name="note" value="${esc(e.note || '')}" placeholder="Who with, what to bring" autocomplete="off">`)}${field('On the pinned week it is', `<select name="look">${LOOKS.map(([v, l]) => `<option value="${v}" ${v === (e.look || '') ? 'selected' : ''}>${l}</option>`).join('')}</select>`)}${toggle('count', 'Count the days to it', e.count)}${toggle('yearly', 'Comes back every year', e.yearly)}<p class="err" role="alert"></p>${foot(id && 'Delete')}</form>`, el => {
     const f = $('form', el); if (!id) f.title.focus(); f.all.onchange = () => { $('.two', f).hidden = f.all.checked; $('[data-until]', f).hidden = !f.all.checked; }; f.addEventListener('change', () => $('[data-job]', f).hidden = f.cal.value !== 'work');
     f.onsubmit = ev => { ev.preventDefault(); const allDay = f.all.checked, s = fromHhmm(f.start.value || '16:00'), t = fromHhmm(f.end.value || '17:00'), title = f.elements.title.value.trim();
       if (!title) return; if (!allDay && t <= s) return $('.err', f).textContent = 'It ends before it starts. Change one of the times.';
       if (allDay && f.until.value && f.until.value < f.date.value) return $('.err', f).textContent = 'The last day is before the first. Change one of them.';
-      const v = { title, date: f.date.value, until: allDay && f.until.value > f.date.value ? f.until.value : null, look: f.look.value, start: allDay ? null : s, end: allDay ? null : t, cal: f.cal.value, job: f.job?.value || e.job, place: f.place.value.trim(), travel: Math.max(0, parseInt(f.travel.value) || 0), count: f.count.checked, yearly: f.yearly.checked };
+      const v = { title, date: f.date.value, until: allDay && f.until.value > f.date.value ? f.until.value : null, look: f.look.value, start: allDay ? null : s, end: allDay ? null : t, cal: f.cal.value, job: f.job?.value || e.job, place: f.place.value.trim(), note: f.elements.note.value.trim(), travel: Math.max(0, parseInt(f.travel.value) || 0), count: f.count.checked, yearly: f.yearly.checked };
       const back = commit(S => { const x = S.events.find(x => x.id === id); x ? Object.assign(x, v) : S.events.push({ id: uid(), made: today(), ...v }); }); closeSheet(); toast(id ? `${title} saved.` : `${title} added, ${near(v.date, today())}.`, back); };
     const d = $('[data-del]', f); if (d) d.onclick = () => { const back = commit(S => S.events = S.events.filter(x => x.id !== id)); closeSheet(); toast(`${e.title} deleted.`, back); };
+  });
+}
+// After a film or a show: stars, a few words, and its poster.
+export function reviewEvent(id) {
+  const e = store.S.events.find(x => x.id === id); if (!e) return; let pic = e.pic || null;
+  sheet(esc(e.title), `<form><fieldset><legend>How was it?</legend><div class="stars-in">${[1, 2, 3, 4, 5].map(k => `<label><input type="radio" name="stars" value="${k}" ${e.stars === k ? 'checked' : ''} aria-label="${k} ${k === 1 ? 'star' : 'stars'}">${icon('star')}</label>`).join('')}</div></fieldset>${field('What did you think?', `<textarea name="review" rows="4" placeholder="A line or two is plenty">${esc(e.review || '')}</textarea>`)}<div class="poster"><img alt="" ${pic ? `src="${esc(pic)}"` : 'hidden'}><label class="btn k-pic">${icon('image')}<span>${pic ? 'Change the poster' : 'Add a poster'}</span><input type="file" accept="image/*"></label></div>${foot(false)}</form>`, el => {
+    const f = $('form', el); $('[type=file]', f).onchange = async ev => { const file = ev.target.files[0]; if (!file) return; try { pic = await shrink(file, 480); const i = $('.poster img', f); i.src = pic; i.hidden = false; $('.k-pic span', f).textContent = 'Change the poster'; } catch { toast('That file would not open. Try a JPG or PNG.'); } };
+    f.onsubmit = ev => { ev.preventDefault(); const v = { stars: +f.stars.value || 0, review: f.review.value.trim(), pic }, back = commit(S => Object.assign(S.events.find(x => x.id === id), v)); closeSheet(); toast(`${e.title} saved.`, back); };
+  });
+}
+export const STAGES = ['Ordered', 'On the way', 'Here'];
+// A parcel to wait for, or a short list of things to carry.
+export function editCard(type, id, date) {
+  const c = store.S.pins.find(x => x.id === id) || { type, date, text: type === 'list' ? 'Don’t forget to bring' : '', from: '', state: 0, items: [] }, list = type === 'list';
+  sheet(list ? (id ? 'Edit list' : 'New list') : id ? 'Edit parcel' : 'New parcel', `<form>${field(list ? 'Heading' : 'What is coming', `<input name="text" value="${esc(c.text)}" autocomplete="off" required>`)}${list ? field('One thing per line', `<textarea name="items" rows="5" required>${esc(c.items.map(i => i.t).join('\n'))}</textarea>`) : field('From', `<input name="from" value="${esc(c.from || '')}" autocomplete="off">`)}${field(list ? 'Day' : 'Expected', `<input type="date" name="date" value="${c.date}" required>`)}${list ? '' : seg('state', STAGES.map((s, i) => [i, s]), c.state || 0)}${foot(id && 'Delete')}</form>`, el => {
+    const f = $('form', el), E = f.elements; if (!id) (list ? E.items : E.text).focus();
+    f.onsubmit = ev => { ev.preventDefault(); const text = E.text.value.trim(); if (!text) return; const was = new Map(c.items?.map(i => [i.t, i.done])), v = { type, text, date: E.date.value, ...(list ? { items: E.items.value.split('\n').map(t => t.trim()).filter(Boolean).map(t => ({ t, done: !!was.get(t) })) } : { from: E.from.value.trim(), state: +E.state.value }) }; if (list && !v.items.length) return;
+      const back = commit(S => { const x = S.pins.find(x => x.id === id); x ? Object.assign(x, v) : S.pins.push({ id: uid(), ...v }); }); closeSheet(); toast(id ? `${text} saved.` : `Pinned to ${near(v.date, today())}.`, back); };
+    const d = $('[data-del]', f); if (d) d.onclick = () => { const back = commit(S => S.pins = S.pins.filter(x => x.id !== id)); closeSheet(); toast(`${c.text} deleted.`, back); };
   });
 }
 export function editTask(id, seed) {

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { weekStart, week, monthGrid, look, spread, lanes, shift, step } from './js/cal.js';
+import { weekStart, week, monthGrid, look, spread, lanes, shift, step, tally } from './js/cal.js';
+import { parse } from './js/parse.js';
 
 const make = o => ({ events: [], tasks: [], projects: [], jobs: [], pins: [], money: { bills: [] }, hair: { log: [] }, settings: { hair: 3 }, ...o });
 const T = '2026-12-25';
@@ -43,3 +44,19 @@ test('moving a late event keeps its length inside the day', () => {
   assert.deepEqual([S.events[0].start, S.events[0].end], [1349, 1439]);
 });
 test('a month forward from the 31st lands on the last day', () => { assert.equal(step('month', '2027-01-31', 1), '2027-02-28'); assert.equal(step('year', '2028-02-29', -1), '2027-02-28'); });
+test('the month in numbers counts each thing once, and only what is over', () => {
+  const S = make({ events: [{ id: 'a', title: 'Trip', cal: 'home', date: '2026-12-03', until: '2026-12-05' }, { id: 'b', title: 'Call', cal: 'work', date: T, start: 600, end: 660 }, { id: 'c', title: 'Film', cal: 'home', date: T, start: 1140, end: 1260 }, { id: 'd', title: 'New Year', cal: 'home', date: '2026-12-31' }],
+    tasks: [{ id: 'x', cal: 'work', date: '2026-11-30', done: '2026-12-01' }, { id: 'y', cal: 'home', date: T, done: null }], money: { spends: [{ amt: 250, date: '2026-12-02' }, { amt: 90, date: '2026-11-30' }], bills: [{ id: 'q', date: T, amt: 1000, paid: T }] } });
+  const r = tally(S, '2026-12', T, 720, { work: true, home: true });
+  assert.deepEqual(r.events, { work: 1, home: 1 }); assert.deepEqual(r.tasks, { work: 1, home: 0 }); assert.deepEqual(r.next.map(x => x.id), ['c', 'd']); assert.deepEqual([r.spent, r.bills], [1250, 1000]);
+  assert.deepEqual(tally(S, '2026-12', T, 720, { work: false, home: true }).tasks, { work: 0, home: 0 });
+});
+test('quick add knows a film that was seen, a past head shower, a parcel and a list', () => {
+  const S = make({ pills: [], habits: [] }), p = l => parse(l, S, T);
+  const f = p('I saw a Paddington movie on 12th with Tara'); assert.deepEqual([f.to, f.title, f.note, f.date, f.look], ['event', 'Paddington', 'With Tara', '2026-12-12', 'ticket']);
+  assert.deepEqual([p('watched Amelie on 13th with Tara').title, p('watched Amelie on 13th').date], ['Amelie', '2026-12-13']); assert.equal(p('watched Wicked last night').date, '2026-12-24');
+  assert.deepEqual([p('took a head shower on 21st').to, p('took a head shower on 21st').date], ['hair', '2026-12-21']); assert.equal(p('head shower').to, 'hair');
+  const c = p('parcel water filter from Amazon 28 dec'); assert.deepEqual([c.to, c.title, c.from, c.date], ['card', 'Water filter', 'Amazon', '2026-12-28']);
+  assert.deepEqual(p('don’t forget to bring: med prescription, health card and pen, charger').items, ['Med prescription', 'Health card and pen', 'Charger']);
+  assert.equal(p('finish the report by 28th').date, '2026-12-28'); assert.equal(p('call mom on 3rd').date, '2027-01-03'); assert.equal(p('Dentist tue 4pm').to, 'event'); assert.equal(p('package review tomorrow 3pm').to, 'event');
+});

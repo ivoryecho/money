@@ -8,10 +8,11 @@ export const week = d => Array.from({ length: 7 }, (_, i) => add(weekStart(d), i
 export function monthGrid(m) { const a = weekStart(`${m}-01`), b = add(weekStart(on(m, 31)), 6), out = []; for (let d = a; d <= b; d = add(d, 1)) out.push(d); return out; }
 
 // What something looks like on the pinned week. A choice made by hand always wins.
-export const LOOKS = [['', 'Whatever suits it'], ['ticket', 'A ticket'], ['pass', 'A boarding pass'], ['note', 'A small note'], ['slip', 'A plain slip']];
+export const LOOKS = [['', 'Whatever suits it'], ['ticket', 'A ticket'], ['pass', 'A boarding pass'], ['visit', 'An appointment card'], ['note', 'A small note'], ['slip', 'A plain slip']];
 export function look(e) {
   if (e.look) return e.look; const t = e.title.toLowerCase();
   if (e.cal !== 'work' && /\b(film|movie|cinema|concert|theatre|gig|exhibition|museum|match)\b/.test(t)) return 'ticket';
+  if (e.cal !== 'work' && /\b(dentist|doctor|appointment|clinic|hospital|x-?ray|scan|blood test|check-?up|vaccin\w*|physio\w*|haircut|salon|facial|fitting)\b/.test(t)) return 'visit';
   if (/\b(trip|flight|train|travel|vacation|getaway)\b/.test(t)) return 'pass';
   return e.start == null || /\b(remind|remember|birthday|anniversary)\b/.test(t) ? 'note' : 'slip';
 }
@@ -21,20 +22,22 @@ function starts(e, from, to) {
   for (let y = +from.slice(0, 4) - 1; y <= +to.slice(0, 4); y++) { const d = on(`${y}-${e.date.slice(5, 7)}`, +e.date.slice(8)); if (d >= e.date) out.push(d); }
   return out;
 }
-const RANK = { event: 0, project: 2, bill: 3, hair: 4, task: 5, pin: 6 };
+// Films, concerts and the like turn into something to rate once they are over.
+export const over = (x, today, now = 1440) => { const last = add(x.day, (x.len || 0) - (x.part || 0)); return last < today || last === today && x.start != null && x.end <= now; };
+const RANK = { event: 0, card: 1, project: 2, bill: 3, hair: 4, task: 5, pin: 6 };
 // One list per day: events, tasks, bills, head showers, project ends and pinned pictures.
 export function spread(S, from, to, today, show = { work: true, home: true }) {
   const days = new Map(); for (let d = from; d <= to; d = add(d, 1)) days.set(d, []);
   const put = (d, x) => days.get(d)?.push({ ...x, day: d });
   for (const e of S.events) if (show[e.cal]) for (const s of starts(e, from, to)) {
     const len = e.start == null && e.until > e.date ? n(e.until) - n(e.date) : 0;
-    for (let i = 0; i <= len; i++) put(add(s, i), { kind: 'event', id: e.id, title: e.title, cal: e.cal, start: e.start ?? null, end: e.end ?? null, place: e.place, count: e.count, look: look(e), part: i, len, e });
+    for (let i = 0; i <= len; i++) put(add(s, i), { kind: 'event', id: e.id, title: e.title, cal: e.cal, start: e.start ?? null, end: e.end ?? null, place: e.place, note: e.note, stars: e.stars, review: e.review, pic: e.pic, count: e.count, look: look(e), part: i, len, e });
   }
   for (const t of S.tasks) if (t.date && show[t.cal] && (t.done || !off(S, t))) put(t.date, { kind: 'task', id: t.id, title: t.text, cal: t.cal, done: !!t.done, memo: t.memo, ord: t.ord, project: t.project, job: t.job });
   if (show.work) for (const p of S.projects) if (p.due && !off(S, p)) put(p.due, { kind: 'project', id: p.id, title: p.name, cal: 'work', done: p.done });
   if (show.home) {
     for (const b of S.money.bills) put(b.date, { kind: 'bill', id: b.id, title: b.title, cal: 'home', amt: b.amt, done: !!b.paid });
-    for (const p of S.pins) put(p.date, { kind: 'pin', id: p.id, title: p.text || 'Picture', cal: 'home', src: p.src });
+    for (const p of S.pins) if (p.type) put(p.date, { kind: 'card', type: p.type, id: p.id, title: p.text, cal: 'home', from: p.from, state: p.state || 0, items: p.items, done: p.type === 'parcel' ? p.state === 2 : p.items.length > 0 && p.items.every(i => i.done) }); else put(p.date, { kind: 'pin', id: p.id, title: p.text || 'Picture', cal: 'home', src: p.src });
     // Done days are facts. The ones ahead count from the last real one, and wait on today if it is late.
     for (const d of S.hair.log) put(d, { kind: 'hair', id: 'hair', title: 'Head shower', cal: 'home', done: true });
     const h = hair(S, today); if (h.due) { let d = h.due < today ? today : h.due; put(d, { kind: 'hair', id: 'hair', title: 'Head shower', cal: 'home', next: true, late: h.late }); while ((d = add(d, S.settings.hair)) <= to) put(d, { kind: 'hair', id: 'hair', title: 'Head shower', cal: 'home', ahead: true }); }
@@ -56,7 +59,15 @@ export function lanes(list) {
 export function shift(S, kind, id, from, to, start = null) {
   const by = n(to) - n(from), find = k => S[k].find(x => x.id === id);
   if (kind === 'event') { const e = find('events'); e.date = add(e.date, by); if (e.until) e.until = add(e.until, by); if (start != null && e.start != null) { const len = e.end - e.start; e.start = Math.max(0, Math.min(1439 - len, start)); e.end = e.start + len; } }
-  else if (kind === 'task') find('tasks').date = to; else if (kind === 'project') find('projects').due = to; else if (kind === 'pin') find('pins').date = to; else if (kind === 'bill') S.money.bills.find(b => b.id === id).date = to;
+  else if (kind === 'task') find('tasks').date = to; else if (kind === 'project') find('projects').due = to; else if (kind === 'pin' || kind === 'card') find('pins').date = to; else if (kind === 'bill') S.money.bills.find(b => b.id === id).date = to;
+}
+// The month in numbers: what is over, what got done, what it cost, and what is still to come.
+export function tally(S, m, today, now, show) {
+  const from = `${m}-01`, to = on(m, 31), two = () => ({ work: 0, home: 0 }), events = two(), tasks = two(), next = [];
+  for (const l of spread(S, from, to, today, show).values()) for (const x of l) if (x.kind === 'event') { if (over(x, today, now)) { if (x.part === x.len) events[x.cal]++; } else if (!x.part || x.day === from) next.push(x); }
+  for (const t of S.tasks) if (t.done && ym(t.done) === m && show[t.cal]) tasks[t.cal]++;
+  const sum = l => l.reduce((a, x) => a + x.amt, 0), day = sum(S.money.spends.filter(x => ym(x.date) === m)), bills = sum(S.money.bills.filter(b => b.paid && ym(b.paid) === m));
+  return { events, tasks, next, spent: day + bills, bills };
 }
 export const step = (view, d, k) => view === 'day' ? add(d, k) : view === 'week' ? add(d, 7 * k) : on(addM(ym(d), view === 'month' ? k : 12 * k), +d.slice(8));
 export const when = x => x.start == null ? 'All day' : `${clock(x.start)} to ${clock(x.end)}`;

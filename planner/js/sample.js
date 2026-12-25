@@ -7,8 +7,8 @@ export const blank = today => ({
   hair: { log: [] }, money: { safe: null, spends: [], bills: [] }, pad: ym(today), covers: {}, pins: [], weeks: {}, months: {},
 });
 // Made-up things have these short ids. Anything else was added for real, and stays when the made-up days go.
-const MADE_UP = /^[tejrw]\d+$/;
-export const real = S => { const own = k => S[k].filter(x => !MADE_UP.test(x.id)); return { tasks: own('tasks').map(t => MADE_UP.test(t.project) ? { ...t, project: null, date: t.date || S.pad + '-01' } : t), events: own('events'), jobs: own('jobs'), projects: own('projects'), repeats: own('repeats'), made: S.made, patches: S.patches, pins: S.pins, weeks: S.weeks, months: S.months }; };
+const MADE_UP = /^[tejrwsm]\d+$/;
+export const real = S => { const own = k => S[k].filter(x => !MADE_UP.test(x.id)); return { tasks: own('tasks').map(t => MADE_UP.test(t.project) ? { ...t, project: null, date: t.date || S.pad + '-01' } : t), events: own('events'), jobs: own('jobs'), projects: own('projects'), repeats: own('repeats'), made: S.made, money: { safe: null, spends: S.money.spends.filter(x => !MADE_UP.test(x.id)), bills: S.money.bills.filter(x => !MADE_UP.test(x.id)) }, hair: { ...S.hair, log: S.hair.log.filter(d => S.hair.fake && !S.hair.fake.includes(d)), fake: [] }, patches: S.patches, pins: S.pins, weeks: S.weeks, months: S.months }; };
 export function sample(today) {
   const S = blank(today), D = k => add(today, k); S.sample = true;
   const now = nowMin(), soon = now > 540 && now < 1200 ? Math.ceil((now + 38) / 5) * 5 : 960;
@@ -29,7 +29,7 @@ export function sample(today) {
   S.buy = [{ id: 'b1', text: 'Milk', done: null }, { id: 'b2', text: 'Lemons', done: null }, { id: 'b3', text: 'Coriander', done: today }];
   S.pills = [{ id: 'p1', name: 'Vitamin D', when: 'After breakfast' }, { id: 'p2', name: 'Iron', when: 'After lunch' }, { id: 'p3', name: 'Magnesium', when: 'Before bed' }];
   S.habits = [{ id: 'read', name: 'I read today' }, { id: 'h2', name: 'Draw for ten minutes' }, { id: 'h3', name: 'Stretch' }];
-  S.hair.log = [D(-7), D(-4)];
+  S.hair.log = [D(-7), D(-4)]; S.hair.fake = [...S.hair.log];
   const sl = [435, 450, 390, 480, 300, 465, 420, 510], wa = [6, 8, 5, 8, 7, 4, 8, 6], mo = [3, 2, 3, 4, 1, 2, 3, 4, 3, 2, 3, 3, 0, 2, 4];
   for (let k = 1; k <= 24; k++) S.days[D(-k)] = { sleep: sl[k % 8], water: wa[k % 8], pills: { p1: 550, p2: 850 }, mood: { am: [mo[k % 15], mo[(k + 4) % 15]] }, habits: [...(k !== 13 ? ['read'] : []), ...(k % 3 ? ['h2'] : []), ...(k > 3 && k < 14 ? ['h3'] : [])] };
   S.days[today] = { sleep: 435, water: 3, pills: { p1: 560 }, mood: {}, habits: ['h2'] };

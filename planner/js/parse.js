@@ -9,16 +9,18 @@ const WORK = /\b(work|client|office|standup|stand-up|sprint|review meeting|desig
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 const tidy = s => s.replace(/\s+/g, ' ').replace(/^[\s,.-]+|[\s,-]+$/g, '').replace(/^(on|at|by|for|the)\s+/i, '').replace(/\s+(on|at|by|from|for)$/i, '').trim();
 
-function findDate(t, today) {
+function findDate(t, today, past = false) {
   const take = (re, f) => { const m = t.match(re); if (!m) return null; const d = f(m); return d ? { date: d, rest: t.replace(m[0], ' ') } : null; };
   const dow = (n(today) + 4) % 7, mons = MON.join('|').toLowerCase();
-  const md = (day, mi) => { let y = +today.slice(0, 4); const max = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mi]; if (mi < 0 || mi > 11 || day < 1 || day > max) return null; const mk = y => { const s = `${y}-${String(mi + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`; return add(s, 0); }; const d = mk(y); return d < today ? mk(y + 1) : d; };
-  return take(/\bday after tomorrow\b/i, () => add(today, 2)) || take(/\b(tomorrow|tmrw|tmr|tom)\b/i, () => add(today, 1)) || take(/\b(today|tonight)\b/i, () => today)
+  const md = (day, mi) => { let y = +today.slice(0, 4); const max = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mi]; if (mi < 0 || mi > 11 || day < 1 || day > max) return null; const mk = y => { const s = `${y}-${String(mi + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`; return add(s, 0); }; const d = mk(y); return past ? (d > today ? mk(y - 1) : d) : d < today ? mk(y + 1) : d; };
+  const day = k => { for (let i = 0; i < 62; i++) { const d = add(today, past ? -i : i); if (+d.slice(8) === k) return d; } return null; };
+  return take(/\b(yesterday|last night)\b/i, () => add(today, -1)) || take(/\bday after tomorrow\b/i, () => add(today, 2)) || take(/\b(tomorrow|tmrw|tmr|tom)\b/i, () => add(today, 1)) || take(/\b(today|tonight)\b/i, () => today)
     || take(/\bin (\d{1,3}) days?\b/i, m => add(today, +m[1])) || take(/\bin (?:a|1) week\b/i, () => add(today, 7)) || take(/\bin (\d{1,2}) weeks\b/i, m => add(today, 7 * m[1]))
     || take(new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?(?: of)? (${mons})[a-z]*\\b`, 'i'), m => md(+m[1], MON.findIndex(x => x.toLowerCase() === m[2].toLowerCase())))
     || take(new RegExp(`\\b(${mons})[a-z]* (\\d{1,2})(?:st|nd|rd|th)?\\b`, 'i'), m => md(+m[2], MON.findIndex(x => x.toLowerCase() === m[1].toLowerCase())))
     || take(/\b(\d{1,2})\/(\d{1,2})\b/, m => md(+m[1], +m[2] - 1))
-    || take(/\b(next |this |on )?(sun(?:day)?|mon(?:day)?|tue(?:s|sday)?|wed(?:s|nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?)\b/i, m => { if (/^(sun|sat)$/i.test(m[2]) && !m[1] && !/^\s*($|\d|at |from )/i.test(t.slice(m.index + m[0].length))) return null; const w = DAYS.indexOf(m[2].slice(0, 3).toLowerCase()); let k = (w - dow + 7) % 7; if (!k) k = 7; if (/next/i.test(m[1] || '') && k + (dow + 6) % 7 < 7) k += 7; return add(today, k); });
+    || take(/\b(next |this |on )?(sun(?:day)?|mon(?:day)?|tue(?:s|sday)?|wed(?:s|nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?)\b/i, m => { if (/^(sun|sat)$/i.test(m[2]) && !m[1] && !/^\s*($|\d|at |from )/i.test(t.slice(m.index + m[0].length))) return null; const w = DAYS.indexOf(m[2].slice(0, 3).toLowerCase()); let k = (w - dow + 7) % 7; if (!k) k = 7; if (/next/i.test(m[1] || '') && k + (dow + 6) % 7 < 7) k += 7; return add(today, past ? (k % 7) - 7 : k); })
+    || take(/\b(?:on |by )?(?:the )?(\d{1,2})(?:st|nd|rd|th)\b(?! (?:birthday|anniversary|floor|standard|std|class|birth))/i, m => day(+m[1]));
 }
 function findTime(t) {
   const to24 = (h, ap) => ap === 'p' ? h % 12 + 12 : ap === 'a' ? h % 12 : h >= 1 && h <= 7 ? h + 12 : h;
@@ -40,6 +42,19 @@ export function parse(line, S, today) {
   if ((m = low.match(/^(?:drank |had )?(\d{2,4}) ?ml(?: (?:of )?water)?$/)) || (m = low.match(/^(?:drank |had )?(\d(?:\.\d+)?) ?(?:l|litres?)(?: of)? water$/))) return { to: 'water', sure: true, n: Math.max(1, Math.round((low.includes('ml') ? +m[1] : m[1] * 1000) / S.settings.glass)) };
   if ((m = low.match(/^(?:slept|sleep)(?: for)? (\d{1,2})(?:[.:](\d{1,2}))? ?(?:h|hr|hrs|hours?)?(?: ?(\d{1,2}) ?(?:m|min|mins)?)?$/)) || (m = low.match(/^(\d{1,2})(?:\.(\d))? ?(?:h|hrs?|hours?)(?: ?(\d{1,2}) ?(?:m|mins?)?)?(?: of)? sleep$/))) { const dot = low.includes('.') ? +`0.${m[2] || 0}` * 60 : +(m[2] || 0), v = Math.round((m[1] * 60 + dot + +(m[3] || 0)) / 15) * 15; if (v <= 720) return { to: 'sleep', sure: true, min: v }; }
   if (/^(done |did |had )?(a )?(head ?shower|hair ?wash|washed (my )?hair)( done)?$/.test(low)) return { to: 'hair', sure: true };
+  if (/^(?:i )?(?:took |did |had )?(?:a |my )?(?:head ?shower|hair ?wash|washed (?:my )?hair)\b/.test(low)) { const d = findDate(low, today, true); if (d && !tidy(d.rest.replace(/^(?:i )?(?:took |did |had )?(?:a |my )?(?:head ?shower|hair ?wash|washed (?:my )?hair)/, ''))) return { to: 'hair', sure: true, date: d.date }; }
+  // Seen already: "saw the Paddington movie on 12th with Tara".
+  if ((m = raw.match(/^(?:i )?(?:just )?(saw|watched|went to see) (.+)$/i)) && !/\b(dentist|doctor|episodes?|season)\b/i.test(low)) {
+    const d = findDate(m[2], today, true), rest = tidy(d ? d.rest : m[2]), w = rest.match(/^(.*?)\s+(with .+)$/i), name = tidy((w ? w[1] : rest).replace(/^(?:the|a|an) (?=.+ (?:movie|film)$)/i, '').replace(/\s+(?:movie|film)$/i, ''));
+    if (name) return { to: 'event', sure: m[1].toLowerCase() !== 'saw' || /\b(movie|film)\b/.test(low), title: cap(name), text: cap(raw), note: w ? cap(w[2]) : '', look: 'ticket', cal: 'home', date: d?.date || today, start: null, end: null, pri: 0 };
+  }
+  // A parcel on its way, and a list of things to carry.
+  if (!findTime(raw) && !/\b(review|design|meeting|artwork|files?)\b/.test(low) && ((m = raw.match(/^(?:package|parcel|delivery)\b[: ]+(?:of |for )?(.+)$/i)) || /\b(?:parcel|package|order|amazon|flipkart|myntra|courier)\b/.test(low) && (m = raw.match(/^(.+?) (?:is )?(?:arriving|arrives|coming|to arrive)\b(.*)$/i)))) {
+    const all = m.slice(1).filter(Boolean).join(' '), d = findDate(all, today), rest = tidy(d ? d.rest : all), f = rest.match(/^(.*?)\s+from\s+(.+)$/i), what = tidy((f ? f[1] : rest).replace(/^(?:my|the) /i, '')); if (what) return { to: 'card', type: 'parcel', sure: true, title: cap(what), text: cap(what), from: f ? cap(tidy(f[2])) : '', date: d?.date || today };
+  }
+  if (m = raw.match(/^(don[’']?t forget(?: to (?:bring|take|pack))?|(?:things )?to (?:bring|pack|carry)|pack(?:ing list)?)\b[: ]+(.+,.+)$/i)) {
+    const d = findDate(m[2], today), items = (d ? d.rest : m[2]).split(/\s*,\s*(?:and )?/).map(x => cap(tidy(x))).filter(Boolean); return { to: 'card', type: 'list', sure: true, title: cap(m[1]), text: cap(m[1]), items, date: d?.date || today };
+  }
   const bare = low.replace(/^(took|taken|had|did|done)\s+(my\s+)?/, '').replace(/\s+(done|taken)$/, '');
   const pill = S.pills.find(p => p.name.toLowerCase() === bare); if (pill) return { to: 'pill', sure: true, id: pill.id, title: pill.name };
   const habit = S.habits.find(h => h.name.toLowerCase() === bare || h.name.toLowerCase() === low); if (habit) return { to: 'habit', sure: true, id: habit.id, title: habit.name };
@@ -67,7 +82,8 @@ export function parse(line, S, today) {
 export function describe(p, S, today) {
   if (p.to === 'water') return `Water, ${p.n} ${p.n === 1 ? 'glass' : 'glasses'}`;
   if (p.to === 'sleep') return `Sleep, ${hours(p.min)}`;
-  if (p.to === 'hair') return 'Head shower, done today';
+  if (p.to === 'hair') return `Head shower, done ${near(p.date || today, today)}`;
+  if (p.to === 'card') return p.type === 'parcel' ? `Calendar, a parcel for ${near(p.date, today)}` : `Calendar, a list of ${p.items.length} for ${near(p.date, today)}`;
   if (p.to === 'pill') return `Medicine, ${p.title} taken`;
   if (p.to === 'habit') return `Habits, ${p.title}`;
   if (p.to === 'money') return `Money, ₹${p.amt.toLocaleString('en-IN')} for ${p.title}`;
