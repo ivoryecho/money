@@ -1,5 +1,6 @@
 // The rules for the Dream page, with no drawing in them. Goals sit in S.goals, the bucket list in S.wishes.
 // Medals are not saved anywhere: they are worked out from the days, so a corrected day corrects its medal too.
+import { isBrush, isBath } from './logic.js';
 import { add, n, iso, ym, diff, dim } from './dates.js';
 import { seedOf, lines } from './shelf.js';
 export const AREAS = [['self', 'Me', 'straw'], ['travel', 'Travel', 'mist'], ['love', 'Wedding', 'clay'], ['home', 'Home', 'sage'], ['craft', 'Making', 'oat'], ['body', 'Health', 'mist'], ['money', 'Money', 'sage'], ['learn', 'Learning', 'straw']];
@@ -33,7 +34,6 @@ export const moveAim = (S, id, to) => { const [g, s] = id.split(':'), x = by(S, 
 export const aimsToday = (S, d) => aimDates(S).filter(a => a.step && !by(S, 'goals', a.goal).done).filter(a => { const s = by(S, 'goals', a.goal).steps.find(s => s.id === a.id.split(':')[1]); return s.done ? s.done === d : a.date <= d; });
 
 /* Medals */
-const isBrush = s => /brush|teeth/i.test(s.name), isBath = s => /\bbath|\bshower/i.test(s.name) && !/hair|head/i.test(s.name);
 const stepsLike = (S, is) => ['am', 'pm'].map(p => [p, S.care[p].filter(is)]).filter(([, l]) => l.length), ticked = (S, d, [p, l]) => l.some(s => S.days[d]?.care?.[p]?.ids.includes(s.id));
 const brushed = (S, d) => stepsLike(S, isBrush).every(x => ticked(S, d, x)), bathed = (S, d) => stepsLike(S, isBath).some(x => ticked(S, d, x));
 export const TIERS = { week: ['Week', 5, 'clay'], month: ['Month', 20, 'mist'], year: ['Year', 240, 'straw'], goal: ['Goal', 1, 'straw'], wish: ['Bucket list', 1, 'sage'] };

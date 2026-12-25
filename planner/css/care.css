@@ -1,14 +1,14 @@
 /* Self-care: two shelves on the paper, one bold panel for hair, the month underneath */
-#care { flex: 1 1 100%; } #care { container-type: inline-size; } #care > header .link { margin-left: auto; } #care > header .seg { margin-left: 8px; }
-.both { display: grid; grid-template-columns: 1fr 1fr; gap: 0 44px; margin-top: 10px; } .both p > b { margin-right: 10px; } .both .left { font-size: 15px; } .both .shelf { margin-top: 0; }
-@container (min-width: 900px) { #care > header .seg { display: none; } } @container (max-width: 899px) { .both { grid-template-columns: 1fr; } .both p > b { display: none; } .both[data-now=am] [data-p=pm], .both[data-now=pm] [data-p=am] { display: none; } }
+#care { flex: 1 1 56%; container-type: inline-size; } #care > header { display: flex; align-items: center; gap: 10px 24px; min-height: 44px; } #care > header .link { margin-left: auto; }
+.shelf.brief { grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); margin-top: 6px; } .brief .due small { color: var(--accent); font-weight: 600; }
 .care-grid { display: grid; grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr); gap: 20px 44px; margin-top: 34px; align-items: stretch; }
 .shelves { display: flex; flex-direction: column; justify-content: space-between; gap: 34px; padding-left: 8px; }
 .routine > header, .cared > header { display: flex; align-items: baseline; gap: 12px; } .routine h2, .cared h2 { font-size: 27px; letter-spacing: -.02em; } .routine .link { margin-left: auto; }
 
 /* Which day is being ticked. An earlier day turns the bar dark, so it is never mistaken for today */
 .day-pick { display: flex; align-items: center; gap: 12px; } .day-pick p { min-width: 148px; padding: 0 4px; text-align: center; line-height: 1.2; } .day-pick b { display: block; font-size: 19px; } .day-pick p span { color: var(--quiet); font-size: 15px; } .day-pick .btn { margin-left: auto; }
-.day-pick.past { padding: 10px 12px; margin: 0 -12px; border-radius: 30px; background: var(--night); color: var(--on-night); } .day-pick.past p span { color: var(--night-quiet); } .day-pick.past .round { background: var(--night-raised); box-shadow: var(--night-lift); } #care .day-pick { margin-top: 14px; } #care .day-pick.past { margin-inline: 0; }
+.day-pick.past { padding: 10px 12px; margin: 0 -12px; border-radius: 30px; background: var(--night); color: var(--on-night); } .day-pick.past p span { color: var(--night-quiet); } .day-pick.past .round { background: var(--night-raised); box-shadow: var(--night-lift); } #care .day-pick p { min-width: 104px; } #care .day-pick.past { margin: -10px 0; } #care .day-pick .btn { margin-left: 4px; }
+@container (max-width: 640px) { #care > header { flex-wrap: wrap; } #care > header .day-pick { order: 3; flex: 1 0 100%; } #care .day-pick.past { margin: 0; } #care .day-pick .btn { margin-left: auto; } }
 @media (max-width: 699px) { .day-pick { gap: 8px; } .day-pick:not(.past) { justify-content: space-between; } .day-pick p { min-width: 0; flex: 1; } .day-pick .btn { padding-inline: 14px; } }
 @media (max-width: 389px) { .day-pick.past { gap: 4px; padding-inline: 8px; } .day-pick.past b { font-size: 16px; } .day-pick.past p { padding: 0; } .day-pick.past p span { font-size: 14px; white-space: nowrap; } .day-pick .btn { padding-inline: 11px; font-size: 14px; } }
 
@@ -57,7 +57,6 @@
   #c-hair { padding: 22px 22px 10px; border-radius: 34px; } #c-hair .rose { width: 150px; } .cared { padding: 0 4px; margin-top: 34px; } #care > header { flex-wrap: wrap; } .routine h2, .cared h2 { font-size: 24px; } .mores { margin-top: -6px; }
 }
 #v-care .title { min-width: max-content; } #v-care .title > b { white-space: nowrap; } #c-hair .due { text-wrap: pretty; }
-@media (max-width: 699px) { #care > header .link { position: absolute; right: 4px; top: 128px; } #care:has(.day-pick.past) > header .link { top: 148px; } #care > header { flex-wrap: nowrap; justify-content: space-between; } }
 /* Parlour: the same shelf, but a tap opens the dates. Three things, so three wide places. */
 #v-care #c-parlour .shelf { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 640px; } #c-parlour .use small { margin-top: 3px; padding: 0 4px; line-height: 1.25; } #c-hair .line .btn { min-width: 104px; } #c-hair .line .btn.main { background: var(--accent); color: var(--on-accent); }
 .went-on { margin-top: 6px; } .went-on li { display: flex; align-items: center; gap: 14px; min-height: 60px; } .went-on li + li { border-top: 1px solid var(--line); } .went-on b { font-size: 24px; letter-spacing: -.02em; min-width: 84px; white-space: nowrap; } .went-on span { flex: 1; color: var(--quiet); } .switches h3 { padding-top: 6px; }
@@ -66,7 +65,7 @@
 
 /* Lip balm and the like: a count, and one back. Make-up: a switch that brings its cleaner to the shelf. */
 .shelf li { position: relative; } .less { position: absolute; top: 34px; right: max(0px, calc(50% - 62px)); width: 34px; height: 34px; } .less .ico { width: 17px; } .less::after { content: ''; position: absolute; inset: -6px; } .shelf .stand { pointer-events: none; } .use[data-how=many] > span { text-decoration: none !important; color: var(--ink) !important; }
-.mk-up { min-height: 36px; padding: 0 14px; font-size: 15px; position: relative; } .mk-up::after { content: ''; position: absolute; inset: -5px 0; } .mk-up[aria-pressed=true] { background: var(--ink); color: var(--box); box-shadow: none; } .routine > header { min-height: 38px; align-items: center; } .both p { min-height: 38px; display: flex; align-items: center; } .both .up-here { margin-left: auto; }
+.mk-up { min-height: 36px; padding: 0 14px; font-size: 15px; position: relative; } .mk-up::after { content: ''; position: absolute; inset: -5px 0; } .mk-up[aria-pressed=true] { background: var(--ink); color: var(--box); box-shadow: none; } .routine > header { min-height: 38px; align-items: center; }
 
 /* Water and mood, borrowed from Today, and a month of moods beside them */
 .c-body { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 20px; margin-top: 44px; } #v-care .c-body > .box { order: 0 !important; } .c-body #mood .moods { display: none; } .c-body #mood .pick { margin-top: 14px; } .c-body #mood .said { margin-top: 20px; }
@@ -74,7 +73,7 @@
 .m-key { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: auto; padding-top: 12px; font-size: 13.5px; color: var(--quiet); } .m-key span { display: flex; align-items: center; gap: 4px; background: none; } .m-key svg { width: 17px; }
 
 /* The period log: a dot for each day since the last one began */
-#cycle { flex: 1 1 100%; container-type: inline-size; order: 0; } .c-cycle { margin-top: 24px; } .cyc { display: grid; grid-template-columns: minmax(200px, 300px) minmax(0, 1fr) auto; gap: 14px 36px; align-items: center; margin-top: 8px; } .cyc-now b { font-size: 40px; line-height: 1.05; letter-spacing: -.035em; } .cyc-now p { color: var(--quiet); font-size: 15px; margin-top: 6px; }
+@media (min-width: 1260px) { .boxes #cycle > header { min-height: 44px; align-items: center; } } #cycle { flex: 1 1 36%; container-type: inline-size; order: 0; } .c-cycle { margin-top: 24px; } .cyc { display: grid; grid-template-columns: minmax(200px, 300px) minmax(0, 1fr) auto; gap: 14px 36px; align-items: center; margin-top: 8px; } .cyc-now b { font-size: 40px; line-height: 1.05; letter-spacing: -.035em; } .cyc-now p { color: var(--quiet); font-size: 15px; margin-top: 6px; }
 .cyc-run { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); align-items: start; padding-bottom: 24px; } .cyc-run[hidden] { display: none; } .cyc-run li { position: relative; height: 26px; display: grid; place-items: center; } .cyc-run i { width: 6px; height: 6px; border-radius: 50%; background: var(--quiet); } .cyc-run .yet i { background: none; border: 1.3px solid var(--quiet); } .cyc-run .bled i { width: 100%; height: 14px; border-radius: 0; background: var(--accent); } .cyc-run .bled:first-child i { border-radius: 7px 0 0 7px; } .cyc-run .bled:not(:has(+ .bled)) i { border-radius: 0 7px 7px 0; } .cyc-run .bled:first-child:not(:has(+ .bled)) i { border-radius: 7px; }
 .cyc-run .is::before { content: ''; position: absolute; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--ink); background: var(--desk); } .cyc-run .is i { position: relative; width: 8px; height: 8px; border-radius: 50% !important; background: var(--ink); } .cyc-run .is.bled i { background: var(--accent); } .cyc-run .due:not(.is) i { width: 14px; height: 14px; border: 2px dashed var(--accent); }
 .cyc-run small { position: absolute; top: 28px; font-size: 13.5px; color: var(--quiet); white-space: nowrap; } .cyc-run li:first-child small { left: 0; } .cyc-run li:last-child small { right: 0; } .cyc-run .is small { color: var(--ink); font-weight: 700; } .cyc-run li:first-child:has(~ .is:nth-child(-n+5)) small { visibility: hidden; }
@@ -85,17 +84,13 @@
 @media (min-width: 1281px) { .c-body #water .scene svg { max-width: 330px; } }
 @media (max-width: 1280px) { .c-body { grid-template-columns: 1fr 1fr; } .c-body > #water { grid-row: 1/3; } } @media (max-width: 699px) { .c-body > #water { grid-row: auto; } .c-body { grid-template-columns: 1fr; gap: 14px; margin-top: 34px; } .m-cal svg { width: 66%; } }
 .routine h2 { white-space: nowrap; } .up-here:empty { display: none; } @container (max-width: 640px) { .cyc-do { justify-self: start; } }
-@media (max-width: 699px) { .routine > header { flex-wrap: wrap; gap: 2px 12px; } .routine .up-here { order: 5; flex: 1 0 100%; padding: 4px 0 2px; } .both p { min-height: 48px; } .both .up-here { margin-left: 14px; } }
+@media (max-width: 699px) { .routine > header { flex-wrap: wrap; gap: 2px 12px; } .routine .up-here { order: 5; flex: 1 0 100%; padding: 4px 0 2px; } }
 .shelf .skip { position: absolute; left: 0; right: 0; margin: auto; width: max-content; top: 188px; min-height: 30px; height: 30px; z-index: 1; font-size: 14px; white-space: nowrap; } .shelf .skip::after { content: ''; position: absolute; inset: -7px -4px; } #v-care .shelf .skip { top: 224px; } .off .stand { opacity: .35; } .off .use > span { color: var(--quiet); }
 @media (max-width: 1180px) { #v-care .shelf .skip { top: 188px; } } .weekly { color: var(--quiet); font-size: 15px; margin-top: 4px; }
 [data-nights] { display: none; } .c-body #water .scene { margin-block: auto; } .note a { color: inherit; }
 .f-body [data-nights] { display: inline-flex; align-items: center; color: var(--on-night); }
 .nights li { display: grid; grid-template-columns: 1fr 112px 116px; gap: 8px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); } .nights small { display: block; color: var(--quiet); font-size: 14px; } .nights select { width: 100%; } .nights select:disabled { opacity: .4; } @media (max-width: 520px) { .nights li { grid-template-columns: 1fr 1fr; } .nights p { grid-column: 1/-1; } }
 
-/* Hair on Today: one line under the steps */
-.wash-next { display: flex; align-items: center; gap: 16px; margin-top: 14px; padding-top: 16px; border-top: 1px solid var(--line); } .wash-next i .ico { width: 40px; height: 40px; stroke-width: 1.2; } .wash-next i path { fill: var(--wash); } .wash-next.wet i path { fill: var(--wash-deep); }
-.wash-next p { flex: 1; display: grid; grid-template-columns: max-content 1fr; align-items: baseline; gap: 0 12px; } .wash-next small { grid-column: 1/-1; font-size: 15px; color: var(--quiet); } .wash-next b { font-size: 27px; line-height: 1.1; letter-spacing: -.025em; } .wash-next p span { color: var(--quiet); }
-@media (max-width: 699px) { .wash-next { gap: 12px; } .wash-next p { grid-template-columns: 1fr; } .wash-next b { font-size: 24px; } .wash-next p span { font-size: 15px; } }
 @media (min-width: 1281px) { .c-body #water .scene svg { max-width: 270px; } .c-body #mood > header { margin-bottom: auto; } .c-body #mood .pick.en { margin-bottom: auto; } .c-body #mood .pick button { width: 58px; height: 58px; } .c-body #c-moods .c-names { margin-top: 26px; } .c-body .m-cal { gap: 10px 4px; } }
 /* Eight things make two even shelves, not seven and one left over. */
-@media (min-width: 1181px) { :is(#v-care, .both) .shelf:has(> li:nth-child(8):last-child) { grid-template-columns: repeat(4, 1fr); } }
+@media (min-width: 1181px) { #v-care .shelf:has(> li:nth-child(8):last-child) { grid-template-columns: repeat(4, 1fr); } }

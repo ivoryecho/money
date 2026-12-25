@@ -1,11 +1,11 @@
 // Self-care: a morning shelf, an evening shelf, and hair. Also the small shelf on Today.
 import { store, commit, today, dayOf, openDay, uid } from './store.js';
-import { care as routine, setCare, partNow, needed, onShelf, skip, howOf, timesOf, again, setMakeup, bleeds, hair, wash, flipDay, PARLOUR, lastOf, wentFor } from './logic.js';
+import { care as routine, setCare, partNow, needed, onShelf, skip, howOf, timesOf, again, setMakeup, bleeds, hair, wash, flipDay, isBrush, isBath, PARLOUR, lastOf, wentFor } from './logic.js';
 import { add, addM, diff, dim, long, short, near, monthName, nowMin, pad, weekday, ym, n as dayNo } from './dates.js';
 import { icon, mouth } from './ink.js';
 import { MOOD } from './body.js';
 import { vessel, place, kindOf, kindName, KINDS, rose } from './vessel.js';
-import { $, $$, esc, on, calm, keyed, setText, seg, sheet, closeSheet, toast, field, sortable } from './ui.js';
+import { $, $$, esc, on, calm, keyed, setText, sheet, closeSheet, toast, field, sortable } from './ui.js';
 const WEEK = ['Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays', 'Sundays'], PART = { am: 'Morning', pm: 'Evening' }, days = n => `${n} ${n === 1 ? 'day' : 'days'}`;
 
 /* The day being ticked. Today, unless an earlier one was picked to fill in what was missed. It goes back to today at midnight and when the page changes. */
@@ -21,19 +21,21 @@ const wireDay = (el, me) => { on(el, 'click', '[data-dayby]', b => { goTo(add(th
 /* A shelf: press a bottle to use it. */
 const shelf = part => `<ul class="shelf" data-part="${part}"></ul><p class="none">This shelf is empty. Add the first step and it will stand here.</p><p class="weekly"></p>`;
 function paintShelf(ul) {
-  const part = ul.dataset.part, T = theDay(), now = T === today(), day = dayOf(store.S, T), steps = onShelf(store.S.care[part], day, T), { ids } = did(part); ul.hidden = !steps.length; ul.nextElementSibling.hidden = steps.length > 0; const wk = store.S.care[part].filter(s => typeof howOf(s) === 'number' && !steps.includes(s)), by = [...new Set(wk.map(howOf))].map(w => `${WEEK[w]}: ${wk.filter(s => howOf(s) === w).map(s => s.name.toLowerCase()).join(', ')}`).join('. '), lt = ul.nextElementSibling.nextElementSibling; lt.hidden = !by; setText(lt, by);
-  keyed(ul, steps, s => s.id, () => `<li><button class="use"><i class="stand"></i><i class="ok">${icon('tick')}</i><span></span><small></small></button><button class="round less" aria-label="Take one back">${icon('minus')}</button><button class="link skip"></button></li>`, (li, s) => {
-    const b = $('.use', li), k = kindOf(s), used = ids.includes(s.id); if (b.dataset.draw !== k) { b.dataset.draw = k; $('.stand', b).innerHTML = vessel(k); }
-    b.setAttribute('aria-pressed', used); setText($('span', b), s.name); const h = howOf(s), n = timesOf(day, s); setText($('small', b), h === 'many' ? (n ? `${n} ${n === 1 ? 'time' : 'times'}${now ? ' today' : ''}` : 'Through the day') : h === 'loose' ? 'Now and then' : typeof h === 'number' ? WEEK[h] : ''); b.dataset.how = h; $('.less', li).hidden = h !== 'many' || !n; const off = !!day.skip?.includes(s.id), k2 = $('.skip', li); li.classList.toggle('off', off); k2.hidden = h !== 'skip' || used; setText(k2, off ? 'Skipped. Undo' : now ? 'Skip today' : 'Skip it'); k2.setAttribute('aria-label', off ? `Undo skipping ${s.name.toLowerCase()}` : `Skip ${s.name.toLowerCase()} ${now ? 'today' : `on ${long(T)}`}`);
-  });
+  const part = ul.dataset.part, T = theDay(), day = dayOf(store.S, T), steps = onShelf(store.S.care[part], day, T), { ids } = did(part); ul.hidden = !steps.length; ul.nextElementSibling.hidden = steps.length > 0; const wk = store.S.care[part].filter(s => typeof howOf(s) === 'number' && !steps.includes(s)), by = [...new Set(wk.map(howOf))].map(w => `${WEEK[w]}: ${wk.filter(s => howOf(s) === w).map(s => s.name.toLowerCase()).join(', ')}`).join('. '), lt = ul.nextElementSibling.nextElementSibling; lt.hidden = !by; setText(lt, by);
+  keyed(ul, steps, s => s.id, stepHtml, (li, s) => paintStep(li, s, day, T, ids));
+}
+const stepHtml = () => `<li><button class="use"><i class="stand"></i><i class="ok">${icon('tick')}</i><span></span><small></small></button><button class="round less" aria-label="Take one back">${icon('minus')}</button><button class="link skip"></button></li>`;
+function paintStep(li, s, day, T, ids, note = '') {
+  const now = T === today(), b = $('.use', li), k = kindOf(s), used = ids.includes(s.id); if (b.dataset.draw !== k) { b.dataset.draw = k; $('.stand', b).innerHTML = vessel(k); }
+  b.setAttribute('aria-pressed', used); setText($('span', b), s.name); const h = howOf(s), n = timesOf(day, s); setText($('small', b), h === 'many' ? (n ? `${n} ${n === 1 ? 'time' : 'times'}${now ? ' today' : ''}` : 'Through the day') : h === 'loose' ? 'Now and then' : typeof h === 'number' ? WEEK[h] : note); b.dataset.how = h; $('.less', li).hidden = h !== 'many' || !n; const off = !!day.skip?.includes(s.id), k2 = $('.skip', li); li.classList.toggle('off', off); k2.hidden = h !== 'skip' || used; setText(k2, off ? 'Skipped. Undo' : now ? 'Skip today' : 'Skip it'); k2.setAttribute('aria-label', off ? `Undo skipping ${s.name.toLowerCase()}` : `Skip ${s.name.toLowerCase()} ${now ? 'today' : `on ${long(T)}`}`);
 }
 function tip(b) {
   if (calm()) return; const v = $('.vessel', b); v.getAnimations().forEach(a => a.cancel());
   v.animate([{ transform: 'none' }, { transform: 'translate(-4px,-16px) rotate(-7deg)', offset: .25 }, { transform: 'translate(-2px,-18px) rotate(-38deg)', offset: .55 }, { transform: 'translate(0,-8px) rotate(-4deg)', offset: .82 }, { transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.3,.7,.3,1)' });
 }
-const stepOf = b => { const part = b.closest('.shelf').dataset.part, id = b.closest('li').dataset.k; return { part, id, s: store.S.care[part].find(x => x.id === id) }; };
+const stepOf = b => { const li = b.closest('li'), part = li.dataset.part || b.closest('.shelf').dataset.part, id = li.dataset.id || li.dataset.k; return { part, id, s: store.S.care[part].find(x => x.id === id) }; };
 const wireShelf = el => { on(el, 'click', '.skip', b => { const { part, id } = stepOf(b); commit(S => { const d = openDay(S, theDay()); skip(S, theDay(), d, part, id, !d.skip?.includes(id)); }); }); on(el, 'click', '.less', b => { const { part, s } = stepOf(b); commit(S => again(S, openDay(S, theDay()), s, -1, part, theDay())); });
-  on(el, 'click', '[data-makeup]', () => commit(S => { const d = openDay(S, theDay()); setMakeup(S, d, !d.makeup, theDay()); })); on(el, 'click', '.use:not([data-trip])', b => {
+  on(el, 'click', '[data-makeup]', () => commit(S => { const d = openDay(S, theDay()); setMakeup(S, d, !d.makeup, theDay()); })); on(el, 'click', '.use:not([data-trip], [data-head])', b => {
   const { part, id, s } = stepOf(b); if (howOf(s) === 'many') { tip(b); return commit(S => again(S, openDay(S, theDay()), s, 1, part, theDay())); } const { ids } = did(part), had = ids.includes(id); if (!had) tip(b);
   commit(S => { const d = openDay(S, theDay()); if (!had && d.skip?.includes(id)) skip(S, theDay(), d, part, id, false); setCare(d, S.care[part], part, had ? ids.filter(x => x !== id) : [...ids, id], theDay()); });
 }); };
@@ -56,15 +58,20 @@ function editSteps(part, fresh) {
   });
 }
 
-/* The small shelf on Today */
+/* The short shelf on Today: brushing, the bath and the head shower. Every other step lives on the page. */
+const brief = () => { const S = store.S, T = theDay(), day = dayOf(S, T), of = is => ['am', 'pm'].flatMap(part => onShelf(S.care[part], day, T).filter(is).map(s => ({ k: `${part}:${s.id}`, part, s, note: PART[part] }))); return [...of(isBrush), ...of(isBath), { k: 'head' }]; };
+function paintHead(li) {
+  const S = store.S, d = theDay(), T = today(), h = hair(S, T), b = $('.use', li), left = h.due ? diff(T, h.due) : null, is = S.hair.log.includes(d); b.setAttribute('aria-pressed', is);
+  setText($('small', b), is ? (h.due && d === T ? `Next ${short(h.due)}` : '') : d !== T ? '' : !h.due ? 'Not logged yet' : h.late ? `${days(h.late)} late` : !left ? 'Due today' : left === 1 ? 'Tomorrow' : `In ${days(left)}`); b.classList.toggle('due', d === T && !is && !!h.due && left <= 0);
+}
 export const care = {
-  id: 'care', name: 'Self-care', cls: 'flat', part: null,
-  html: () => { const p = care.part = partNow(nowMin()); return `<header><h2>Self-care</h2>${seg('cpart', [['am', 'Morning'], ['pm', 'Evening']], p)}<a class="link" href="#care">Hair and steps</a></header>${dayBar}<div class="both" data-now="${p}">${['am', 'pm'].map(k => `<div data-p="${k}"><p><b>${PART[k]}</b><span class="left"></span><span class="up-here"></span></p>${shelf(k)}</div>`).join('')}</div><div class="wash-next"><i></i><p><small>Next head shower</small><b></b><span></span></p><button class="btn" data-washed></button></div>`; },
-  mount(el) { wireShelf(el); wireDay(el, this); $('.wash-next i', el).innerHTML = icon('drop'); on(el, 'click', '.wash-next [data-washed]', () => { const T = today(), h = hair(store.S, T); if (!h.due) return otherDay(); if (h.doneToday) return toast('Taken back.', commit(S => wash(S, T, false))); const back = washed(T); toast(nextSaid(), back); }); el.addEventListener('change', e => { $('.both', el).dataset.now = care.part = e.target.value; }); },
-  update(el) { paintDay(el); for (const x of $$('[data-p]', el)) { paintShelf($('.shelf', x)); setText($('.left', x), said(x.dataset.p)); paintUp(x, x.dataset.p); }
-    const T = today(), h = hair(store.S, T), left = h.due ? diff(T, h.due) : null, w = $('.wash-next', el), b = $('[data-washed]', w), now = h.due && left <= 0; w.classList.toggle('wet', h.doneToday);
-    setText($('b', w), !h.due ? 'When was the last one?' : h.late ? `${days(h.late)} late` : !left ? 'Today' : left === 1 ? 'Tomorrow' : `In ${days(left)}`); setText($('span', w), !h.due ? '' : h.late ? 'It waits for you' : `${weekday(h.due)}, ${short(h.due)}`);
-    setText(b, !h.due ? 'Add it' : h.doneToday ? 'Undo today' : 'Done today'); b.classList.toggle('main', !!now); },
+  id: 'care', name: 'Self-care', cls: 'flat',
+  html: () => `<header><h2>Self-care</h2>${dayBar}<a class="link" href="#care">All steps</a></header><ul class="shelf brief"></ul>`,
+  mount(el) { wireShelf(el); wireDay(el, this); on(el, 'click', '[data-head]', b => { const d = theDay(), had = store.S.hair.log.includes(d); if (!had) tip(b); const back = commit(S => wash(S, d, !had)); toast(had ? 'Taken back.' : nextSaid(), back); }); },
+  update(el) {
+    paintDay(el); const T = theDay(), day = dayOf(store.S, T), ids = { am: did('am').ids, pm: did('pm').ids };
+    keyed($('.brief', el), brief(), x => x.k, x => x.s ? stepHtml() : `<li><button class="use" data-head><i class="stand">${vessel('shampoo')}</i><i class="ok">${icon('tick')}</i><span>Head shower</span><small></small></button></li>`, (li, x) => { if (!x.s) return paintHead(li); li.dataset.part = x.part; li.dataset.id = x.s.id; paintStep(li, x.s, day, T, ids[x.part], isBrush(x.s) ? x.note : ''); });
+  },
 };
 
 /* Hair */

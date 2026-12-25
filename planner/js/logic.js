@@ -45,7 +45,7 @@ export function cycle(S, today) {
 }
 export const bleeds = (S, d, today) => S.period.some(p => { if (d < p.start || d > today) return false; if (p.end) return d <= p.end; const later = S.period.some(q => q.start > p.start); return later ? d === p.start : diff(p.start, d) < 10; });
 // Slips: a past day when the water was not finished, or a brushing was not ticked. Days before the first one logged are left alone.
-const isBrush = s => /brush|teeth/i.test(s.name);
+export const isBrush = s => /brush|teeth/i.test(s.name), isBath = s => /\bbath|\bshower/i.test(s.name) && !/hair|head/i.test(s.name);
 export function tracked(S) {
   const l = Object.keys(S.days).filter(d => !S.days[d].fake).sort();
   return { water: l.find(d => S.days[d].water > 0) || null, brush: l.find(d => S.days[d].care?.am || S.days[d].care?.pm) || null };
