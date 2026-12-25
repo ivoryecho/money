@@ -23,7 +23,7 @@ function turn(el, back) {
   leaf.animate(back ? [{ transform: 'rotateY(-178deg)' }, { transform: 'none', opacity: 1, offset: .92 }, { transform: 'none', opacity: 0 }] : [{ transform: 'none' }, { transform: 'rotateY(-178deg)' }], { duration: 420, easing: 'cubic-bezier(.45,.05,.3,1)' }).onfinish = () => leaf.remove();
 }
 function show(el, id, focus) {
-  const l = list().map(n => n.id), a = l.indexOf(open), b = l.indexOf(id), moved = id !== open; leave(); open = id; reading = !!id; page.update(el); if (moved && id) turn(el, a >= 0 && b < a); if (phone()) scrollTo({ top: $('.nb-book', el).getBoundingClientRect().top + scrollY - 14 }); if (focus) $(focus === true ? '.nb-title' : focus, el).focus({ preventScroll: phone() });
+  const l = list().map(n => n.id), a = l.indexOf(open), b = l.indexOf(id), moved = id !== open; if (moved) leave(); open = id; reading = !!id; page.update(el); if (moved && id) turn(el, a >= 0 && b < a); if (phone()) scrollTo({ top: $('.nb-book', el).getBoundingClientRect().top + scrollY - 14 }); if (focus) $(focus === true ? '.nb-title' : focus, el).focus({ preventScroll: phone() });
 }
 function fresh(el, text = '') { const id = uid(); keep(); q = ''; $('.nb-find input', el).value = ''; leave(); open = null; commit(S => S.notes.push({ id, sec: sec || S.secs[0].id, title: '', text, date: today(), at: Date.now(), pin: false })); show(el, id, true); }
 function grow(t) { t.style.height = 'auto'; t.style.height = `${Math.max(Math.ceil(t.scrollHeight / 32) * 32, 320)}px`; }
