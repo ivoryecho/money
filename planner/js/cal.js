@@ -3,6 +3,7 @@ import { add, n, ym, dim, on, addM, clock } from './dates.js';
 import { hair, wentFor, falls, single, yearsText, yearsOf, taskNote } from './logic.js';
 import { off } from './jobs.js';
 import { datesIn, daysOff } from './repeat.js';
+import { datesOf } from './shelf.js';
 import { isFeast } from './feast.js';
 
 export const weekStart = d => add(d, -((n(d) + 3) % 7)); // weeks start on Monday
@@ -27,7 +28,7 @@ function starts(e, from, to) {
 }
 // Films, concerts and the like turn into something to rate once they are over.
 export const over = (x, today, now = 1440) => { if (x.seen) return true; const last = add(x.day, (x.len || 0) - (x.part || 0)); return last < today || last === today && x.start != null && x.end <= now; };
-const RANK = { event: 0, card: 1, project: 2, bill: 3, hair: 4, task: 5, plan: 5, pin: 6 }, rank = x => x.run ? 0 : RANK[x.kind]; // what runs over days lies on top, so it can be one band
+const RANK = { event: 0, card: 1, project: 2, bill: 3, hair: 4, task: 5, plan: 5, book: 5, pin: 6 }, rank = x => x.run ? 0 : RANK[x.kind]; // what runs over days lies on top, so it can be one band
 // One list per day: events, tasks, bills, head showers, project ends and pinned pictures.
 export function spread(S, from, to, today, show = { work: true, home: true }) {
   const days = new Map(), shows = e => show[e.cal] || look(e) === 'holiday'; // holidays belong to everyone, so no filter hides them
@@ -47,6 +48,7 @@ export function spread(S, from, to, today, show = { work: true, home: true }) {
   if (show.work) for (const p of S.projects) if (p.due && !off(S, p)) put(p.due, { kind: 'project', id: p.id, title: p.name, cal: 'work', done: p.done });
   if (show.home) {
     for (const b of S.money.bills) put(b.date, { kind: 'bill', id: b.id, title: b.title, cal: 'home', amt: b.amt, done: !!b.paid });
+    for (const b of S.books || []) for (const x of datesOf(b)) put(x.date, { kind: 'book', id: `${b.id}:${x.which}`, title: x.title, cal: 'home', done: x.done, sub: b.by && `By ${b.by}` });
     for (const p of S.pins) if (p.type) put(p.date, { kind: 'card', type: p.type, id: p.id, title: p.text, cal: 'home', from: p.from, state: p.state || 0, items: p.items, done: p.type === 'parcel' ? p.state === 2 : p.items.length > 0 && p.items.every(i => i.done) }); else put(p.date, { kind: 'pin', id: p.id, title: p.text || 'Picture', cal: 'home', src: p.src });
     // Done days are facts. The ones ahead count from the last real one, and wait on today if it is late.
     for (const d of S.hair.log) put(d, { kind: 'hair', id: 'hair', title: 'Head shower', cal: 'home', done: true, sub: S.hair.serum?.includes(d) ? 'Done, with serum' : '' });
@@ -72,7 +74,7 @@ export function lanes(list) {
 export function shift(S, kind, id, from, to, start = null) {
   const by = n(to) - n(from), find = k => S[k].find(x => x.id === id);
   if (kind === 'event') { const e = single(S, id, from); e.date = add(e.date, by); if (e.until) e.until = add(e.until, by); if (start != null && e.start != null) { const len = e.end - e.start; e.start = Math.max(0, Math.min(1439 - len, start)); e.end = e.start + len; } }
-  else if (kind === 'task') { const t = find('tasks'); if (t.from) { t.from = add(t.from, by); t.date = add(t.date, by); } else t.date = to; } else if (kind === 'project') find('projects').due = to; else if (kind === 'pin' || kind === 'card') find('pins').date = to; else if (kind === 'bill') S.money.bills.find(b => b.id === id).date = to;
+  else if (kind === 'task') { const t = find('tasks'); if (t.from) { t.from = add(t.from, by); t.date = add(t.date, by); } else t.date = to; } else if (kind === 'book') { const [b, which] = id.split(':'); S.books.find(x => x.id === b)[which] = to; } else if (kind === 'project') find('projects').due = to; else if (kind === 'pin' || kind === 'card') find('pins').date = to; else if (kind === 'bill') S.money.bills.find(b => b.id === id).date = to;
 }
 // The month in numbers: what is over, what got done, what it cost, and what is still to come.
 export function tally(S, m, today, now, show) {

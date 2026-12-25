@@ -3,6 +3,7 @@ import { store, commit, today, uid, openDay } from './store.js';
 import { parse, describe } from './parse.js';
 import { flipDay, setCare, needed, again, cycle, drink } from './logic.js';
 import { fitOf, setFit } from './fit.js';
+import { newBook, setState } from './shelf.js';
 import { nowMin } from './dates.js';
 import { icon } from './ink.js';
 import { $, $$, esc, on, sheet } from './ui.js';
@@ -15,6 +16,8 @@ function put(p) {
   if (p.to === 'sleep') { const was = openDay(store.S, T).sleep; commit(S => D(S).sleep = p.min); return S => D(S).sleep = was; }
   if (p.to === 'note') { const id = uid(); commit(S => S.notes.push({ id, sec: p.sec || S.secs[0].id, title: '', text: p.text, date: T, at: Date.now(), pin: false })); return without('notes', [id]); }
   if (p.to === 'sticky') { const id = uid(); commit(S => { S.stickies.push({ id, text: p.text, tone: 'straw', cal: 'home', pin: true, done: null, at: Date.now() }); S.board.unshift(`s:${id}`); }); return without('stickies', [id]); }
+  if (p.to === 'book') { const id = p.id || uid(), was = p.id && JSON.stringify(store.S.books.find(b => b.id === id)); commit(S => { const b = S.books.find(b => b.id === id); b ? setState(b, p.state, T) : S.books.push(newBook(id, { title: p.title, by: p.by, state: p.state }, T)); }); return S => { const i = S.books.findIndex(b => b.id === id); if (i < 0) return; if (was) { const o = JSON.parse(was); Object.assign(S.books[i], { state: o.state, began: o.began, ended: o.ended }); } else S.books.splice(i, 1); }; }
+  if (p.to === 'line') { const id = uid(), of = S => S.books.find(b => b.id === p.id); commit(S => of(S).quotes.push({ id, text: p.text, at: Date.now() })); return S => { const b = of(S); if (b) b.quotes = b.quotes.filter(q => q.id !== id); }; }
   if (p.to === 'fit') { const d = p.date || T, was = fitOf(store.S, d)[p.key]; commit(S => setFit(S, d, p.key, p.val)); return S => setFit(S, d, p.key, was); }
   if (p.to === 'move') { const id = uid(); commit(S => S.moves.push({ id, kind: p.kind, min: p.min, date: p.date || T, ...(p.km ? { km: p.km } : {}) })); return without('moves', [id]); }
   if (p.to === 'pill' && store.S.pills.find(x => x.id === p.id)?.how === 'need') { const at = Math.floor(nowMin()); commit(S => D(S).took = [...(D(S).took || []), { id: p.id, name: p.title, at }]); return S => { const d = D(S), i = (d.took || []).findLastIndex(x => x.id === p.id && x.at === at); d.took = (d.took || []).filter((_, k) => k !== i); }; }

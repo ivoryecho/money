@@ -1,6 +1,7 @@
 // Quick add. Plain rules, no AI, no internet: it reads one line and decides where it belongs.
 import { MON, add, diff, n, clock, near, hours, short } from './dates.js';
 import { litres } from './logic.js';
+import { findBook, reading } from './shelf.js';
 import { LIMIT, nameOf, readTemp, toF } from './fit.js';
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const FOOD = new Set(('milk curd dahi paneer cheese butter ghee cream yogurt eggs egg bread buns pav rice atta flour maida besan sooji suji poha oats dal daal toor moong chana rajma chole sugar jaggery salt oil mustard turmeric haldi jeera cumin chilli chillies masala garam pepper cinnamon cardamom tea chai coffee biscuits chips namkeen maggi noodles pasta sauce ketchup honey jam peanut almonds cashews walnuts raisins dates seeds makhana banana bananas apple apples orange oranges mango mangoes grapes papaya pomegranate guava lemon lemons lime watermelon strawberries berries avocado avocados onion onions potato potatoes tomato tomatoes garlic ginger carrot carrots beans peas spinach palak methi coriander mint cabbage cauliflower broccoli capsicum cucumber brinjal okra bhindi lauki mushroom mushrooms corn beetroot radish pumpkin tofu chicken fish mutton prawns soap shampoo toothpaste detergent tissues tissue sponge juice water-can soda ice-cream icecream chocolate').split(' '));
@@ -36,7 +37,7 @@ function findTime(t) {
 }
 const isFood = s => { const w = s.toLowerCase().replace(/[^a-z\s-]/g, ' ').split(/\s+/).filter(x => x && !new RegExp(`^(${UNITS}|and|of|some|more|a|the|fresh|brown|white|green|red|baby|sweet|powder|leaves)$`).test(x)); return w.length > 0 && w.length <= 3 && w.every(x => FOOD.has(x) || FOOD.has(x.replace(/s$/, ''))); };
 
-// Returns { to, sure, ... }. "to" is one of: water, drink, note, sticky, sleep, fit, move, pill, hair, serum, iron, parlour, period, care, again, habit, money, buy, event, task.
+// Returns { to, sure, ... }. "to" is one of: water, drink, note, sticky, book, line, sleep, fit, move, pill, hair, serum, iron, parlour, period, care, again, habit, money, buy, event, task.
 export function parse(line, S, today) {
   const raw = line.trim().replace(/^[-*•]\s*/, ''); let t = raw, m; const low = raw.toLowerCase();
   if (!raw) return null;
@@ -47,6 +48,11 @@ export function parse(line, S, today) {
   { // The notebook and the pinboard: "note: ask about paint", "idea: paper lamp", "pin: gate code 4512"
     const m = raw.match(/^(note|notes|journal|idea|ideas)\s*[:,-]\s*(.+)$/i) || raw.match(/^(note to self|write down)\b[\s:,-]+(.+)$/i), st = raw.match(/^(?:sticky(?: note)?|pin|pinboard|stick)\s*[:,-]\s*(.+)$/i); if (st) return { to: 'sticky', sure: true, text: cap(st[1]) };
     if (m) { let text = m[2], sec = /^idea/i.test(m[1]) && S.secs?.find(s => /^ideas?$/i.test(s.name))?.id; text = text.replace(/(^|\s)#([\p{L}\d]{2,})/u, (all, a, b) => { const s = S.secs?.find(s => s.name.toLowerCase().startsWith(b.toLowerCase())); if (!s) return all; sec = s.id; return ''; }).trim(); if (text) return { to: 'note', sure: true, text: cap(text), sec: sec || S.secs?.[0]?.id }; }
+  }
+  { // The Library: "book: Small Hours by Devika Rao", "started reading Small Hours", "quote: a line worth keeping"
+    let m = raw.match(/^(?:book|library|to read)\s*:\s*(.+)$/i) || raw.match(/^(?:i )?want to read\s+(.+)$/i), split = s => { const k = s.match(/^(.+)\s+by\s+(\S.*)$/i); return { title: cap((k ? k[1] : s).trim()), by: k ? k[2].trim() : '' }; }; if (m) return { to: 'book', sure: true, state: 'next', ...split(m[1]) };
+    if ((m = raw.match(/^(?:i )?(?:just )?(started|began|finished|completed) reading\s+(.+)$/i))) { const state = /^(st|b)/i.test(m[1]) ? 'now' : 'done', v = split(m[2]), b = S.books && findBook(S, v.title); return { to: 'book', sure: true, state, ...v, ...(b ? { id: b.id, title: b.title } : {}) }; }
+    if ((m = raw.match(/^(?:quote|saved line)\s*:\s*(.+)$/i))) { const b = S.books && reading(S), text = m[1].replace(/^["“]|["”]$/g, ''); return b ? { to: 'line', sure: true, id: b.id, title: b.title, text } : { to: 'note', sure: true, text, sec: S.secs?.[0]?.id }; }
   }
   { // Fitness: "6000 steps", "walked 4.2 km yesterday", "5 flights", "heart 72", "temp 98.6", "45 min cycling"
     const f = findDate(low, today, true), when = f && f.date <= today ? f.date : null, w = (when ? f.rest : low).replace(/(\d),(?=\d)/g, '$1').replace(/\s+/g, ' ').trim().replace(/^(?:i )?(?:just )?(?:did |had )?/, ''), at = when ? { date: when } : {}, put = (key, v) => (v >= LIMIT[key][0] && v <= LIMIT[key][1] && v > 0 ? { to: 'fit', sure: true, key, val: v, ...at } : null); let q;
@@ -113,6 +119,7 @@ export function describe(p, S, today) {
   if (p.to === 'drink') return `${p.name}, ${litres(p.ml)}`;
   if (p.to === 'sleep') return `Sleep, ${hours(p.min)}`;
   if (p.to === 'note') return `Notebook, ${S.secs.find(s => s.id === (p.sec || S.secs[0].id))?.name}`; if (p.to === 'sticky') return 'Pinboard, a sticky note';
+  if (p.to === 'book') return `Library, ${p.title}, ${{ next: 'to read', now: 'reading', done: 'finished' }[p.state]}`; if (p.to === 'line') return `Library, a line from ${p.title}`;
   if (p.to === 'fit') { const v = p.val, s = { steps: `${v.toLocaleString('en-IN')} steps`, km: `${v} km walked`, flights: `${v} ${v === 1 ? 'flight' : 'flights'} of stairs`, stand: `${v} hours with standing`, hr: `resting heart ${v}`, breath: `${v} breaths a minute`, temp: `temperature ${toF(v)}°F`, o2: `oxygen ${v}%` }[p.key]; return `Fitness, ${s}, ${near(p.date || today, today)}`; }
   if (p.to === 'move') return `Fitness, ${nameOf(p).toLowerCase()}, ${p.min} min${p.km ? `, ${p.km} km` : ''}, ${near(p.date || today, today)}`;
   if (p.to === 'hair') return `Head shower, done ${near(p.date || today, today)}`;

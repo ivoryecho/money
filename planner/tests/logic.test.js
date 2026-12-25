@@ -199,3 +199,15 @@ test('quick add for the notebook and the pinboard', () => {
 });
 import { kindOf } from '../js/vessel.js';
 test('shelf drawings for things that sound alike', () => assert.deepEqual(['Underarm roll-on', 'Deodorant', 'Under eye cream', 'Upper lip hair', 'Lip balm'].map(name => kindOf({ name })), ['roll', 'roll', 'tube', 'razor', 'stick']));
+import { shelfOf, newBook, setState, datesOf, readHabit, lines, findBook } from '../js/shelf.js'; import { spread as onDays, shift as moveIt } from '../js/cal.js';
+test('the library: states, days on the calendar, saved lines', () => {
+  const s = sample(T); assert.deepEqual(shelfOf(s, 'now').map(b => b.id), ['r1', 'r2']); assert.equal(shelfOf(s, 'done')[0].id, 'r7'); assert.equal(shelfOf(s, 'next')[0].id, 'r3'); assert.deepEqual(shelfOf(s, 'next', 'leela').map(b => b.id), ['r5']);
+  const b = newBook('x', { title: 'New', from: '2027-01-04' }, T); s.books.push(b); assert.equal(datesOf(b)[0].title, 'Start New'); const on = d => onDays(s, d, d, T).get(d).filter(x => x.kind === 'book' && / New$/.test(x.title)).map(x => x.title);
+  assert.deepEqual(on('2027-01-04'), ['Start New']); moveIt(s, 'book', 'x:from', '2027-01-04', '2027-01-06'); assert.equal(b.from, '2027-01-06'); assert.ok(coming(s, T).some(x => x.kind === 'book' && x.title === 'Start New')); setState(b, 'now', T); assert.equal(b.began, T); assert.deepEqual(on('2027-01-06'), []); setState(b, 'done', '2027-01-20'); assert.deepEqual([b.began, b.ended], [T, '2027-01-20']); assert.deepEqual(on('2027-01-20'), ['Finished New']); setState(b, 'next', T); assert.equal(b.ended, null);
+  assert.equal(readHabit(s).id, 'read'); assert.equal(lines(s)[0].book.id, 'r1'); assert.equal(findBook(s, 'lamplighter').id, 'r1'); assert.equal(findBook(s, 'the paper harbour').id, 'r5');
+});
+test('quick add for the library', () => {
+  const q = s => { const x = p(s); return [x.to, x.title, x.by, x.state, x.id]; };
+  assert.deepEqual(q('book: Night Trains by Ada Bell'), ['book', 'Night Trains', 'Ada Bell', 'next', undefined]); assert.deepEqual(q('finished reading small hours').slice(0, 2), ['book', 'Small Hours']); assert.equal(p('finished reading small hours').id, 'r3'); assert.equal(p('started reading Dust').state, 'now'); assert.deepEqual([p('quote: the sea waits').to, p('quote: the sea waits').id], ['line', 'r2']);
+  assert.equal(p('I read today').to, 'habit'); assert.equal(p('read the contract').to, 'task'); assert.equal(p('book flights').to, 'task');
+});
