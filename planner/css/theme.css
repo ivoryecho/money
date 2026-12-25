@@ -15,6 +15,8 @@
   --gold: #DDA63A;        /* only in holiday drawings */
   --wash-deep: #A5BDB9;
 
+  --stand: drop-shadow(0 1px 1px rgba(92, 66, 36, .2)) drop-shadow(0 5px 5px rgba(92, 66, 36, .24)); /* bottles on a shelf */
+
   --night: #2A2420;       /* the one bold panel */
   --night-raised: #463C34;
   --on-night: #FAF3E8;

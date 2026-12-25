@@ -1,14 +1,16 @@
 // Made-up days, so the page can be felt before it is used. None of this is real.
 import { add, ym, nowMin } from './dates.js';
-const BOXES = ['list', 'work', 'mine', 'money', 'coming', 'trip', 'habits', 'month', 'sleep', 'water', 'pills', 'mood'];
+const BOXES = ['list', 'work', 'mine', 'money', 'coming', 'trip', 'habits', 'month', 'sleep', 'water', 'pills', 'mood', 'care'];
+// A plain place to start. Every step can be renamed, moved, added or taken out. loose means now and then.
+const steps = () => ({ am: [{ id: 'a1', name: 'Cleanser' }, { id: 'a2', name: 'Serum' }, { id: 'a3', name: 'Moisturiser' }, { id: 'a4', name: 'Sunscreen' }], pm: [{ id: 'n1', name: 'Cleanser' }, { id: 'n2', name: 'Serum' }, { id: 'n3', name: 'Night cream' }, { id: 'n4', name: 'Lip balm' }] });
 export const blank = today => ({
   v: 1, sample: false, settings: { glass: 250, goal: 8, start: 6, end: 24, hair: 3, order: 2, calView: 'week', cals: { work: true, home: true } },
   boxes: BOXES.map(id => ({ id, on: true })), events: [], tasks: [], jobs: [{ id: 'main', name: 'Main job', main: true, done: null }], projects: [], repeats: [], made: [], buy: [], pills: [], habits: [{ id: 'read', name: 'I read today' }], days: {},
-  hair: { log: [] }, money: { safe: null, spends: [], bills: [] }, pad: ym(today), covers: {}, pins: [], weeks: {}, months: {},
+  hair: { log: [], mask: [] }, care: steps(), money: { safe: null, spends: [], bills: [] }, pad: ym(today), covers: {}, pins: [], weeks: {}, months: {},
 });
 // Made-up things have these short ids. Anything else was added for real, and stays when the made-up days go.
 const MADE_UP = /^[tejrwsm]\d+$/;
-export const real = S => { const own = k => S[k].filter(x => !MADE_UP.test(x.id)); return { tasks: own('tasks').map(t => MADE_UP.test(t.project) ? { ...t, project: null, date: t.date || S.pad + '-01' } : t), events: own('events'), jobs: own('jobs'), projects: own('projects'), repeats: own('repeats'), made: S.made, money: { safe: null, spends: S.money.spends.filter(x => !MADE_UP.test(x.id)), bills: S.money.bills.filter(x => !MADE_UP.test(x.id)) }, hair: { ...S.hair, log: S.hair.log.filter(d => S.hair.fake && !S.hair.fake.includes(d)), fake: [] }, patches: S.patches, pins: S.pins, weeks: S.weeks, months: S.months }; };
+export const real = S => { const own = k => S[k].filter(x => !MADE_UP.test(x.id)); return { tasks: own('tasks').map(t => MADE_UP.test(t.project) ? { ...t, project: null, date: t.date || S.pad + '-01' } : t), events: own('events'), jobs: own('jobs'), projects: own('projects'), repeats: own('repeats'), made: S.made, money: { safe: null, spends: S.money.spends.filter(x => !MADE_UP.test(x.id)), bills: S.money.bills.filter(x => !MADE_UP.test(x.id)) }, hair: { ...S.hair, log: S.hair.log.filter(d => S.hair.fake && !S.hair.fake.includes(d)), mask: (S.hair.mask || []).filter(d => !S.hair.fakeMask?.includes(d)), fake: [], fakeMask: [] }, care: S.care, patches: S.patches, pins: S.pins, weeks: S.weeks, months: S.months }; };
 export function sample(today) {
   const S = blank(today), D = k => add(today, k); S.sample = true;
   const now = nowMin(), soon = now > 540 && now < 1200 ? Math.ceil((now + 38) / 5) * 5 : 960;
@@ -30,10 +32,12 @@ export function sample(today) {
   S.buy = [{ id: 'b1', text: 'Milk', done: null }, { id: 'b2', text: 'Lemons', done: null }, { id: 'b3', text: 'Coriander', done: today }];
   S.pills = [{ id: 'p1', name: 'Vitamin D', when: 'After breakfast' }, { id: 'p2', name: 'Iron', when: 'After lunch' }, { id: 'p3', name: 'Magnesium', when: 'Before bed' }];
   S.habits = [{ id: 'read', name: 'I read today' }, { id: 'h2', name: 'Draw for ten minutes' }, { id: 'h3', name: 'Stretch' }];
-  S.hair.log = [D(-7), D(-4)]; S.hair.fake = [...S.hair.log];
+  S.hair.log = [D(-7), D(-4)]; S.hair.fake = [...S.hair.log]; S.hair.mask = [D(-11)]; S.hair.fakeMask = [D(-11)];
   const sl = [435, 450, 390, 480, 300, 465, 420, 510], wa = [6, 8, 5, 8, 7, 4, 8, 6], mo = [3, 2, 3, 4, 1, 2, 3, 4, 3, 2, 3, 3, 0, 2, 4];
   for (let k = 1; k <= 24; k++) S.days[D(-k)] = { sleep: sl[k % 8], water: wa[k % 8], pills: { p1: 550, p2: 850 }, mood: { am: [mo[k % 15], mo[(k + 4) % 15]] }, habits: [...(k !== 13 ? ['read'] : []), ...(k % 3 ? ['h2'] : []), ...(k > 3 && k < 14 ? ['h3'] : [])] };
-  S.days[today] = { sleep: 435, water: 3, pills: { p1: 560 }, mood: {}, habits: ['h2'] };
+  const full = { am: ['a1', 'a2', 'a3', 'a4'], pm: ['n1', 'n2', 'n3', 'n4'] }, did = (p, n) => ({ ids: full[p].slice(0, n), n, of: 4 });
+  for (let k = 1; k <= 24; k++) S.days[D(-k)].care = { ...(k % 7 !== 5 ? { am: did('am', k % 6 === 2 ? 3 : 4) } : {}), ...(k % 5 !== 3 ? { pm: did('pm', k % 8 === 4 ? 2 : 4) } : {}) };
+  S.days[today] = { sleep: 435, water: 3, pills: { p1: 560 }, mood: {}, habits: ['h2'], care: { am: did('am', 2) } };
   S.money = { safe: 18450, spends: [{ id: 's1', title: 'Auto to work', amt: 140, date: today }], bills: [{ id: 'm1', title: 'Electricity', amt: 2140, date: D(3) }, { id: 'm2', title: 'Home internet', amt: 1179, date: D(9) }, { id: 'm3', title: 'Phone', amt: 649, date: D(14) }] };
   return S;
 }

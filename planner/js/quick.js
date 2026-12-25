@@ -1,6 +1,7 @@
 // Quick add: type normally, one thought per line. It says where each went, with an undo.
 import { store, commit, today, uid, openDay } from './store.js';
 import { parse, describe } from './parse.js';
+import { flipDay, setCare } from './logic.js';
 import { nowMin } from './dates.js';
 import { icon } from './ink.js';
 import { $, $$, esc, on, sheet } from './ui.js';
@@ -14,6 +15,8 @@ function put(p) {
   if (p.to === 'pill') { const was = openDay(store.S, T).pills[p.id]; commit(S => D(S).pills[p.id] ??= Math.floor(nowMin())); return S => { if (was == null) delete D(S).pills[p.id]; }; }
   if (p.to === 'habit') { const had = openDay(store.S, T).habits.includes(p.id); commit(S => { if (!had) D(S).habits.push(p.id); }); return S => { if (!had) D(S).habits = D(S).habits.filter(x => x !== p.id); }; }
   if (p.to === 'hair') { const d = p.date || T, had = store.S.hair.log.includes(d); commit(S => { if (!had) S.hair.log = [...S.hair.log, d].sort(); }); return S => { if (!had) S.hair.log = S.hair.log.filter(x => x !== d); }; }
+  if (p.to === 'mask') { const d = p.date || T, had = store.S.hair.mask.includes(d); if (!had) commit(S => S.hair.mask = flipDay(S.hair.mask, d)); return S => { if (!had) S.hair.mask = S.hair.mask.filter(x => x !== d); }; }
+  if (p.to === 'care') { const was = store.S.days[T]?.care?.[p.part]?.ids || []; commit(S => setCare(D(S), S.care[p.part], p.part, [...new Set([...was, ...S.care[p.part].filter(s => !s.loose).map(s => s.id)])])); return S => setCare(D(S), S.care[p.part], p.part, was); }
   if (p.to === 'buy') { const add = p.items.map(text => ({ id: uid(), text, done: null })); commit(S => S.buy.push(...add)); return without('buy', add.map(x => x.id)); }
   const id = uid();
   if (p.to === 'money') { commit(S => { S.money.spends.push({ id, title: p.title, amt: p.amt, date: T }); if (S.money.safe != null) S.money.safe -= p.amt; }); return S => { const i = S.money.spends.findIndex(x => x.id === id); if (i < 0) return; S.money.spends.splice(i, 1); if (S.money.safe != null) S.money.safe += p.amt; }; }

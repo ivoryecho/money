@@ -47,6 +47,7 @@ export function spread(S, from, to, today, show = { work: true, home: true }) {
     for (const p of S.pins) if (p.type) put(p.date, { kind: 'card', type: p.type, id: p.id, title: p.text, cal: 'home', from: p.from, state: p.state || 0, items: p.items, done: p.type === 'parcel' ? p.state === 2 : p.items.length > 0 && p.items.every(i => i.done) }); else put(p.date, { kind: 'pin', id: p.id, title: p.text || 'Picture', cal: 'home', src: p.src });
     // Done days are facts. The ones ahead count from the last real one, and wait on today if it is late.
     for (const d of S.hair.log) put(d, { kind: 'hair', id: 'hair', title: 'Head shower', cal: 'home', done: true });
+    for (const d of S.hair.mask || []) put(d, { kind: 'hair', id: 'mask', title: 'Hair mask', cal: 'home', done: true });
     const h = hair(S, today); if (h.due) { let d = h.due < today ? today : h.due; put(d, { kind: 'hair', id: 'hair', title: 'Head shower', cal: 'home', next: true, late: h.late }); while ((d = add(d, S.settings.hair)) <= to) put(d, { kind: 'hair', id: 'hair', title: 'Head shower', cal: 'home', ahead: true }); }
   }
   const lead = x => x.look === 'holiday' ? 3 : x.look === 'wedding' ? (x.len ? 1 : 2) : 0;

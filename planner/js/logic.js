@@ -10,6 +10,17 @@ export function hair(S, today) {
   return { last, due, doneToday: last === today, late: due ? Math.max(0, diff(due, today)) : 0, isDue: !!due && due <= today };
 }
 
+// Skin routines, morning (am) and evening (pm). A day keeps how many steps there were then, so changing the steps never rewrites the past.
+export const partNow = min => min >= 1020 ? 'pm' : 'am';
+export function care(S, d, part, today) {
+  const got = S.days[d]?.care?.[part], ids = got?.ids || [], must = S.care[part].filter(s => !s.loose), n = d === today ? must.filter(s => ids.includes(s.id)).length : got?.n || 0, of = d === today ? must.length : got?.of || 0;
+  return { ids, n, of, all: of > 0 && n >= of };
+}
+export function setCare(day, steps, part, ids) {
+  const must = steps.filter(s => !s.loose), all = { ...day.care }; if (ids.length) all[part] = { ids, n: must.filter(s => ids.includes(s.id)).length, of: must.length }; else delete all[part]; day.care = all;
+}
+export const flipDay = (list, d) => list.includes(d) ? list.filter(x => x !== d) : [...list, d].sort();
+
 export const yearlyNext = (d, today) => { let y = +today.slice(0, 4); for (;; y++) { const m = `${y}-${d.slice(5, 7)}`, k = `${m}-${String(Math.min(+d.slice(8), dim(m))).padStart(2, '0')}`; if (k >= today && k >= d) return k; } };
 // Does it fall on this day? every is 'week' or 'month'. offs were cancelled and stay in view, skips moved or never happened.
 export function falls(e, d) {

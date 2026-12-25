@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { hair, hairNext, headline, yearlyNext, streak, rupees, padState, coming } from '../js/logic.js';
+import { care, setCare, flipDay, hair, hairNext, headline, yearlyNext, streak, rupees, padState, coming } from '../js/logic.js';
 import { parse } from '../js/parse.js'; import { blank, sample } from '../js/sample.js';
 const T = '2026-12-25'; // a Friday
 const S = sample(T), p = s => parse(s, S, T);
@@ -67,4 +67,22 @@ test('jobs: a main one, and freelance that can finish and come back', () => {
   reopenJob(s, 'w1', T); fill(s, T); assert.ok(ids(todayTasks(s, T)).includes('x1')); assert.equal(jobOf(s, s.projects.find(p => p.rep === 'rx')).id, 'w1');
   makeMain(s, 'w1'); assert.equal(jobOf(s, s.tasks.find(t => t.id === 'x2')).id, 'main'); assert.equal(jobOf(s, { cal: 'work' }).id, 'w1'); // old work stays where it was
   finishJob(s, 'w1', T); assert.ok(s.jobs.find(j => j.id === 'main').main); assert.ok(off(s, s.tasks.find(t => t.id === 'x1')));
+});
+
+test('skin routines: now and then steps never hold it up, and old days keep their own count', () => {
+  const s = blank(T), day = s.days[T] = {}; s.care.pm = [{ id: 'a', name: 'Cleanser' }, { id: 'b', name: 'Cream' }, { id: 'c', name: 'Face pack', loose: true }];
+  setCare(day, s.care.pm, 'pm', ['a']); assert.deepEqual([care(s, T, 'pm', T).n, care(s, T, 'pm', T).all], [1, false]);
+  setCare(day, s.care.pm, 'pm', ['a', 'b']); assert.equal(care(s, T, 'pm', T).all, true); assert.equal(care(s, T, 'am', T).all, false);
+  s.care.pm.push({ id: 'd', name: 'Lip balm' }); assert.equal(care(s, T, 'pm', T).all, false); assert.equal(care(s, T, 'pm', '2026-12-26').all, true);
+  setCare(day, s.care.pm, 'pm', []); assert.equal(day.care.pm, undefined);
+});
+test('logging a head shower for an earlier day keeps the count right, and masks never schedule', () => {
+  const s = blank(T); s.hair.log = ['2026-12-25']; s.hair.log = flipDay(s.hair.log, '2026-12-22'); assert.equal(hair(s, T).due, '2026-12-28');
+  s.hair.mask = flipDay(s.hair.mask, '2026-12-27'); assert.equal(hair(s, '2026-12-27').due, '2026-12-28');
+  s.hair.log = flipDay(s.hair.log, '2026-12-25'); assert.equal(hair(s, T).due, '2026-12-25');
+  s.settings.hair = 4; assert.equal(hair(s, T).due, '2026-12-26');
+});
+test('quick add for self-care', () => {
+  assert.deepEqual([p('hair mask').to, p('hair mask yesterday').date, p('did my hair mask').sure], ['mask', '2026-12-24', true]);
+  assert.deepEqual([p('morning skin done').part, p('evening skincare').to, p('night routine').part], ['am', 'care', 'pm']); assert.notEqual(p('buy hair mask').to, 'mask'); assert.equal(p('head shower yesterday').to, 'hair');
 });

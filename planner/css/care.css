@@ -1,0 +1,54 @@
+/* Self-care: two shelves on the paper, one bold panel for hair, the month underneath */
+#care { flex: 1 1 100%; } #care { container-type: inline-size; } #care > header .link { margin-left: auto; } #care > header .seg { margin-left: 8px; }
+.both { display: grid; grid-template-columns: 1fr 1fr; gap: 0 44px; margin-top: 10px; } .both p b { margin-right: 10px; } .both .left { font-size: 15px; } .both .shelf { margin-top: 0; }
+@container (min-width: 900px) { #care > header .seg { display: none; } } @container (max-width: 899px) { .both { grid-template-columns: 1fr; } .both p b { display: none; } .both[data-now=am] [data-p=pm], .both[data-now=pm] [data-p=am] { display: none; } }
+.care-grid { display: grid; grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr); gap: 20px 44px; margin-top: 34px; align-items: stretch; }
+.shelves { display: flex; flex-direction: column; justify-content: space-between; gap: 34px; padding-left: 8px; }
+.routine > header, .cared > header { display: flex; align-items: baseline; gap: 12px; } .routine h2, .cared h2 { font-size: 27px; letter-spacing: -.02em; } .routine .link { margin-left: auto; }
+
+/* The shelf line sits at the same height in every row, however many rows there are */
+.shelf { --row: 214px; display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); grid-auto-rows: var(--row); margin-top: 14px; }
+.shelf[hidden] { display: none; }
+.shelf { background: repeating-linear-gradient(transparent 0 148px, var(--ink) 148px 149.6px, transparent 149.6px 156px, var(--line) 156px 157px, transparent 157px var(--row)); }
+.use { position: relative; display: grid; grid-template-rows: 149px auto auto; justify-items: center; align-content: start; width: 100%; height: 100%; text-align: center; }
+.stand { align-self: end; width: 94px; filter: var(--stand); transition: filter .25s, transform .16s var(--out); } .vessel { transform-origin: 50% 80%; } .liq { fill: var(--raised); transition: fill .35s .2s; } .vessel .paper { fill: var(--raised); }
+.use:active .stand { transform: translateY(1px) scale(.97); } .use > span { margin-top: 16px; padding: 0 6px; font-weight: 600; line-height: 1.2; transition: color .3s; } .use small { color: var(--quiet); font-size: 14px; } .use small:empty { display: none; }
+.use > span { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.ok { position: absolute; left: calc(50% + 20px); top: 116px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: var(--on-accent); background: var(--done); box-shadow: 0 0 0 3px var(--desk); transform: scale(0); transition: transform .3s .22s var(--spring); } .ok .ico { width: 19px; stroke-width: 2.4; }
+[aria-pressed=true] > .stand { filter: none; } [aria-pressed=true] .liq { fill: var(--wash); } [aria-pressed=true] > .ok { transform: none; } .use[aria-pressed=true] > .ok .tk { stroke-dashoffset: 0; } .use[aria-pressed=true] > span { color: var(--quiet); text-decoration: line-through; text-decoration-thickness: 1.6px; }
+.shelf .new .stand { animation: drop .3s var(--out); }
+
+/* Hair */
+#c-hair { position: relative; padding: 26px 30px 14px; overflow: hidden; display: flex; flex-direction: column; } #c-hair .rose { position: absolute; right: 0; top: 0; width: 170px; } #c-hair .rose .paper { fill: var(--night-raised); }
+.fall { stroke-width: 1.8; stroke-dasharray: 9 6; opacity: 0; transition: opacity .5s; } .wet .fall { opacity: .55; } .pour .fall { opacity: 1; animation: fall .5s linear infinite; } @keyframes fall { to { stroke-dashoffset: -15; } }
+.tally { margin-top: 30px; min-height: 104px; display: flex; align-items: flex-end; gap: 14px; max-width: calc(100% - 100px); } .tally b { font-size: 56px; line-height: 1; letter-spacing: -.045em; } .tally b.num { font-size: 136px; line-height: .76; letter-spacing: -.06em; margin-left: -4px; } .tally span { font-size: 21px; line-height: 1.15; font-weight: 600; max-width: 130px; } .late .tally span { font-size: 34px; letter-spacing: -.02em; }
+#c-hair .due { margin-top: 16px; color: var(--night-quiet); }
+.run { display: flex; margin: 20px 0 0; justify-content: space-between; } .run:empty { display: none; } .run li { flex: 1; display: grid; justify-items: center; gap: 2px; position: relative; color: var(--night-quiet); } .run small, .run em { font-size: 13.5px; } .run em { min-height: 19px; } .run b { font-size: 20px; line-height: 34px; width: 34px; text-align: center; border-radius: 50%; } .run i { height: 24px; position: relative; } .run .ico { width: 24px; }
+.run li::before { content: ''; position: absolute; top: 72px; left: calc(50% + 14px); width: calc(100% - 28px); border-top: 2px dotted var(--night-line); } .run li:last-child::before { display: none; } .run .is b { background: var(--on-night); color: var(--night); } .run :is(.did, .dueon) { color: var(--on-night); } .run .did path { fill: var(--on-night); }
+.run li:not(.did, .dueon) i::after { content: ''; position: absolute; left: -3px; top: 9px; width: 6px; height: 6px; border-radius: 50%; background: var(--night-line); }
+#c-hair .btn:not(.main) { background: var(--night-raised); color: var(--on-night); box-shadow: var(--night-lift); } #c-hair .btn.main { box-shadow: var(--night-lift); } #c-hair .acts { display: flex; gap: 10px; margin: 16px 0 14px; } #c-hair .acts .btn { flex: 1; min-height: 50px; border-radius: 25px; }
+.line.every, .line.mask { display: flex; align-items: center; gap: 10px; min-height: 72px; border-top: 1px solid var(--night-line); } #c-hair .line p { flex: 1; } #c-hair .line b { display: block; font-size: 17px; } #c-hair .line small { font-size: 14.5px; color: var(--night-quiet); }
+
+/* The month: a disc for each day, morning on the left, evening on the right */
+.cared { margin-top: 44px; padding: 0 8px; } .cared > header span { margin-left: auto; display: flex; gap: 10px; } .cared > header { align-items: center; }
+.c-month { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); margin-top: 14px; } .c-month li > * { display: grid; justify-items: center; align-content: start; width: 100%; padding: 8px 0 6px; border-radius: 16px; } .c-month small { font-size: 13px; color: var(--quiet); } .c-month b { font-size: 17px; line-height: 1.3; } .c-month div b { font-weight: 400; color: var(--quiet); }
+.disc-d { width: 28px; height: 28px; margin-top: 5px; fill: none; stroke: var(--quiet); stroke-width: 1.1; } .h-am { fill: var(--wash); stroke: none; } .h-pm { fill: var(--ink); stroke: none; } @media (hover: hover) { .c-month button:hover { background: var(--box); } } .c-month .is > * { background: var(--box); } .c-month .is b { color: var(--accent); }
+.marks { display: grid; gap: 1px; justify-items: center; min-height: 46px; margin-top: 5px; } .dr .ico { width: 22px; height: 22px; } .dr path { fill: var(--wash); } .dr.soon { color: var(--quiet); } .dr.soon path { fill: none; stroke-dasharray: 2 2.6; stroke-width: 1.4; } .mk-m path { fill: var(--raised); }
+.c-key { display: flex; flex-wrap: wrap; gap: 6px 26px; margin-top: 10px; color: var(--quiet); font-size: 15px; } .c-key span { display: flex; align-items: center; gap: 8px; } .c-key .disc-d { margin: 0; width: 22px; height: 22px; }
+
+/* Its sheets, and More on the phone */
+.care-edit { gap: 20px; position: relative; } .sheet .care-edit li { grid-template-columns: 24px 58px 1fr 44px 44px; gap: 8px; border-radius: 16px; background: var(--box); } .care-edit .grip { grid-row: 1/3; width: 24px; height: 100%; margin: 0; } .care-edit .pic { grid-row: 1/3; grid-column: 2; align-self: stretch; border-radius: 16px; background: var(--raised); box-shadow: var(--lift); display: grid; place-items: center; } .care-edit .pic:active { box-shadow: var(--press); } .pic svg { width: 54px; }
+.care-edit [name=n] { grid-column: 3/5; } .care-edit [name=w] { grid-column: 3; height: 44px !important; font-size: 15px !important; } .care-edit [data-rm] { grid-column: 5; grid-row: 1; }
+.switches .switch { min-height: 58px; font-size: 17px; font-weight: 600; } .switches .switch + .switch { border-top: 1px solid var(--line); } .switches small { font-size: 14px; font-weight: 400; color: var(--quiet); margin-left: 6px; }
+.mores button { display: flex; align-items: center; gap: 18px; width: 100%; min-height: 72px; text-align: left; } .mores li + li { border-top: 1px solid var(--line); } .mores .ico { width: 30px; height: 30px; } .mores b { display: block; font-size: 20px; } .mores small { color: var(--quiet); font-size: 15px; }
+
+@media (min-width: 1181px) { #v-care .shelf { --row: 252px; grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); background: repeating-linear-gradient(transparent 0 184px, var(--ink) 184px 185.6px, transparent 185.6px 192px, var(--line) 192px 193px, transparent 193px var(--row)); } #v-care .use { grid-template-rows: 185px auto auto; font-size: 17px; } #v-care .stand { width: 118px; } #v-care .ok { top: 150px; left: calc(50% + 26px); } }
+.c-names { display: none; }
+@media (max-width: 1180px) { .shelf { grid-template-columns: repeat(auto-fill, minmax(102px, 1fr)); } #c-hair { align-self: start; } .c-names { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; margin-top: 14px; font-size: 14px; color: var(--quiet); } .c-month { margin-top: 2px; } .c-month { grid-template-columns: repeat(7, 1fr); gap: 4px 0; } .c-month li:first-child { grid-column-start: var(--first); } .c-month small { display: none; } .marks { display: flex; min-height: 24px; } .care-grid { gap: 20px 28px; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); } }
+@media (max-width: 899px) { .care-grid { grid-template-columns: 1fr; } .shelves { gap: 26px; } .shelves.eve #c-pm { order: -1; } #c-hair { align-self: stretch; margin-top: 14px; } }
+@media (max-width: 699px) {
+  .shelves { padding: 0; } .shelf { --row: 196px; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); background: repeating-linear-gradient(transparent 0 128px, var(--ink) 128px 129.6px, transparent 129.6px 136px, var(--line) 136px 137px, transparent 137px var(--row)); } .use { grid-template-rows: 129px auto auto; } .stand { width: 82px; } .ok { top: 97px; left: calc(50% + 12px); } .use > span { font-size: 15.5px; padding: 0 3px; margin-top: 15px; }
+  #c-hair { padding: 22px 22px 10px; border-radius: 34px; } #c-hair .rose { width: 150px; } .cared { padding: 0 4px; margin-top: 34px; } #care > header { flex-wrap: wrap; } .routine h2, .cared h2 { font-size: 24px; } .mores { margin-top: -6px; }
+}
+#v-care .title { min-width: max-content; } #v-care .title > b { white-space: nowrap; } #c-hair .due { text-wrap: pretty; }
+@media (max-width: 699px) { #care > header .link { position: absolute; right: 4px; top: 70px; } #care > header { flex-wrap: nowrap; justify-content: space-between; } }

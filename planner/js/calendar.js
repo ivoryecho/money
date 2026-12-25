@@ -62,7 +62,7 @@ const LOOK = {
 };
 const todo = list => `<li class="pinned todo"><ul>${list.map(x => `<li class="${x.done ? 'done' : ''}">${tickBtn(x)}<button class="k-do" ${key(x)} ${handle(x)}><span>${esc(x.title)}</span>${x.note ? `<small>${esc(x.note)}</small>` : ''}</button>${mark(x.cal)}</li>`).join('')}</ul></li>`;
 const bill = x => card(x, 'receipt', `<span>${x.done ? 'Paid' : 'Bill due'}</span><strong>${esc(x.title)}</strong><b>${rupees(x.amt)}</b>`);
-const shower = x => card(x, `tagged ${x.ahead ? 'ahead-of' : ''}`, `${icon('drop')}<div><strong>Head shower</strong><span>${x.done ? 'Done' : x.late ? `${count(x.late, 'day')} late` : 'and scalp oil'}</span></div>`);
+const shower = x => card(x, `tagged ${x.ahead ? 'ahead-of' : ''}`, `${icon('drop')}<div><strong>${esc(x.title)}</strong><span>${x.done ? 'Done' : x.late ? `${count(x.late, 'day')} late` : 'and scalp oil'}</span></div>`);
 const ends = x => card(x, 'p-slip work', `<strong>${esc(x.title)}</strong><span>${mark('work')}${x.done ? 'Finished' : 'Project due'}</span>`);
 const photo = x => card(x, 'photo', `<img src="${esc(x.src)}" alt="${esc(x.title)}" draggable="false">${x.title === 'Picture' ? '' : `<span>${esc(x.title)}</span>`}`);
 function pins(list) {
