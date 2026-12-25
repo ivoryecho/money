@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { care, setCare, flipDay, hair, hairNext, headline, yearlyNext, streak, rupees, padState, coming } from '../js/logic.js';
+import { wash, care, setCare, flipDay, hair, hairNext, headline, yearlyNext, streak, rupees, padState, coming } from '../js/logic.js';
 import { parse } from '../js/parse.js'; import { blank, sample } from '../js/sample.js';
 const T = '2026-12-25'; // a Friday
 const S = sample(T), p = s => parse(s, S, T);
@@ -76,13 +76,18 @@ test('skin routines: now and then steps never hold it up, and old days keep thei
   s.care.pm.push({ id: 'd', name: 'Lip balm' }); assert.equal(care(s, T, 'pm', T).all, false); assert.equal(care(s, T, 'pm', '2026-12-26').all, true);
   setCare(day, s.care.pm, 'pm', []); assert.equal(day.care.pm, undefined);
 });
-test('logging a head shower for an earlier day keeps the count right, and masks never schedule', () => {
+test('logging a head shower for an earlier day keeps the count right, and serum and straightening never move it', () => {
   const s = blank(T); s.hair.log = ['2026-12-25']; s.hair.log = flipDay(s.hair.log, '2026-12-22'); assert.equal(hair(s, T).due, '2026-12-28');
-  s.hair.mask = flipDay(s.hair.mask, '2026-12-27'); assert.equal(hair(s, '2026-12-27').due, '2026-12-28');
+  s.hair.iron = flipDay(s.hair.iron, '2026-12-27'); s.parlour.hair = ['2026-12-27']; assert.equal(hair(s, '2026-12-27').due, '2026-12-28');
   s.hair.log = flipDay(s.hair.log, '2026-12-25'); assert.equal(hair(s, T).due, '2026-12-25');
   s.settings.hair = 4; assert.equal(hair(s, T).due, '2026-12-26');
 });
 test('quick add for self-care', () => {
-  assert.deepEqual([p('hair mask').to, p('hair mask yesterday').date, p('did my hair mask').sure], ['mask', '2026-12-24', true]);
-  assert.deepEqual([p('morning skin done').part, p('evening skincare').to, p('night routine').part], ['am', 'care', 'pm']); assert.notEqual(p('buy hair mask').to, 'mask'); assert.equal(p('head shower yesterday').to, 'hair');
+  assert.deepEqual([p('hair serum').to, p('hair serum yesterday').date, p('straightened my hair').to, p('straightened hair yesterday').date], ['serum', '2026-12-24', 'iron', '2026-12-24']);
+  assert.deepEqual(p('got a facial and a manicure on 20 nov').kinds, ['facial', 'mani']); assert.equal(p('got a facial and a manicure on 20 nov').date, '2026-11-20'); assert.equal(p('pedicure done').to, 'parlour'); assert.equal(p('haircut yesterday').kinds[0], 'hair');
+  assert.equal(p('facial tue 4pm').to, 'event'); assert.equal(p('facial tomorrow').to, 'event'); assert.equal(p('haircut sat 11am').to, 'event'); assert.equal(p('buy hair serum').to === 'serum', false);
+  assert.deepEqual([p('morning skin done').part, p('evening skincare').to, p('night routine').part], ['am', 'care', 'pm']); assert.equal(p('head shower yesterday').to, 'hair');
+});
+test('taking a head shower back takes its serum too', () => {
+  const s = blank(T); wash(s, T); s.hair.serum = [T]; assert.equal(hair(s, T).due, '2026-12-28'); wash(s, T); assert.deepEqual([s.hair.log, s.hair.serum], [[], []]);
 });

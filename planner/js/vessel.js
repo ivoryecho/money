@@ -11,6 +11,13 @@ const DRAW = {
   stick: ['M30 82H50V113Q50 117.500 46 117.500H34Q30 117.500 30 113z', '<path class="paper" d="M33 82V71H47V82"/><path class="paper" d="M35 71V60Q37 53.500 45 53V71z"/><path class="hair" d="M34.500 90v18M39 90v10"/>'],
   sachet: ['M18 54L22 57 26.500 54 31 57 35.500 54 40 57 44.500 54 49 57 53.500 54 58 57 62 54V117.500H18z', '<path class="hair" d="M18 63H62"/><path d="M40 73Q52 73 51.500 87 50.500 103 40 106 29.500 103 28.500 87 28 73 40 73z"/><path class="hair" d="M33 85q2.500-2 5 0M42 85q2.500-2 5 0M36.500 96q3.500 2 7 0"/>'],
 };
+// At the parlour: a bowl and brush, a bottle of polish, a foot bath.
+export const PLACE = {
+  facial: '<path class="liq" d="M10 82H70Q69 104 54 111V117.500H26V111Q11 104 10 82z"/><path class="paper" d="M61 82L71 45Q73.500 40 76 42T76 48L67 82"/><path class="hair" d="M66 82q-1-6 2-9M20 92q3 8 9 12M28 111H52M8 82H72"/><path d="M8 82H72"/><path class="hair" d="M24 74q3-4 0-8t0-8M38 74q3-4 0-8t0-8"/>',
+  mani: '<path class="liq" d="M24 80Q24 72 32 72H48Q56 72 56 80V110Q56 117.500 48 117.500H32Q24 117.500 24 110z"/><path class="paper" d="M33 72L34.500 30Q40 26 45.500 30L47 72z"/><path class="hair" d="M38 34L37 66M40 72V100M37.500 94Q40 104 42.500 94z M30 82v12M34 72h12"/>',
+  pedi: '<path class="liq" d="M8 84H72L66 112Q65 117.500 59 117.500H21Q15 117.500 14 112z"/><path class="paper" d="M5 78H75V84H5z"/><path class="hair" d="M20 98q5-4 10 0t10 0 10 0 10 0M24 106q5-4 10 0t10 0 10 0"/><path class="paper" d="M46 78V58Q56 55 66 58V78z"/><path class="hair" d="M46 63Q56 60 66 63M46 67Q56 64 66 67"/><path class="dot" d="M20 68v.01M27 60v.01M33 69v.01"/>',
+};
+export const place = k => svg(80, 120, PLACE[k], 'vessel');
 const NAME = { pump: 'Pump', dropper: 'Dropper', jar: 'Jar', tube: 'Tube', sunny: 'Sunscreen', bottle: 'Bottle', spray: 'Spray', stick: 'Balm', sachet: 'Mask' };
 export const KINDS = Object.keys(DRAW), kindName = k => NAME[k];
 const BY = [[/\b(spf|sun ?screen|sun ?block|sun)\b/, 'sunny'], [/\b(lip|balm|stick)\b/, 'stick'], [/\b(sheet mask|face mask|face pack|peel|sachet|patch(es)?)\b/, 'sachet'], [/\b(mist|spray|rose ?water)\b/, 'spray'], [/\b(serum|oil|drops|ampoule|vitamin|niacinamide|hyaluronic|retinol|retinal|acid|aha|bha|peptides?)\b/, 'dropper'],

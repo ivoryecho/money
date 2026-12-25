@@ -20,6 +20,12 @@ export function setCare(day, steps, part, ids) {
   const must = steps.filter(s => !s.loose), all = { ...day.care }; if (ids.length) all[part] = { ids, n: must.filter(s => ids.includes(s.id)).length, of: must.length }; else delete all[part]; day.care = all;
 }
 export const flipDay = (list, d) => list.includes(d) ? list.filter(x => x !== d) : [...list, d].sort();
+// A head shower, done or taken back. Serum goes on right after one, so it goes when the shower goes.
+export function wash(S, d, yes = !S.hair.log.includes(d)) { if (S.hair.log.includes(d) !== yes) S.hair.log = flipDay(S.hair.log, d); if (!yes) S.hair.serum = S.hair.serum.filter(x => x !== d); }
+// Trips to the parlour. Only marked when they happen, never planned from here.
+export const PARLOUR = [['facial', 'Facial'], ['mani', 'Manicure'], ['pedi', 'Pedicure'], ['hair', 'Hair']];
+export const lastOf = (list, today) => list.filter(d => d <= today).at(-1) || null;
+export const wentFor = (S, d) => PARLOUR.filter(([k]) => S.parlour[k].includes(d)).map(([, n], i) => i ? n.toLowerCase() : n).join(', ').replace(/, ([^,]*)$/, ' and $1');
 
 export const yearlyNext = (d, today) => { let y = +today.slice(0, 4); for (;; y++) { const m = `${y}-${d.slice(5, 7)}`, k = `${m}-${String(Math.min(+d.slice(8), dim(m))).padStart(2, '0')}`; if (k >= today && k >= d) return k; } };
 // Does it fall on this day? every is 'week' or 'month'. offs were cancelled and stay in view, skips moved or never happened.

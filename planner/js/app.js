@@ -62,7 +62,7 @@ function rings() {
 function clearAll() { const back = commit(S => { const keep = { boxes: S.boxes, settings: S.settings, covers: S.covers }, own = real(S); for (const k in S) delete S[k]; Object.assign(S, blank(today()), keep, own); }); scrollTo({ top: 0, behavior: 'smooth' }); toast('Cleared. What you added at work is still here.', back); }
 // The phone's bottom bar has room for four. Everything else lives behind More.
 function more() {
-  sheet('More', `<ul class="mores">${[['care', 'Self-care', 'Skin, hair and masks'], ['settings', 'Settings', 'Boxes on Today, my day']].map(([k, n, s]) => `<li><button data-to="${k}">${icon(k)}<span><b>${n}</b><small>${s}</small></span></button></li>`).join('')}</ul>`, el => on(el, 'click', '[data-to]', b => b.dataset.to === 'settings' ? settings() : (closeSheet(), go('care'))));
+  sheet('More', `<ul class="mores">${[['care', 'Self-care', 'Skin, hair and parlour'], ['settings', 'Settings', 'Boxes on Today, my day']].map(([k, n, s]) => `<li><button data-to="${k}">${icon(k)}<span><b>${n}</b><small>${s}</small></span></button></li>`).join('')}</ul>`, el => on(el, 'click', '[data-to]', b => b.dataset.to === 'settings' ? settings() : (closeSheet(), go('care'))));
 }
 function settings() {
   const S = store.S, s = S.settings, num = (n, l, min, max) => field(l, `<input name="${n}" type="number" inputmode="numeric" min="${min}" max="${max}" value="${s[n]}">`), hr = (n, a, b) => `<select name="${n}">${Array.from({ length: b - a + 1 }, (_, i) => a + i).map(h => `<option value="${h}" ${h === s[n] ? 'selected' : ''}>${h % 12 || 12} ${h % 24 < 12 ? 'am' : 'pm'}</option>`).join('')}</select>`;

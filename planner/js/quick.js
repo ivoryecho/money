@@ -15,7 +15,8 @@ function put(p) {
   if (p.to === 'pill') { const was = openDay(store.S, T).pills[p.id]; commit(S => D(S).pills[p.id] ??= Math.floor(nowMin())); return S => { if (was == null) delete D(S).pills[p.id]; }; }
   if (p.to === 'habit') { const had = openDay(store.S, T).habits.includes(p.id); commit(S => { if (!had) D(S).habits.push(p.id); }); return S => { if (!had) D(S).habits = D(S).habits.filter(x => x !== p.id); }; }
   if (p.to === 'hair') { const d = p.date || T, had = store.S.hair.log.includes(d); commit(S => { if (!had) S.hair.log = [...S.hair.log, d].sort(); }); return S => { if (!had) S.hair.log = S.hair.log.filter(x => x !== d); }; }
-  if (p.to === 'mask') { const d = p.date || T, had = store.S.hair.mask.includes(d); if (!had) commit(S => S.hair.mask = flipDay(S.hair.mask, d)); return S => { if (!had) S.hair.mask = S.hair.mask.filter(x => x !== d); }; }
+  if (p.to === 'iron' || p.to === 'serum') { const k = p.to, d = p.date || T, had = store.S.hair[k].includes(d); if (!had) commit(S => S.hair[k] = flipDay(S.hair[k], d)); return S => { if (!had) S.hair[k] = S.hair[k].filter(x => x !== d); }; }
+  if (p.to === 'parlour') { const d = p.date || T, fresh = p.kinds.filter(k => !store.S.parlour[k].includes(d)); commit(S => fresh.forEach(k => S.parlour[k] = flipDay(S.parlour[k], d))); return S => fresh.forEach(k => S.parlour[k] = S.parlour[k].filter(x => x !== d)); }
   if (p.to === 'care') { const was = store.S.days[T]?.care?.[p.part]?.ids || []; commit(S => setCare(D(S), S.care[p.part], p.part, [...new Set([...was, ...S.care[p.part].filter(s => !s.loose).map(s => s.id)])])); return S => setCare(D(S), S.care[p.part], p.part, was); }
   if (p.to === 'buy') { const add = p.items.map(text => ({ id: uid(), text, done: null })); commit(S => S.buy.push(...add)); return without('buy', add.map(x => x.id)); }
   const id = uid();

@@ -1,7 +1,8 @@
 // My plan: top 3, today's list, things to buy, habits.
 import { store, commit, today, uid, openDay, dayOf } from './store.js';
 import { live, jobOf } from './jobs.js';
-import { todayTasks, myList, streak, hair, flip, taskNote } from './logic.js';
+import { todayTasks, myList, streak, hair, wash, flipDay, flip, taskNote } from './logic.js';
+const HAIR = ['hair', 'serum']; // these two come from Self-care, not from the tasks
 import { add, weekday, near, short, long } from './dates.js';
 import { icon, mark } from './ink.js';
 import { $, $$, esc, on, toast, keyed, setText, sortable } from './ui.js';
@@ -15,8 +16,8 @@ export const list = {
   html: () => `<header><h2>Today’s list</h2><p class="left"></p></header><h3>Top 3</h3><ol class="tasks top"></ol><p class="spot">Drag a task up here, or tap one and choose it.</p><h3 class="then">Then</h3><ol class="tasks rest"></ol><form class="new"><button class="tick" aria-label="Add task">${icon('add')}</button><input name="t" id="new-task" placeholder="Add a task" autocomplete="off" enterkeyhint="done" aria-label="Add a task"></form><div class="buys"><h3>To buy</h3><ul class="tasks buy"></ul></div>`,
   mount(el) {
     const flipBuy = id => commit(S => { const t = S.buy.find(x => x.id === id); t.done = t.done ? null : today(); });
-    on(el, 'click', '.tasks .tick', b => { const li = b.closest('li'), id = li.dataset.k; if (id === 'hair') { const h = hair(store.S, today()); commit(S => h.doneToday ? S.hair.log.pop() : S.hair.log.push(today())); if (!h.doneToday) toast(`Next head shower is ${near(hair(store.S, today()).due, today())}, ${short(hair(store.S, today()).due)}.`); } else li.parentNode.classList.contains('buy') ? flipBuy(id) : flipTask(id); });
-    on(el, 'click', '.top .txt, .rest .txt', b => { const id = b.closest('li').dataset.k; if (id !== 'hair') editTask(id); });
+    on(el, 'click', '.tasks .tick', b => { const li = b.closest('li'), id = li.dataset.k; if (id === 'hair') { const h = hair(store.S, today()); commit(S => wash(S, today(), !h.doneToday)); if (!h.doneToday) toast(`Next head shower is ${near(hair(store.S, today()).due, today())}, ${short(hair(store.S, today()).due)}.`); } else if (id === 'serum') commit(S => S.hair.serum = flipDay(S.hair.serum, today())); else li.parentNode.classList.contains('buy') ? flipBuy(id) : flipTask(id); });
+    on(el, 'click', '.top .txt, .rest .txt', b => { const id = b.closest('li').dataset.k; if (!HAIR.includes(id)) editTask(id); });
     on(el, 'click', '.buy .txt', b => { const id = b.closest('li').dataset.k, back = commit(S => S.buy = S.buy.filter(x => x.id !== id)); toast('Taken off the list.', back); });
     $('.new', el).onsubmit = e => { e.preventDefault(); const i = e.target.t, v = i.value.trim(); if (!v) return i.focus(); addTask({ text: v }); i.value = ''; };
     sortable(el, '.tasks.top, .tasks.rest', 'li', li => { const toTop = li.parentNode.classList.contains('top'), t = store.S.tasks.find(x => x.id === li.dataset.k); if (toTop && !t?.top && topFull()) { toast('Your top 3 is full. Drag one out first.'); this.redo(el); return; }
@@ -26,7 +27,8 @@ export const list = {
   update(el) {
     const T = today(), S = store.S, all = todayTasks(S, T), h = hair(S, T), top = all.filter(t => t.top), rest = all.filter(t => !t.top);
     if (h.doneToday || h.isDue) rest.unshift({ id: 'hair', text: 'Head shower and scalp oil', cal: 'home', date: T, done: h.doneToday ? T : null, note: h.doneToday ? '' : h.late ? `${h.late} ${h.late === 1 ? 'day' : 'days'} late` : '' });
-    keyed($('.top', el), top, t => t.id, row, paint); keyed($('.rest', el), rest, t => t.id, row, (li, t) => { paint(li, t); $('.grip', li).style.visibility = t.id === 'hair' ? 'hidden' : ''; });
+    if (h.doneToday) rest.splice(1, 0, { id: 'serum', text: 'Hair serum', cal: 'home', date: T, done: S.hair.serum.includes(T) ? T : null, note: S.hair.serum.includes(T) ? '' : 'Right after the wash' });
+    keyed($('.top', el), top, t => t.id, row, paint); keyed($('.rest', el), rest, t => t.id, row, (li, t) => { paint(li, t); $('.grip', li).style.visibility = HAIR.includes(t.id) ? 'hidden' : ''; });
     const buy = S.buy.filter(b => !b.done || b.done === T); keyed($('.buy', el), buy, b => b.id, row, (li, b) => { paint(li, { ...b, date: T, pri: 0 }); $('.txt', li).setAttribute('aria-label', `Take ${b.text} off the list`); $('.grip', li).hidden = true; }); $('.buys', el).hidden = !buy.length;
     $('.spot', el).hidden = top.length > 0; const n = [...top, ...rest].filter(t => !t.done).length, any = top.length + rest.length;
     setText($('.left', el), !any ? 'Nothing here yet.' : !n ? 'All done. Rest now.' : n === 1 ? 'One thing left.' : `${n} things left. One at a time.`);
@@ -38,7 +40,7 @@ export function flipTask(id) {
   else if (t.makes && t.done) toast('All of them are marked done. Tick each one when it goes out.', back);
 }
 export function addTask(v) { const id = uid(); commit(S => S.tasks.push({ id, cal: 'home', date: today(), done: null, top: false, pri: 0, ord: Math.max(0, ...S.tasks.map(t => t.ord)) + 1, ...v })); return id; }
-export const listCount = () => { const T = today(), a = todayTasks(store.S, T), h = hair(store.S, T), x = h.doneToday || h.isDue ? 1 : 0; return [a.filter(t => t.done).length + (h.doneToday ? 1 : 0), a.length + x]; };
+export const listCount = () => { const T = today(), a = todayTasks(store.S, T), h = hair(store.S, T), x = h.doneToday || h.isDue ? 1 : 0; return [a.filter(t => t.done).length + (h.doneToday ? 1 : 0) + (h.doneToday && store.S.hair.serum.includes(T) ? 1 : 0), a.length + x + (h.doneToday ? 1 : 0)]; };
 
 // My list: personal things to get to, with or without a date.
 export const mine = {

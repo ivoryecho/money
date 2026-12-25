@@ -1,9 +1,9 @@
 // Self-care: a morning shelf, an evening shelf, and hair. Also the small shelf on Today.
 import { store, commit, today, dayOf, openDay, uid } from './store.js';
-import { care as routine, setCare, partNow, hair, flipDay } from './logic.js';
+import { care as routine, setCare, partNow, hair, wash, flipDay, PARLOUR, lastOf, wentFor } from './logic.js';
 import { add, addM, diff, dim, long, short, near, monthName, nowMin, pad, weekday, ym, n as dayNo } from './dates.js';
 import { icon } from './ink.js';
-import { vessel, kindOf, kindName, KINDS, rose } from './vessel.js';
+import { vessel, place, kindOf, kindName, KINDS, rose } from './vessel.js';
 import { $, $$, esc, on, calm, keyed, setText, seg, sheet, closeSheet, toast, field, sortable } from './ui.js';
 const PART = { am: 'Morning', pm: 'Evening' }, days = n => `${n} ${n === 1 ? 'day' : 'days'}`;
 
@@ -20,7 +20,7 @@ function tip(b) {
   if (calm()) return; const v = $('.vessel', b); v.getAnimations().forEach(a => a.cancel());
   v.animate([{ transform: 'none' }, { transform: 'translate(-4px,-16px) rotate(-7deg)', offset: .25 }, { transform: 'translate(-2px,-18px) rotate(-38deg)', offset: .55 }, { transform: 'translate(0,-8px) rotate(-4deg)', offset: .82 }, { transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.3,.7,.3,1)' });
 }
-const wireShelf = el => on(el, 'click', '.use', b => {
+const wireShelf = el => on(el, 'click', '.use:not([data-trip])', b => {
   const part = b.closest('.shelf').dataset.part, id = b.closest('li').dataset.k, { ids } = routine(store.S, today(), part, today()), had = ids.includes(id); if (!had) tip(b);
   commit(S => setCare(openDay(S, today()), S.care[part], part, had ? ids.filter(x => x !== id) : [...ids, id]));
 });
@@ -50,7 +50,7 @@ export const care = {
 };
 
 /* Hair */
-const washed = d => commit(S => { if (!S.hair.log.includes(d)) S.hair.log = flipDay(S.hair.log, d); });
+const washed = d => commit(S => wash(S, d, true));
 const nextSaid = () => { const h = hair(store.S, today()); return h.late ? `That still leaves it ${days(h.late)} late.` : `Next head shower is ${near(h.due, today())}, ${short(h.due)}.`; };
 function otherDay() {
   sheet('Head shower', `<form>${field('The day you did it', `<input type="date" name="date" value="${add(today(), -1)}" max="${today()}" required>`)}<p class="err" role="alert"></p><p class="note">The next one is counted from this day.</p><footer><span></span><button class="btn main">Save</button></footer></form>`, el => {
@@ -58,31 +58,48 @@ function otherDay() {
   });
 }
 
+/* The parlour. One trip can be for more than one thing, so all four are on the same sheet. */
+const LONG = { facial: 'Facial', mani: 'Manicure', pedi: 'Pedicure', hair: 'Hair at the parlour' };
+const ago = d => { const k = diff(d, today()); return k === 0 ? 'today' : k === 1 ? 'yesterday' : k < 14 ? `${k} days ago` : k < 63 ? `${Math.round(k / 7)} weeks ago` : `${Math.round(k / 30.4)} months ago`; };
+function trip(k) {
+  const T = today(), draw = el => { const l = [...store.S.parlour[k]].reverse(); $('.went-on', el).innerHTML = l.length ? l.map(d => `<li><b>${short(d)}${d.slice(0, 4) === T.slice(0, 4) ? '' : ` ${d.slice(0, 4)}`}</b><span>${weekday(d)}, ${ago(d)}</span><button type="button" class="round" data-off="${d}" aria-label="Remove ${long(d)}">${icon('close')}</button></li>`).join('') : '<li class="note">No trips marked yet.</li>'; };
+  sheet(LONG[k], `<form>${field('The day you went', `<input type="date" name="date" value="${T}" max="${T}" required>`)}<fieldset><legend>What you had done</legend><div class="wd">${PARLOUR.map(([id, n]) => `<label><input type="checkbox" name="k" value="${id}" ${id === k ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div></fieldset><p class="err" role="alert"></p><footer><span></span><button class="btn main">Save</button></footer></form><h3>Every time so far</h3><ul class="went-on"></ul>`, el => {
+    const f = $('form', el); draw(el); on(el, 'click', '[data-off]', b => { const d = b.dataset.off, back = commit(S => S.parlour[k] = S.parlour[k].filter(x => x !== d)); draw(el); toast('Taken out.', () => { back(); if (el.isConnected) draw(el); }); });
+    f.onsubmit = e => { e.preventDefault(); const d = f.date.value, ks = $$('[name=k]:checked', f).map(i => i.value); if (!d || d > T) return $('.err', f).textContent = 'Pick today or a day before it.'; if (!ks.length) return $('.err', f).textContent = 'Pick at least one.';
+      const back = commit(S => ks.forEach(x => { if (!S.parlour[x].includes(d)) S.parlour[x] = flipDay(S.parlour[x], d); })); closeSheet(); toast(`Marked for ${near(d, T)}.`, back); };
+  });
+}
+
 /* One day, opened from the month: put right anything that was missed */
 function openDaySheet(d) {
   const S = store.S, T = today(), row = (k, name, is) => `<label class="switch"><span>${name}</span><input type="checkbox" data-k="${k}" ${is ? 'checked' : ''}><i></i></label>`, r = p => routine(S, d, p, T), part = p => { const x = r(p); return x.n && !x.all ? `<small>${x.n} of ${x.of}</small>` : ''; };
-  sheet(d === T ? 'Today' : long(d), `<div class="switches">${row('am', `Morning skin ${part('am')}`, r('am').all)}${row('pm', `Evening skin ${part('pm')}`, r('pm').all)}${row('hair', 'Head shower and scalp oil', S.hair.log.includes(d))}${row('mask', 'Hair mask', S.hair.mask.includes(d))}</div>`, el => el.addEventListener('change', e => {
+  sheet(d === T ? 'Today' : long(d), `<div class="switches"><h3>Skin</h3>${row('am', `Morning skin ${part('am')}`, r('am').all)}${row('pm', `Evening skin ${part('pm')}`, r('pm').all)}${PARLOUR.slice(0, 3).map(([k, n]) => row(k, n, S.parlour[k].includes(d))).join('')}<h3>Hair</h3>${row('wash', 'Head shower and scalp oil', S.hair.log.includes(d))}${row('serum', 'Hair serum', S.hair.serum.includes(d))}${row('iron', 'Straightened hair', S.hair.iron.includes(d))}${row('hair', LONG.hair, S.parlour.hair.includes(d))}</div>`, el => el.addEventListener('change', e => {
     const k = e.target.dataset.k, yes = e.target.checked; $('small', e.target.closest('label'))?.remove();
-    const back = commit(S => { if (k === 'hair') S.hair.log = flipDay(S.hair.log, d); else if (k === 'mask') S.hair.mask = flipDay(S.hair.mask, d); else setCare(openDay(S, d), S.care[k], k, yes ? S.care[k].filter(s => !s.loose || r(k).ids.includes(s.id)).map(s => s.id) : []); });
-    const undo = () => { back(); if ($('#sheet').open) openDaySheet(d); }; toast(k === 'hair' && store.S.hair.log.length ? nextSaid() : 'Saved.', undo);
+    const back = commit(S => { if (k === 'wash') wash(S, d, yes); else if (k === 'serum' || k === 'iron') S.hair[k] = flipDay(S.hair[k], d); else if (S.parlour[k]) S.parlour[k] = flipDay(S.parlour[k], d); else setCare(openDay(S, d), S.care[k], k, yes ? S.care[k].filter(s => !s.loose || r(k).ids.includes(s.id)).map(s => s.id) : []); });
+    if (k === 'wash' && !yes) $('[data-k=serum]', el).checked = false;
+    const undo = () => { back(); if ($('#sheet').open) openDaySheet(d); }; toast(k === 'wash' && store.S.hair.log.length ? nextSaid() : 'Saved.', undo);
   }));
 }
 
 let at = null;
 export const page = {
   html: bar => `<header class="head"><h1 class="title"><b>Self-care</b></h1><p class="sum big"></p><div class="side">${bar}</div></header>
-    <div class="care-grid"><div class="shelves">${['am', 'pm'].map(p => `<section class="routine" id="c-${p}" aria-label="${PART[p]} skin"><header><h2>${PART[p]} skin</h2><span class="left"></span><button class="link" data-steps="${p}">Edit steps</button></header>${shelf(p)}</section>`).join('')}</div>
+    <div class="care-grid"><div class="shelves">${['am', 'pm'].map(p => `<section class="routine" id="c-${p}" aria-label="${PART[p]} skin"><header><h2>${PART[p]} skin</h2><span class="left"></span><button class="link" data-steps="${p}">Edit steps</button></header>${shelf(p)}</section>`).join('')}
+      <section class="routine" id="c-parlour" aria-label="Parlour, for skin"><header><h2>Parlour</h2><span class="left">Usually once a month</span></header><ul class="shelf">${PARLOUR.slice(0, 3).map(([k, n]) => `<li><button class="use" data-trip="${k}"><i class="stand">${place(k)}</i><span>${n}</span><small></small></button></li>`).join('')}</ul></section></div>
     <section class="night" id="c-hair" aria-label="Hair"><h2>Hair</h2>${rose()}<div class="tally"><b></b><span></span></div><p class="due"></p><ol class="run"></ol>
       <div class="acts"><button class="btn main" data-washed></button><button class="btn" data-other>Another day</button></div>
       <div class="line every"><p><b>Every <span></span></b><small>Counted from the day you did it</small></p><button class="round" data-by="-1" aria-label="One day less">${icon('minus')}</button><button class="round" data-by="1" aria-label="One day more">${icon('add')}</button></div>
-      <div class="line mask"><p><b>Hair mask</b><small></small></p><button class="btn" data-mask></button></div></section></div>
+      <div class="line serum"><p><b>Hair serum</b><small></small></p><button class="btn" data-serum></button></div>
+      <div class="line iron"><p><b>Straighten hair</b><small></small></p><button class="btn" data-iron></button></div>
+      <div class="line salon"><p><b>Parlour, for hair</b><small></small></p><button class="btn" data-trip="hair">I went</button></div></section></div>
     <section class="cared" aria-label="The month"><header><h2></h2><span><button class="round" data-m="-1" aria-label="Month before">${icon('back')}</button><button class="round" data-m="1" aria-label="Month after">${icon('on')}</button></span></header><ol class="c-names" aria-hidden="true">${[...'MTWTFSS'].map(x => `<li>${x}</li>`).join('')}</ol><ol class="c-month"></ol>
-      <p class="c-key"><span>${disc(1, 0)}Morning skin</span><span>${disc(0, 1)}Evening skin</span><span><i class="dr">${icon('drop')}</i>Head shower</span><span><i class="dr mk-m">${JAR}</i>Hair mask</span></p></section>`,
+      <p class="c-key"><span>${disc(1, 0)}Morning skin</span><span>${disc(0, 1)}Evening skin</span><span><i class="dr">${icon('drop')}</i>Head shower</span><span><i class="dr">${icon('iron')}</i>Straightened hair</span><span><i class="dr">${icon('mirror')}</i>Parlour</span></p></section>`,
   mount(el) {
     at = ym(today()); wireShelf(el); on(el, 'click', '[data-steps]', b => editSteps(b.dataset.steps)); on(el, 'click', '[data-other]', otherDay);
-    on(el, 'click', '[data-washed]', () => { const T = today(); if (hair(store.S, T).doneToday) { const back = commit(S => S.hair.log = S.hair.log.filter(d => d !== T)); return toast('Taken back.', back); } const back = washed(T); this.pour(el); toast(nextSaid(), back); });
+    on(el, 'click', '[data-washed]', () => { const T = today(); if (hair(store.S, T).doneToday) { const back = commit(S => wash(S, T, false)); return toast('Taken back.', back); } const back = washed(T); this.pour(el); toast(nextSaid(), back); });
     on(el, 'click', '[data-by]', b => commit(S => S.settings.hair = Math.max(1, Math.min(14, S.settings.hair + +b.dataset.by))));
-    on(el, 'click', '[data-mask]', () => { const T = today(), had = store.S.hair.mask.includes(T), back = commit(S => S.hair.mask = flipDay(S.hair.mask, T)); toast(had ? 'Taken back.' : 'Hair mask logged for today.', back); });
+    for (const [k, name] of [['serum', 'Hair serum'], ['iron', 'Straightened hair']]) on(el, 'click', `[data-${k}]`, () => { const T = today(), had = store.S.hair[k].includes(T), back = commit(S => S.hair[k] = flipDay(S.hair[k], T)); toast(had ? 'Taken back.' : `${name}, marked for today.`, back); });
+    on(el, 'click', '[data-trip]', b => trip(b.dataset.trip));
     on(el, 'click', '[data-m]', b => { at = addM(at, +b.dataset.m); this.month(el); }); on(el, 'click', '[data-day]', b => openDaySheet(b.dataset.day));
   },
   pour(el) { const r = $('.rose', el); r.classList.remove('pour'); if (calm()) return; r.getBoundingClientRect(); r.classList.add('pour'); setTimeout(() => r.classList.remove('pour'), 2200); },
@@ -92,21 +109,23 @@ export const page = {
     setText($('.sum.big', el), r.am.all && r.pm.all ? 'Both done. That’s you looked after.' : r.pm.all ? 'Evening is done. Rest well.' : now === 'am' ? (r.am.all ? 'Morning is done.' : r.am.n ? 'Nearly there. One at a time.' : 'Start with the morning.') : r.pm.n ? 'Nearly there. One at a time.' : 'Evening skin, whenever you’re ready.');
     const left = h.due ? diff(T, h.due) : null, box = $('#c-hair', el); box.classList.toggle('late', h.late > 0); box.classList.toggle('wet', h.doneToday);
     const [big, small] = !h.due ? ['When?', ''] : h.late ? [h.late, `${h.late === 1 ? 'day' : 'days'} late`] : !left ? ['Today', ''] : left === 1 ? ['Tomorrow', ''] : [left, 'days to your next head shower']; $('.tally b', el).className = typeof big === 'number' ? 'num' : ''; setText($('.tally b', el), String(big)); setText($('.tally span', el), small);
-    setText($('.due', el), !h.due ? 'Log your last head shower and the next one shows up here.' : h.late ? `It was due ${long(h.due)}. It waits for you.` : `${left > 1 ? long(h.due) : left ? `Head shower on ${long(h.due)}` : 'Head shower'}, with scalp oil the same day.`);
+    setText($('.due', el), !h.due ? 'Log your last head shower and the next one shows up here.' : h.late ? `It was due ${long(h.due)}. It waits for you.` : `${left > 1 ? long(h.due) : left ? `Head shower on ${long(h.due)}` : 'Head shower day'}. Scalp oil first, serum after.`);
     const strip = h.due ? Array.from({ length: Math.max(S.settings.hair, diff(h.last, T)) + 1 }, (_, i) => add(h.last, i)).slice(-8) : [];
     $('.run', el).innerHTML = strip.map(d => `<li class="${[d === h.last && 'did', d === h.due && 'dueon', d === T && 'is', d < T && 'been'].filter(Boolean).join(' ')}"><small>${weekday(d).slice(0, 3)}</small><b>${+d.slice(8)}</b><i>${d === h.last || d === h.due ? icon('drop') : ''}</i><em>${d === h.last ? 'Done' : d === h.due ? 'Due' : ''}</em></li>`).join('');
     setText($('[data-washed]', el), h.doneToday ? 'Undo today' : 'Done today'); $('[data-washed]', el).classList.toggle('main', !h.doneToday); setText($('.every b span', el), S.settings.hair === 1 ? 'day' : `${S.settings.hair} days`); $('[data-by="-1"]', el).disabled = S.settings.hair <= 1; $('[data-by="1"]', el).disabled = S.settings.hair >= 14;
-    const m = S.hair.mask.filter(d => d <= T).at(-1), ago = m && diff(m, T); setText($('.mask small', el), !m ? 'Whenever you feel like it' : ago === 0 ? 'Done today' : ago === 1 ? 'Last one yesterday' : `Last one ${ago} days ago, ${short(m)}`); setText($('[data-mask]', el), ago === 0 ? 'Undo today' : 'Log a mask');
+    const say = (q, t) => setText($(q, el), t), last = l => { const d = lastOf(l, T); return d && `${diff(d, T) < 2 ? `Last time ${ago(d)}` : `${short(d)}, ${ago(d)}`}`; }, serum = S.hair.serum.includes(T), iron = S.hair.iron.includes(T);
+    say('.serum small', serum ? 'Done today' : h.doneToday ? 'Now, right after the wash' : `Right after the ${h.due && !h.late && left > 0 ? `next wash, ${near(h.due, T)}` : 'wash'}`); $('[data-serum]', el).hidden = !h.doneToday && !serum; say('[data-serum]', serum ? 'Undo' : 'It’s on'); $('[data-serum]', el).classList.toggle('main', h.doneToday && !serum);
+    say('.iron small', iron ? 'Done today' : last(S.hair.iron) || 'Whenever you do it'); say('[data-iron]', iron ? 'Undo' : 'Did it today'); say('.salon small', last(S.parlour.hair)?.replace('Last time ', 'You went ') || 'Usually once a month');
+    for (const [k] of PARLOUR.slice(0, 3)) { const d = lastOf(S.parlour[k], T); say(`#c-parlour [data-trip=${k}] small`, d ? `${short(d)}, ${ago(d)}` : 'Not marked yet'); }
     this.month(el);
   },
   month(el) {
     const S = store.S, T = today(), h = hair(S, T), ahead = new Set(); if (h.due) for (let d = h.due < T ? T : h.due, end = `${at}-31`; d <= end; d = add(d, S.settings.hair)) ahead.add(d);
     setText($('.cared h2', el), monthName(at, true)); const ol = $('.c-month', el); ol.style.setProperty('--first', (dayNo(`${at}-01`) + 3) % 7 + 1); ol.style.setProperty('--n', dim(at));
-    ol.innerHTML = Array.from({ length: dim(at) }, (_, i) => { const d = `${at}-${pad(i + 1)}`, f = p => { const x = routine(S, d, p, T); return x.of ? Math.min(1, x.n / x.of) : 0; }, am = f('am'), pm = f('pm'), shower = S.hair.log.includes(d), mask = S.hair.mask.includes(d), say = [am && (am < 1 ? 'some of the morning' : 'morning skin'), pm && (pm < 1 ? 'some of the evening' : 'evening skin'), shower && 'head shower', mask && 'hair mask', ahead.has(d) && 'head shower expected'].filter(Boolean).join(', ') || (d > T ? '' : 'nothing logged');
-      const in_ = `<small>${weekday(d)[0]}</small><b>${i + 1}</b>${d > T ? '<svg class="disc-d"></svg>' : disc(am, pm)}<span class="marks">${shower ? `<i class="dr">${icon('drop')}</i>` : ahead.has(d) ? `<i class="dr soon">${icon('drop')}</i>` : ''}${mask ? `<i class="dr mk-m">${JAR}</i>` : ''}</span>`;
+    ol.innerHTML = Array.from({ length: dim(at) }, (_, i) => { const d = `${at}-${pad(i + 1)}`, f = p => { const x = routine(S, d, p, T); return x.of ? Math.min(1, x.n / x.of) : 0; }, am = f('am'), pm = f('pm'), shower = S.hair.log.includes(d), iron = S.hair.iron.includes(d), went = wentFor(S, d), say = [am && (am < 1 ? 'some of the morning' : 'morning skin'), pm && (pm < 1 ? 'some of the evening' : 'evening skin'), shower && 'head shower', S.hair.serum.includes(d) && 'hair serum', iron && 'straightened hair', went.length && `parlour for ${went.toLowerCase()}`, ahead.has(d) && 'head shower expected'].filter(Boolean).join(', ') || (d > T ? '' : 'nothing logged');
+      const in_ = `<small>${weekday(d)[0]}</small><b>${i + 1}</b>${d > T ? '<svg class="disc-d"></svg>' : disc(am, pm)}<span class="marks">${shower ? `<i class="dr">${icon('drop')}</i>` : ahead.has(d) ? `<i class="dr soon">${icon('drop')}</i>` : ''}${iron ? `<i class="dr">${icon('iron')}</i>` : ''}${went.length ? `<i class="dr">${icon('mirror')}</i>` : ''}</span>`;
       return `<li class="${d === T ? 'is' : ''}">${d > T ? `<div role="img" aria-label="${long(d)}${say && ', ' + say}">${in_}</div>` : `<button data-day="${d}" aria-label="${long(d)}, ${say}">${in_}</button>`}</li>`; }).join('');
   },
 };
 // A day as a small disc: the left half is the morning, the right half the evening. A half that is partly done fills from the bottom.
-const JAR = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v6q0 3-3 3H8q-3 0-3-3zM4 7h16v4H4z"/></svg>';
 function disc(am, pm) { const half = (f, s) => { if (!f) return ''; const y = 9 - 18 * f, x = Math.sqrt(81 - y * y) * s; return `<path class="${s < 0 ? 'h-am' : 'h-pm'}" d="M0 9A9 9 0 0 ${s < 0 ? 1 : 0} ${x.toFixed(1)} ${y.toFixed(1)}L0 ${y.toFixed(1)}z"/>`; }; return `<svg class="disc-d" viewBox="-11 -11 22 22" aria-hidden="true">${half(am, -1)}${half(pm, 1)}<circle r="9"/><path d="M0-9V9"/></svg>`; }

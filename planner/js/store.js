@@ -21,7 +21,7 @@ export async function load() {
   d.boxes.forEach((b, i) => { if (!store.S.boxes.some(x => x.id === b.id)) store.S.boxes.splice(store.S.boxes.findIndex(x => x.id === d.boxes[i - 1]?.id) + 1, 0, b); });
   // The order of Today changed once, on 25 December 2026. Older planners take the new one; what was switched off stays off.
   if (store.S.settings?.order !== 2) store.S.boxes = d.boxes.map(b => ({ id: b.id, on: store.S.boxes.find(x => x.id === b.id)?.on ?? true }));
-  store.S.hair.mask ||= [];
+  store.S.hair.serum ||= []; store.S.hair.iron ||= [];
   store.S.settings = { ...d.settings, ...store.S.settings, order: 2 };
   const ran = store.S.patches ||= []; for (const p of patches) if (!ran.includes(p.id)) { p.run(store.S, today()); ran.push(p.id); save(); }
   navigator.storage?.persist?.().catch(() => {});

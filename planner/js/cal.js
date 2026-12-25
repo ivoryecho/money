@@ -1,6 +1,6 @@
 // The calendar's rules, with no drawing in them: what falls on which day, from wherever it lives.
 import { add, n, ym, dim, on, addM, clock } from './dates.js';
-import { hair, falls, single, yearsText, yearsOf, taskNote } from './logic.js';
+import { hair, wentFor, falls, single, yearsText, yearsOf, taskNote } from './logic.js';
 import { off } from './jobs.js';
 import { isFeast } from './feast.js';
 
@@ -46,8 +46,9 @@ export function spread(S, from, to, today, show = { work: true, home: true }) {
     for (const b of S.money.bills) put(b.date, { kind: 'bill', id: b.id, title: b.title, cal: 'home', amt: b.amt, done: !!b.paid });
     for (const p of S.pins) if (p.type) put(p.date, { kind: 'card', type: p.type, id: p.id, title: p.text, cal: 'home', from: p.from, state: p.state || 0, items: p.items, done: p.type === 'parcel' ? p.state === 2 : p.items.length > 0 && p.items.every(i => i.done) }); else put(p.date, { kind: 'pin', id: p.id, title: p.text || 'Picture', cal: 'home', src: p.src });
     // Done days are facts. The ones ahead count from the last real one, and wait on today if it is late.
-    for (const d of S.hair.log) put(d, { kind: 'hair', id: 'hair', title: 'Head shower', cal: 'home', done: true });
-    for (const d of S.hair.mask || []) put(d, { kind: 'hair', id: 'mask', title: 'Hair mask', cal: 'home', done: true });
+    for (const d of S.hair.log) put(d, { kind: 'hair', id: 'hair', title: 'Head shower', cal: 'home', done: true, sub: S.hair.serum?.includes(d) ? 'Done, with serum' : '' });
+    for (const d of S.hair.iron || []) put(d, { kind: 'hair', id: 'iron', title: 'Straightened hair', cal: 'home', done: true });
+    for (const d of new Set(Object.values(S.parlour || {}).flat())) put(d, { kind: 'hair', id: 'parlour', title: 'Parlour', cal: 'home', done: true, sub: wentFor(S, d) });
     const h = hair(S, today); if (h.due) { let d = h.due < today ? today : h.due; put(d, { kind: 'hair', id: 'hair', title: 'Head shower', cal: 'home', next: true, late: h.late }); while ((d = add(d, S.settings.hair)) <= to) put(d, { kind: 'hair', id: 'hair', title: 'Head shower', cal: 'home', ahead: true }); }
   }
   const lead = x => x.look === 'holiday' ? 3 : x.look === 'wedding' ? (x.len ? 1 : 2) : 0;

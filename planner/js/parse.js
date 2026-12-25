@@ -34,14 +34,20 @@ function findTime(t) {
 }
 const isFood = s => { const w = s.toLowerCase().replace(/[^a-z\s-]/g, ' ').split(/\s+/).filter(x => x && !new RegExp(`^(${UNITS}|and|of|some|more|a|the|fresh|brown|white|green|red|baby|sweet|powder|leaves)$`).test(x)); return w.length > 0 && w.length <= 3 && w.every(x => FOOD.has(x) || FOOD.has(x.replace(/s$/, ''))); };
 
-// Returns { to, sure, ... }. "to" is one of: water, sleep, pill, hair, mask, care, habit, money, buy, event, task.
+// Returns { to, sure, ... }. "to" is one of: water, sleep, pill, hair, serum, iron, parlour, care, habit, money, buy, event, task.
 export function parse(line, S, today) {
   const raw = line.trim().replace(/^[-*•]\s*/, ''); let t = raw, m; const low = raw.toLowerCase();
   if (!raw) return null;
   if ((m = low.match(/^(?:drank |had |\+ ?)?(\d{1,2}|a|one|two|three|four)? ?(?:glass(?:es)?|cups?)(?: (?:of )?water)?$/)) || (m = low.match(/^(?:drank |had )?(?:some )?water()$/))) return { to: 'water', sure: true, n: +({ a: 1, one: 1, two: 2, three: 3, four: 4 }[m[1]] || m[1] || 1) };
   if ((m = low.match(/^(?:drank |had )?(\d{2,4}) ?ml(?: (?:of )?water)?$/)) || (m = low.match(/^(?:drank |had )?(\d(?:\.\d+)?) ?(?:l|litres?)(?: of)? water$/))) return { to: 'water', sure: true, n: Math.max(1, Math.round((low.includes('ml') ? +m[1] : m[1] * 1000) / S.settings.glass)) };
   if ((m = low.match(/^(?:slept|sleep)(?: for)? (\d{1,2})(?:[.:](\d{1,2}))? ?(?:h|hr|hrs|hours?)?(?: ?(\d{1,2}) ?(?:m|min|mins)?)?$/)) || (m = low.match(/^(\d{1,2})(?:\.(\d))? ?(?:h|hrs?|hours?)(?: ?(\d{1,2}) ?(?:m|mins?)?)?(?: of)? sleep$/))) { const dot = low.includes('.') ? +`0.${m[2] || 0}` * 60 : +(m[2] || 0), v = Math.round((m[1] * 60 + dot + +(m[3] || 0)) / 15) * 15; if (v <= 720) return { to: 'sleep', sure: true, min: v }; }
-  if ((m = low.match(/^(?:done |did |had |used )?(?:a |my )?hair ?mask(?: done)?(?: (.+))?$/))) { if (!m[1]) return { to: 'mask', sure: true }; const d = findDate(m[1], today, true); if (d && d.date <= today && !tidy(d.rest)) return { to: 'mask', sure: true, date: d.date }; }
+  { // Hair and parlour days: "straightened my hair", "hair serum yesterday", "got a facial and a manicure on 20 nov"
+    const f = findDate(low, today, true), when = f && f.date <= today ? f.date : null, w = (when ? f.rest : low).replace(/\s+/g, ' ').trim(), at = when ? { date: when } : {};
+    if (/^(?:i )?(?:just )?(?:straightened|ironed) (?:my )?hair$|^(?:did )?(?:hair )?straighten(?:ing|ed)?(?: (?:my )?hair)?(?: done)?$/.test(w) && (when || !f)) return { to: 'iron', sure: true, ...at };
+    if (/^(?:i )?(?:put on |applied |used |did )?(?:my )?hair ?serum(?: done| on)?$/.test(w) && (when || !f)) return { to: 'serum', sure: true, ...at };
+    const went = /^(?:i )?(?:just )?(?:went|got|had|did|done)\b/.test(w) || /\bdone$/.test(w), past = when && when < today, kinds = [/\bfacial\b/.test(w) && 'facial', /\bmanicure\b/.test(w) && 'mani', /\bpedicure\b/.test(w) && 'pedi', /\bhair ?(?:cut|spa|colou?r)\b|\bhair at (?:the )?(?:parlou?r|salon)\b/.test(w) && 'hair'].filter(Boolean);
+    if (kinds.length && (went || past) && (when || !f) && !findTime(low)) return { to: 'parlour', sure: true, kinds, ...at };
+  }
   if ((m = low.match(/^(?:done |did |finished )?(?:my )?(morning|evening|night)(?: skin)?(?: ?care| routine)?(?: done)?$/)) && /skin|routine|care/.test(low)) return { to: 'care', sure: true, part: m[1] === 'morning' ? 'am' : 'pm' };
   if (/^(done |did |had )?(a )?(head ?shower|hair ?wash|washed (my )?hair)( done)?$/.test(low)) return { to: 'hair', sure: true };
   if (/^(?:i )?(?:took |did |had )?(?:a |my )?(?:head ?shower|hair ?wash|washed (?:my )?hair)\b/.test(low)) { const d = findDate(low, today, true); if (d && !tidy(d.rest.replace(/^(?:i )?(?:took |did |had )?(?:a |my )?(?:head ?shower|hair ?wash|washed (?:my )?hair)/, ''))) return { to: 'hair', sure: true, date: d.date }; }
@@ -88,7 +94,9 @@ export function describe(p, S, today) {
   if (p.to === 'water') return `Water, ${p.n} ${p.n === 1 ? 'glass' : 'glasses'}`;
   if (p.to === 'sleep') return `Sleep, ${hours(p.min)}`;
   if (p.to === 'hair') return `Head shower, done ${near(p.date || today, today)}`;
-  if (p.to === 'mask') return `Hair mask, done ${near(p.date || today, today)}`;
+  if (p.to === 'iron') return `Straightened hair, ${near(p.date || today, today)}`;
+  if (p.to === 'serum') return `Hair serum, ${near(p.date || today, today)}`;
+  if (p.to === 'parlour') return `Parlour, ${p.kinds.map(k => ({ facial: 'facial', mani: 'manicure', pedi: 'pedicure', hair: 'hair' })[k]).join(', ')}, ${near(p.date || today, today)}`;
   if (p.to === 'care') return `Self-care, ${p.part === 'am' ? 'morning' : 'evening'} skin done`;
   if (p.to === 'card') return p.type === 'parcel' ? `Calendar, a parcel for ${near(p.date, today)}` : `Calendar, a list of ${p.items.length} for ${near(p.date, today)}`;
   if (p.to === 'pill') return `Medicine, ${p.title} taken`;
