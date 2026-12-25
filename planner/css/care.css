@@ -6,6 +6,12 @@
 .shelves { display: flex; flex-direction: column; justify-content: space-between; gap: 34px; padding-left: 8px; }
 .routine > header, .cared > header { display: flex; align-items: baseline; gap: 12px; } .routine h2, .cared h2 { font-size: 27px; letter-spacing: -.02em; } .routine .link { margin-left: auto; }
 
+/* Which day is being ticked. An earlier day turns the bar dark, so it is never mistaken for today */
+.day-pick { display: flex; align-items: center; gap: 12px; } .day-pick p { min-width: 148px; padding: 0 4px; text-align: center; line-height: 1.2; } .day-pick b { display: block; font-size: 19px; } .day-pick p span { color: var(--quiet); font-size: 15px; } .day-pick .btn { margin-left: auto; }
+.day-pick.past { padding: 10px 12px; margin: 0 -12px; border-radius: 30px; background: var(--night); color: var(--on-night); } .day-pick.past p span { color: var(--night-quiet); } .day-pick.past .round { background: var(--night-raised); box-shadow: var(--night-lift); } #care .day-pick { margin-top: 14px; } #care .day-pick.past { margin-inline: 0; }
+@media (max-width: 699px) { .day-pick { gap: 8px; } .day-pick:not(.past) { justify-content: space-between; } .day-pick p { min-width: 0; flex: 1; } .day-pick .btn { padding-inline: 14px; } }
+@media (max-width: 389px) { .day-pick.past { gap: 4px; padding-inline: 8px; } .day-pick.past b { font-size: 16px; } .day-pick.past p { padding: 0; } .day-pick.past p span { font-size: 14px; white-space: nowrap; } .day-pick .btn { padding-inline: 11px; font-size: 14px; } }
+
 /* The shelf line sits at the same height in every row, however many rows there are */
 .shelf { --row: 218px; display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); grid-auto-rows: var(--row); margin-top: 14px; }
 .shelf[hidden] { display: none; }
@@ -51,7 +57,7 @@
   #c-hair { padding: 22px 22px 10px; border-radius: 34px; } #c-hair .rose { width: 150px; } .cared { padding: 0 4px; margin-top: 34px; } #care > header { flex-wrap: wrap; } .routine h2, .cared h2 { font-size: 24px; } .mores { margin-top: -6px; }
 }
 #v-care .title { min-width: max-content; } #v-care .title > b { white-space: nowrap; } #c-hair .due { text-wrap: pretty; }
-@media (max-width: 699px) { #care > header .link { position: absolute; right: 4px; top: 70px; } #care > header { flex-wrap: nowrap; justify-content: space-between; } }
+@media (max-width: 699px) { #care > header .link { position: absolute; right: 4px; top: 128px; } #care:has(.day-pick.past) > header .link { top: 148px; } #care > header { flex-wrap: nowrap; justify-content: space-between; } }
 /* Parlour: the same shelf, but a tap opens the dates. Three things, so three wide places. */
 #v-care #c-parlour .shelf { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 640px; } #c-parlour .use small { margin-top: 3px; padding: 0 4px; line-height: 1.25; } #c-hair .line .btn { min-width: 104px; } #c-hair .line .btn.main { background: var(--accent); color: var(--on-accent); }
 .went-on { margin-top: 6px; } .went-on li { display: flex; align-items: center; gap: 14px; min-height: 60px; } .went-on li + li { border-top: 1px solid var(--line); } .went-on b { font-size: 24px; letter-spacing: -.02em; min-width: 84px; white-space: nowrap; } .went-on span { flex: 1; color: var(--quiet); } .switches h3 { padding-top: 6px; }

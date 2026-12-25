@@ -80,6 +80,11 @@ test('skin routines: now and then steps never hold it up, and old days keep thei
   s.care.pm.push({ id: 'd', name: 'Lip balm' }); assert.equal(care(s, T, 'pm', T).all, false); assert.equal(care(s, T, 'pm', '2026-12-26').all, true);
   setCare(day, s.care.pm, 'pm', []); assert.equal(day.care.pm, undefined);
 });
+test('a routine ticked for an earlier day keeps that day’s own steps', () => {
+  const s = blank(T), sun = '2026-12-20', mon = '2026-12-21'; s.care.pm = [{ id: 'a', name: 'Cleanser' }, { id: 'b', name: 'Face mask', how: 6 }]; s.days[sun] = {}; s.days[mon] = {};
+  setCare(s.days[sun], s.care.pm, 'pm', ['a'], sun); setCare(s.days[mon], s.care.pm, 'pm', ['a'], mon);
+  assert.deepEqual([care(s, sun, 'pm', T).n, care(s, sun, 'pm', T).of, care(s, sun, 'pm', T).all], [1, 2, false]); assert.equal(care(s, mon, 'pm', T).all, true); assert.equal(s.days[T]?.care?.pm, undefined);
+});
 test('logging a head shower for an earlier day keeps the count right, and serum and straightening never move it', () => {
   const s = blank(T); s.hair.log = ['2026-12-25']; s.hair.log = flipDay(s.hair.log, '2026-12-22'); assert.equal(hair(s, T).due, '2026-12-28');
   s.hair.iron = flipDay(s.hair.iron, '2026-12-27'); s.parlour.hair = ['2026-12-27']; assert.equal(hair(s, '2026-12-27').due, '2026-12-28');
