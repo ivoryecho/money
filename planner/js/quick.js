@@ -4,6 +4,7 @@ import { parse, describe } from './parse.js';
 import { flipDay, setCare, needed, again, cycle, drink } from './logic.js';
 import { fitOf, setFit } from './fit.js';
 import { newBook, setState } from './shelf.js';
+import { newTitle, planFor, start, watched } from './screen.js';
 import { plan, unplan, newThing } from './food.js';
 import { nowMin } from './dates.js';
 import { icon } from './ink.js';
@@ -19,6 +20,11 @@ function put(p) {
   if (p.to === 'sticky') { const id = uid(); commit(S => { S.stickies.push({ id, text: p.text, tone: 'straw', cal: 'home', pin: true, done: null, at: Date.now() }); S.board.unshift(`s:${id}`); }); return without('stickies', [id]); }
   if (p.to === 'book') { const id = p.id || uid(), was = p.id && JSON.stringify(store.S.books.find(b => b.id === id)); commit(S => { const b = S.books.find(b => b.id === id); b ? setState(b, p.state, T) : S.books.push(newBook(id, { title: p.title, by: p.by, state: p.state }, T)); }); return S => { const i = S.books.findIndex(b => b.id === id); if (i < 0) return; if (was) { const o = JSON.parse(was); Object.assign(S.books[i], { state: o.state, began: o.began, ended: o.ended }); } else S.books.splice(i, 1); }; }
   if (p.to === 'line') { const id = uid(), of = S => S.books.find(b => b.id === p.id); commit(S => of(S).quotes.push({ id, text: p.text, at: Date.now() })); return S => { const b = of(S); if (b) b.quotes = b.quotes.filter(q => q.id !== id); }; }
+  if (p.to === 'watch') {
+    const id = p.id || uid(), old = p.id && JSON.stringify(store.S.shows.find(x => x.id === id)), evs = new Set(store.S.events.map(e => e.id)), gone = old && store.S.events.find(e => e.id === JSON.parse(old).ev), keep = gone && JSON.stringify(gone);
+    commit(S => { let x = S.shows.find(x => x.id === id); if (!x) S.shows.push(x = newTitle(id, { title: p.title, kind: p.kind })); if (p.do === 'start') start(S, x, T); else if (p.do === 'ep') watched(S, x, p.ep, T, uid); else if (p.date) planFor(S, x, p.date, uid); }); const made = store.S.events.filter(e => !evs.has(e.id)).map(e => e.id);
+    return S => { S.events = S.events.filter(e => !made.includes(e.id)); if (keep && !S.events.some(e => e.id === gone.id)) S.events.push(JSON.parse(keep)); const i = S.shows.findIndex(x => x.id === id); if (i >= 0) old ? S.shows[i] = JSON.parse(old) : S.shows.splice(i, 1); };
+  }
   if (p.to === 'fit') { const d = p.date || T, was = fitOf(store.S, d)[p.key]; commit(S => setFit(S, d, p.key, p.val)); return S => setFit(S, d, p.key, was); }
   if (p.to === 'move') { const id = uid(); commit(S => S.moves.push({ id, kind: p.kind, min: p.min, date: p.date || T, ...(p.km ? { km: p.km } : {}) })); return without('moves', [id]); }
   if (p.to === 'pill' && store.S.pills.find(x => x.id === p.id)?.how === 'need') { const at = Math.floor(nowMin()); commit(S => D(S).took = [...(D(S).took || []), { id: p.id, name: p.title, at }]); return S => { const d = D(S), i = (d.took || []).findLastIndex(x => x.id === p.id && x.at === at); d.took = (d.took || []).filter((_, k) => k !== i); }; }

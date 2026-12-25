@@ -1,0 +1,65 @@
+// The rules for TV and Movies, with no drawing in them. Titles sit in S.shows.
+// A film with a day is also a ticket on the Calendar. The ticket is the one that holds the day, the stars and the review, so nothing is typed twice.
+import { add, diff, near } from './dates.js';
+import { seedOf } from './shelf.js';
+export const KINDS = [['film', 'Film'], ['show', 'Series'], ['anime', 'Anime']];
+export const ROWS = [['now', 'Watching'], ['next', 'Up next'], ['done', 'Finished']];
+export const TINTS = ['teal', 'rust', 'olive', 'ochre', 'slate', 'tan'], SCENES = ['hills', 'sea', 'city', 'space', 'light', 'door', 'train', 'road', 'forest', 'house'];
+export const tintOf = x => x.tone || TINTS[seedOf(x.title) % TINTS.length], sceneOf = x => x.scene || SCENES[seedOf(x.title + 'tv') % SCENES.length];
+export const serial = x => x.kind !== 'film';
+export const newTitle = (id, v) => ({ id, kind: 'film', title: '', state: 'next', where: '', about: '', note: '', review: '', rate: 0, season: null, ep: 0, eps: null, air: null, from: null, began: null, ended: null, ev: null, tone: '', scene: '', pic: null, at: Date.now(), ...v });
+const bare = s => s.toLowerCase().replace(/^(the|a|an) /, '').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
+export const findTitle = (S, t) => S.shows.find(x => bare(x.title) === bare(t)) || null;
+export function rowOf(S, state, { kind = 'all', q = '' } = {}, today) {
+  const w = q.toLowerCase().split(/\s+/).filter(Boolean), l = S.shows.filter(x => x.state === state && (kind === 'all' || x.kind === kind) && w.every(k => `${x.title} ${x.where} ${x.note}`.toLowerCase().includes(k)));
+  const rank = { now: (a, b) => (waiting(b, today) > 0) - (waiting(a, today) > 0) || (b.began || '').localeCompare(a.began || ''), next: (a, b) => (a.from || '9').localeCompare(b.from || '9'), done: (a, b) => (b.ended || '0').localeCompare(a.ended || '0') }[state];
+  return l.sort((a, b) => rank(a, b) || a.at - b.at);
+}
+
+/* New episodes: the day one comes out, which one it is, and how often. gap 0 is just the one. */
+export function airs(x) {
+  if (!x.air || x.state === 'done') return []; const { date, ep, gap } = x.air, out = [];
+  for (let k = 0; k < (gap ? 30 : 1) && (!x.eps || ep + k <= x.eps); k++) out.push({ date: add(date, gap * k), ep: ep + k }); return out;
+}
+export const waiting = (x, today) => { const out = airs(x).filter(a => a.date <= today).at(-1); return out ? Math.max(0, out.ep - (x.ep || 0)) : 0; };
+export const nextAir = (x, today) => airs(x).find(a => a.date > today && a.ep > (x.ep || 0)) || null;
+export const showDates = x => [...(serial(x) && x.state === 'next' && x.from ? [{ which: 'from', date: x.from, title: `Start ${x.title}` }] : []), ...airs(x).map(a => ({ which: a.ep, date: a.date, title: `${x.title}, episode ${a.ep}`, done: a.ep <= (x.ep || 0) }))];
+// An episode that comes out today, and is still to be watched, leads Coming up on Today.
+export const outToday = (S, today) => S.shows.flatMap(x => airs(x).filter(a => a.date === today && a.ep > (x.ep || 0)).map(a => ({ kind: 'show', id: x.id, date: today, title: x.title, sub: `Episode ${a.ep} is out` })));
+// Moving one episode moves the ones after it too, as when a channel skips a week.
+export function moveShow(x, which, to) { if (which === 'from') x.from = to; else { const k = +which - x.air.ep; x.air = x.air.gap ? { ...x.air, date: add(to, -x.air.gap * k) } : { ...x.air, date: to }; } }
+
+/* The ticket on the Calendar */
+const ticket = (S, x) => x.ev ? S.events.find(e => e.id === x.ev) : null;
+const tear = (S, x) => { if (x.ev) S.events = S.events.filter(e => e.id !== x.ev); x.ev = null; };
+function issue(S, x, date, seen, uid) {
+  let e = ticket(S, x); if (!e) { e = { id: uid(), start: null, end: null, cal: 'home', place: '', travel: 0, count: false, yearly: false, made: date }; S.events.push(e); x.ev = e.id; }
+  if (e.date !== date) { e.date = date; if (e.until) delete e.until; } Object.assign(e, { title: x.title, look: 'ticket', seen, note: x.note, stars: x.rate, review: x.review }); if (x.pic) e.pic = x.pic; else delete e.pic;
+}
+// After something about it changed on this page.
+export const push = (S, x) => { const e = ticket(S, x); if (e) issue(S, x, e.date, !!e.seen, () => ''); };
+export function planFor(S, x, date, uid) { x.from = date || null; if (serial(x)) return; if (date) issue(S, x, date, false, uid); else tear(S, x); }
+export function finish(S, x, date, uid) { x.state = 'done'; x.ended = date || null; x.from = null; x.air = null; if (serial(x) && x.eps) x.ep = x.eps; if (date) issue(S, x, date, true, uid); else tear(S, x); }
+export function start(S, x, today) { tear(S, x); x.state = 'now'; x.began = today; x.from = x.ended = null; delete x.auto; }
+export function shelve(S, x) { tear(S, x); x.state = 'next'; x.began = x.ended = x.from = null; delete x.auto; }
+export const drop = (S, x) => { tear(S, x); S.shows = S.shows.filter(y => y.id !== x.id); };
+// Up to and including episode k. The last one of the season finishes it.
+export function watched(S, x, k, today, uid) { x.ep = Math.max(0, k); if (x.eps && x.ep >= x.eps) { finish(S, x, today, uid); return true; } if (x.state !== 'now') start(S, x, today); return false; }
+export function nextSeason(S, x, today) { const e = ticket(S, x); if (e) e.old = true; x.ev = null; x.season = (x.season || 1) + 1; x.ep = 0; x.eps = null; x.air = null; x.rate = 0; x.review = ''; x.ended = null; x.state = 'now'; x.began = today; delete x.auto; }
+
+// Tickets made on the Calendar or by quick add join the page by themselves, and changes to them come across. Says whether anything changed.
+const OTHER = /\b(concert|gig|theatre|exhibition|museum|match|play)\b/i;
+export function sync(S, today) {
+  const was = JSON.stringify(S.shows), linked = new Map(S.shows.filter(x => x.ev).map(x => [x.ev, x])), have = new Set();
+  for (const e of S.events) {
+    if (e.look !== 'ticket' || e.old || e.every || e.yearly || e.cal === 'work' || OTHER.test(`${e.title} ${e.note || ''}`)) continue; have.add(e.id); let x = linked.get(e.id); const past = !!e.seen || e.date < today;
+    if (!x) { x = S.shows.find(y => !y.ev && y.state !== 'done' && bare(y.title) === bare(e.title)); if (x) x.prev = x.state; else S.shows.push(x = newTitle(`t-${e.id}`, { kind: /\banime\b/i.test(`${e.title} ${e.note || ''}`) ? 'anime' : 'film', auto: true, at: 0 })); x.ev = e.id; if (x.rate && !e.stars) e.stars = x.rate; }
+    x.title = e.title; x.note = e.note || ''; x.rate = e.stars || 0; x.review = e.review || ''; x.pic = e.pic || (x.auto ? null : x.pic); if (past) { x.state = 'done'; x.ended = e.date; x.from = null; } else if (x.state !== 'now') { x.state = 'next'; x.from = e.date; x.ended = null; }
+  }
+  S.shows = S.shows.filter(x => { if (!x.ev || have.has(x.ev)) return true; if (x.auto) return false; x.ev = null; if (x.prev) { x.state = x.prev; x.ended = null; } if (x.state === 'next') x.from = null; delete x.prev; return true; });
+  return JSON.stringify(S.shows) !== was;
+}
+// What stands on the big screen when the page opens.
+export const featured = (S, today) => S.shows.find(x => x.state === 'now' && waiting(x, today)) || rowOf(S, 'now', {}, today)[0] || rowOf(S, 'next', {}, today)[0] || rowOf(S, 'done', {}, today)[0] || null;
+export const placeText = x => serial(x) ? [x.season && `season ${x.season}`, x.state === 'now' && (x.ep ? `${x.ep}${x.eps ? ` of ${x.eps}` : ''} watched` : x.eps ? `${x.eps} episodes` : '')].filter(Boolean).join(', ') : '';
+export const airText = (x, today) => { const w = waiting(x, today), a = nextAir(x, today); return w ? (w === 1 ? `Episode ${x.ep + 1} is out` : `${w} new episodes are out`) : a ? `Episode ${a.ep} ${/^\d/.test(near(a.date, today)) ? 'on ' : ''}${near(a.date, today)}` : ''; };

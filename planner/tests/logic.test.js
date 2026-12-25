@@ -1,6 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { setMakeup, again, timesOf, cycle, bleeds, wash, care, setCare, flipDay, hair, hairNext, headline, yearlyNext, streak, rupees, padState, coming } from '../js/logic.js';
 import { findNotes, headOf, restOf, setSecs, board, arrange } from '../js/notes.js'; import { parse } from '../js/parse.js'; import { blank, sample } from '../js/sample.js';
+import { sync, newTitle, airs, waiting, nextAir, watched, finish, planFor, shelve, showDates, moveShow } from '../js/screen.js';
 const T = '2026-12-25'; // a Friday
 const S = sample(T), p = s => parse(s, S, T);
 test('head shower counts from the day it was done', () => {
@@ -227,4 +228,22 @@ test('food: the same thing by another name, and its aisle', () => {
 test('shopping: prices, links and quick add', () => {
   assert.deepEqual(F.priced('Desk lamp ₹4,200'), { text: 'Desk lamp', price: 4200 }); assert.deepEqual(F.priced('Bulbs'), { text: 'Bulbs', price: null }); assert.equal(F.webLink('javascript:alert(1)'), ''); assert.equal(F.webLink('ikea.com/lamp'), 'https://ikea.com/lamp');
   for (const [line, want] of [['dinner: pasta tomorrow', { to: 'meal', slot: 'pm', date: '2026-12-26', text: 'Pasta', dish: 'f8' }], ['rajma chawal for lunch on tuesday', { to: 'meal', slot: 'noon', date: '2026-12-29', dish: 'f4' }], ['want: desk lamp 4200', { to: 'shop', kind: 'want', text: 'Desk lamp', price: 4200 }], ['shopping: bulbs', { to: 'shop', kind: 'home', text: 'Bulbs' }], ['groceries: ragi, milk', { to: 'buy', items: ['Ragi', 'Milk'] }], ['dinner with Meera friday', { to: 'event' }], ['want to read Small Hours', { to: 'book' }], ['book table for dinner', { to: 'task' }]]) { const got = p(line); for (const k in want) assert.deepEqual(got[k], want[k], `${line}: ${k}`); }
+});
+
+test('tv and movies: tickets and titles stay in step', () => {
+  const s = blank(T); let k = 0; const id = () => `n${++k}`; s.events.push({ id: 'x1', title: 'Harbour', date: '2026-12-18', look: 'ticket', cal: 'home', note: 'With Tara', stars: 4 }, { id: 'x2', title: 'Rock concert', date: '2026-12-10', look: 'ticket', cal: 'home' });
+  assert.ok(sync(s, T)); assert.ok(!sync(s, T)); assert.deepEqual(s.shows.map(x => [x.title, x.state, x.ended, x.rate]), [['Harbour', 'done', '2026-12-18', 4]]);
+  s.shows.push(newTitle('a', { title: 'The Salt Road' })); const a = () => s.shows.find(x => x.id === 'a'); planFor(s, a(), '2026-12-27', id); sync(s, T); assert.deepEqual([a().state, a().from, s.events.at(-1).title], ['next', '2026-12-27', 'The Salt Road']);
+  s.events.at(-1).date = '2026-12-28'; sync(s, T); assert.equal(a().from, '2026-12-28'); sync(s, '2026-12-29'); assert.deepEqual([a().state, a().ended], ['done', '2026-12-28']); shelve(s, a()); sync(s, '2026-12-29'); assert.deepEqual([a().state, s.events.length], ['next', 2]);
+  s.events.push({ id: 'x3', title: 'Salt road', date: T, look: 'ticket', cal: 'home', seen: true }); sync(s, T); assert.deepEqual([a().state, s.shows.length], ['done', 2]); s.events.pop(); sync(s, T); assert.equal(a().state, 'next');
+  s.events = []; sync(s, T); assert.equal(s.shows.length, 1); finish(s, a(), null, id); sync(s, T); assert.deepEqual([a().state, s.events.length], ['done', 0]);
+});
+test('tv and movies: episodes', () => {
+  const s = blank(T), x = newTitle('a', { title: 'Tide', kind: 'show', state: 'now', ep: 5, eps: 8, air: { date: '2026-12-24', ep: 6, gap: 7 } }); s.shows.push(x);
+  assert.deepEqual(airs(x).map(a => a.date), ['2026-12-24', '2026-12-31', '2027-01-07']); assert.equal(waiting(x, T), 1); assert.equal(nextAir(x, T).ep, 7); assert.ok(coming(s, T).some(c => c.kind === 'show' && c.date === '2026-12-31'));
+  moveShow(x, '7', '2027-01-02'); assert.equal(airs(x)[2].date, '2027-01-09'); assert.equal(showDates(x).length, 3); assert.equal(watched(s, x, 7, T, () => 'z'), false); assert.equal(watched(s, x, 8, T, () => 'z'), true); assert.deepEqual([x.state, x.ended, s.events[0].seen], ['done', T, true]);
+});
+test('quick add for tv and movies', () => {
+  assert.deepEqual((({ to, kind, title, date }) => [to, kind, title, date])(p('movie: Blue Lamp on saturday')), ['watch', 'film', 'Blue Lamp', '2026-12-26']); assert.equal(p('series: Mirror Lake').kind, 'show'); assert.equal(p('started watching cedar').id, 'v8'); assert.deepEqual([p('watched episode 3 of night train to mysore').ep, p('watched paper moons episode 15').id], [3, 'v3']);
+  assert.equal(p('watched Dune yesterday').to, 'event'); assert.equal(p('finished watching Small Hours').to, 'event');
 });

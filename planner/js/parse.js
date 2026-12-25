@@ -2,6 +2,7 @@
 import { MON, add, diff, n, clock, near, hours, short } from './dates.js';
 import { litres } from './logic.js';
 import { findBook, reading } from './shelf.js';
+import { findTitle } from './screen.js';
 import { findDish, priced, slotName } from './food.js';
 import { LIMIT, nameOf, readTemp, toF } from './fit.js';
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
@@ -61,6 +62,11 @@ export function parse(line, S, today) {
     m = raw.match(/^(?:want|wish ?list|i want|wish)\s*:\s*(.+)$/i) || raw.match(/^i want (?:to buy )?(?:a |an |the )?((?!to\b).+)$/i); if (m) { const v = priced(m[1]); return { to: 'shop', sure: true, kind: 'want', ...v, text: cap(v.text) }; }
     m = raw.match(/^(?:shopping|shop|for (?:the )?(?:home|house))\s*:\s*(.+)$/i); if (m) { const v = priced(m[1]); return { to: 'shop', sure: true, kind: 'home', ...v, text: cap(v.text) }; }
     m = raw.match(/^(?:grocery|groceries)\s*:\s*(.+)$/i); if (m) return { to: 'buy', sure: true, items: m[1].split(/\s*,\s*/).map(cap).filter(Boolean) };
+  }
+  { // TV and Movies: "movie: Salt Road on saturday", "series: Small Hours", "started watching Cedar", "watched episode 5 of Paper Moons"
+    let m = raw.match(/^(movie|film|show|series|tv|tv show|anime|watch|to watch)\s*:\s*(.+)$/i) || raw.match(/^(?:i )?(want to watch)\s+(.+)$/i); if (m) { const d = findDate(m[2], today), title = cap(tidy(d ? d.rest : m[2])) || cap(m[2]), x = S.shows && findTitle(S, title); return { to: 'watch', sure: true, do: 'add', kind: /^(show|series|tv)/i.test(m[1]) ? 'show' : /^anime/i.test(m[1]) ? 'anime' : 'film', title: x?.title || title, id: x?.id || null, date: d?.date || null }; }
+    m = raw.match(/^(?:i )?(?:just )?(?:started|began) watching\s+(.+)$/i); if (m) { const x = S.shows && findTitle(S, m[1]); return { to: 'watch', sure: true, do: 'start', kind: 'show', title: x?.title || cap(m[1].trim()), id: x?.id || null }; }
+    m = raw.match(/^(?:i )?(?:just )?(?:watched|saw)\s+(?:episode|ep)\s*(\d{1,4})\s+of\s+(.+)$/i) || (m = raw.match(/^(?:i )?(?:just )?(?:watched|saw)\s+(.+?),?\s+(?:episode|ep)\s*(\d{1,4})$/i)) && [0, m[2], m[1]]; if (m) { const x = S.shows && findTitle(S, m[2]); return { to: 'watch', sure: true, do: 'ep', ep: +m[1], kind: 'show', title: x?.title || cap(m[2].trim()), id: x?.id || null }; }
   }
   { // Fitness: "6000 steps", "walked 4.2 km yesterday", "5 flights", "heart 72", "temp 98.6", "45 min cycling"
     const f = findDate(low, today, true), when = f && f.date <= today ? f.date : null, w = (when ? f.rest : low).replace(/(\d),(?=\d)/g, '$1').replace(/\s+/g, ' ').trim().replace(/^(?:i )?(?:just )?(?:did |had )?/, ''), at = when ? { date: when } : {}, put = (key, v) => (v >= LIMIT[key][0] && v <= LIMIT[key][1] && v > 0 ? { to: 'fit', sure: true, key, val: v, ...at } : null); let q;
@@ -128,6 +134,7 @@ export function describe(p, S, today) {
   if (p.to === 'sleep') return `Sleep, ${hours(p.min)}`;
   if (p.to === 'note') return `Notebook, ${S.secs.find(s => s.id === (p.sec || S.secs[0].id))?.name}`; if (p.to === 'sticky') return 'Pinboard, a sticky note';
   if (p.to === 'book') return `Bibliophile, ${p.title}, ${{ next: 'bucket list', now: 'reading', done: 'read' }[p.state]}`; if (p.to === 'line') return `Bibliophile, a line from ${p.title}`;
+  if (p.to === 'watch') return `TV and Movies, ${p.title}, ${p.do === 'start' ? 'watching' : p.do === 'ep' ? `episode ${p.ep} watched` : p.date ? near(p.date, today) : 'up next'}`;
   if (p.to === 'fit') { const v = p.val, s = { steps: `${v.toLocaleString('en-IN')} steps`, km: `${v} km walked`, flights: `${v} ${v === 1 ? 'flight' : 'flights'} of stairs`, stand: `${v} hours with standing`, hr: `resting heart ${v}`, breath: `${v} breaths a minute`, temp: `temperature ${toF(v)}°F`, o2: `oxygen ${v}%` }[p.key]; return `Fitness, ${s}, ${near(p.date || today, today)}`; }
   if (p.to === 'move') return `Fitness, ${nameOf(p).toLowerCase()}, ${p.min} min${p.km ? `, ${p.km} km` : ''}, ${near(p.date || today, today)}`;
   if (p.to === 'hair') return `Head shower, done ${near(p.date || today, today)}`;
