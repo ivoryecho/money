@@ -47,7 +47,7 @@ test('moving a late event keeps its length inside the day', () => {
 });
 test('a month forward from the 31st lands on the last day', () => { assert.equal(step('month', '2027-01-31', 1), '2027-02-28'); assert.equal(step('year', '2028-02-29', -1), '2027-02-28'); });
 test('the month in numbers counts each thing once, and only what is over', () => {
-  const S = make({ events: [{ id: 'a', title: 'Trip', cal: 'home', date: '2026-12-03', until: '2026-12-05' }, { id: 'b', title: 'Call', cal: 'work', date: T, start: 600, end: 660 }, { id: 'c', title: 'Film', cal: 'home', date: T, start: 1140, end: 1260 }, { id: 'd', title: 'New Year', cal: 'home', date: '2026-12-31' }],
+  const S = make({ events: [{ id: 'a', title: 'Trip', cal: 'home', date: '2026-12-03', until: '2026-12-05' }, { id: 'b', title: 'Call', cal: 'work', date: T, start: 600, end: 660 }, { id: 'c', title: 'Film', cal: 'home', date: T, start: 1140, end: 1260 }, { id: 'd', title: 'Party', cal: 'home', date: '2026-12-31' }],
     tasks: [{ id: 'x', cal: 'work', date: '2026-11-30', done: '2026-12-01' }, { id: 'y', cal: 'home', date: T, done: null }], money: { spends: [{ amt: 250, date: '2026-12-02' }, { amt: 90, date: '2026-11-30' }], bills: [{ id: 'q', date: T, amt: 1000, paid: T }] } });
   const r = tally(S, '2026-12', T, 720, { work: true, home: true });
   assert.deepEqual(r.events, { work: 1, home: 1 }); assert.deepEqual(r.tasks, { work: 1, home: 0 }); assert.deepEqual(r.next.map(x => x.id), ['c', 'd']); assert.deepEqual([r.spent, r.bills], [1250, 1000]);
@@ -83,4 +83,11 @@ test('a routine with no project of its own, and emails that are made first', () 
 });
 test('quick add: finished a series that began earlier', () => {
   const p = parse('Completed watching Amelie anime today started on 20th dec', make({ pills: [], habits: [] }), T); assert.deepEqual([p.title, p.date, p.note, p.seen], ['Amelie', T, 'Started 20 Dec', true]);
+});
+test('holidays: known by name, shown whatever is hidden, first in the day, never counted as events', () => {
+  const ev = (id, title, more) => ({ id, title, date: T, start: null, end: null, until: null, cal: 'work', ...more });
+  assert.deepEqual(['Holi', 'Christmas', 'Deepavali', 'Dr. Ambedkar’s Birthday', 'Mahanavami and Ayudha Puja'].map(title => look({ title, start: null })), Array(5).fill('holiday'));
+  assert.notEqual(look({ title: 'New Year’s with friends', start: null, cal: 'home' }), 'holiday'); assert.notEqual(look({ title: 'Christmas', start: 600, cal: 'home' }), 'holiday');
+  const S = make({ events: [ev('a', 'Plan', { cal: 'home' }), ev('b', 'Christmas')] }), l = spread(S, T, T, T, { work: false, home: true }).get(T).filter(x => x.kind === 'event');
+  assert.deepEqual(l.map(x => x.id), ['b', 'a']); assert.equal(tally(S, T.slice(0, 7), T, 0, { work: true, home: true }).next.length, 1);
 });

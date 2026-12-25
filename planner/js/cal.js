@@ -2,15 +2,16 @@
 import { add, n, ym, dim, on, addM, clock } from './dates.js';
 import { hair, falls, single, yearsText, yearsOf, taskNote } from './logic.js';
 import { off } from './jobs.js';
+import { isFeast } from './feast.js';
 
 export const weekStart = d => add(d, -((n(d) + 3) % 7)); // weeks start on Monday
 export const week = d => Array.from({ length: 7 }, (_, i) => add(weekStart(d), i));
 export function monthGrid(m) { const a = weekStart(`${m}-01`), b = add(weekStart(on(m, 31)), 6), out = []; for (let d = a; d <= b; d = add(d, 1)) out.push(d); return out; }
 
 // What something looks like on the pinned week. A choice made by hand always wins.
-export const LOOKS = [['', 'Whatever suits it'], ['ticket', 'A ticket'], ['pass', 'A boarding pass'], ['visit', 'An appointment card'], ['cake', 'A birthday card'], ['away', 'A quiet strip, for leave and days away'], ['note', 'A small note'], ['slip', 'A plain slip']];
+export const LOOKS = [['', 'Whatever suits it'], ['ticket', 'A ticket'], ['pass', 'A boarding pass'], ['visit', 'An appointment card'], ['cake', 'A birthday card'], ['holiday', 'A holiday, with its own drawing'], ['away', 'A quiet strip, for leave and days away'], ['note', 'A small note'], ['slip', 'A plain slip']];
 export function look(e) {
-  if (e.look) return e.look; const t = e.title.toLowerCase(); if (/\b(ooo|out of office|on leave|day off)\b/.test(t)) return 'away'; if (/\b(birthday|anniversary)\b/.test(t)) return 'cake';
+  if (e.look) return e.look; if (e.start == null && isFeast(e.title)) return 'holiday'; const t = e.title.toLowerCase(); if (/\b(ooo|out of office|on leave|day off)\b/.test(t)) return 'away'; if (/\b(birthday|anniversary)\b/.test(t)) return 'cake';
   if (e.cal !== 'work' && /\b(film|movie|cinema|concert|theatre|gig|exhibition|museum|match)\b/.test(t)) return 'ticket';
   if (e.cal !== 'work' && /\b(dentist|doctor|appointment|clinic|hospital|x-?ray|scan|blood test|check-?up|vaccin\w*|physio\w*|haircut|salon|facial|fitting)\b/.test(t)) return 'visit';
   if (/\b(trip|flight|train|travel|vacation|getaway)\b/.test(t)) return 'pass';
@@ -28,9 +29,10 @@ export const over = (x, today, now = 1440) => { if (x.seen) return true; const l
 const RANK = { event: 0, card: 1, project: 2, bill: 3, hair: 4, task: 5, pin: 6 };
 // One list per day: events, tasks, bills, head showers, project ends and pinned pictures.
 export function spread(S, from, to, today, show = { work: true, home: true }) {
-  const days = new Map(); for (let d = from; d <= to; d = add(d, 1)) days.set(d, []);
+  const days = new Map(), shows = e => show[e.cal] || look(e) === 'holiday'; // holidays belong to everyone, so no filter hides them
+   for (let d = from; d <= to; d = add(d, 1)) days.set(d, []);
   const put = (d, x) => days.get(d)?.push({ ...x, day: d });
-  for (const e of S.events) if (show[e.cal]) for (const s of starts(e, from, to)) {
+  for (const e of S.events) if (shows(e)) for (const s of starts(e, from, to)) {
     const len = e.start == null && e.until > e.date ? n(e.until) - n(e.date) : 0;
     for (let i = 0; i <= len; i++) put(add(s, i), { kind: 'event', id: e.id, title: e.title, cal: e.cal, start: e.start ?? null, end: e.end ?? null, place: e.place, note: e.note, stars: e.stars, review: e.review, pic: e.pic, count: e.count, look: look(e), part: i, len, e, seen: !!e.seen, every: e.every, gone: !!e.offs?.includes(add(s, i)), years: yearsOf(e, s), turns: yearsText(e, s) });
   }
@@ -43,7 +45,7 @@ export function spread(S, from, to, today, show = { work: true, home: true }) {
     for (const d of S.hair.log) put(d, { kind: 'hair', id: 'hair', title: 'Head shower', cal: 'home', done: true });
     const h = hair(S, today); if (h.due) { let d = h.due < today ? today : h.due; put(d, { kind: 'hair', id: 'hair', title: 'Head shower', cal: 'home', next: true, late: h.late }); while ((d = add(d, S.settings.hair)) <= to) put(d, { kind: 'hair', id: 'hair', title: 'Head shower', cal: 'home', ahead: true }); }
   }
-  for (const l of days.values()) l.sort((a, b) => RANK[a.kind] - RANK[b.kind] || (b.len || 0) - (a.len || 0) || (a.start ?? -1) - (b.start ?? -1) || (a.ord || 0) - (b.ord || 0));
+  for (const l of days.values()) l.sort((a, b) => (b.look === 'holiday') - (a.look === 'holiday') || RANK[a.kind] - RANK[b.kind] || (b.len || 0) - (a.len || 0) || (a.start ?? -1) - (b.start ?? -1) || (a.ord || 0) - (b.ord || 0));
   return days;
 }
 // Events that overlap sit side by side. Short ones count as half an hour, so they never cover each other.
@@ -65,7 +67,7 @@ export function shift(S, kind, id, from, to, start = null) {
 // The month in numbers: what is over, what got done, what it cost, and what is still to come.
 export function tally(S, m, today, now, show) {
   const from = `${m}-01`, to = on(m, 31), two = () => ({ work: 0, home: 0 }), events = two(), tasks = two(), next = [];
-  for (const l of spread(S, from, to, today, show).values()) for (const x of l) if (x.kind === 'event' && !x.gone && x.look !== 'away') { if (over(x, today, now)) { if (x.part === x.len) events[x.cal]++; } else if (!x.part || x.day === from) next.push(x); }
+  for (const l of spread(S, from, to, today, show).values()) for (const x of l) if (x.kind === 'event' && !x.gone && !['away', 'holiday'].includes(x.look)) { if (over(x, today, now)) { if (x.part === x.len) events[x.cal]++; } else if (!x.part || x.day === from) next.push(x); }
   for (const t of S.tasks) if (t.done && ym(t.done) === m && show[t.cal]) tasks[t.cal]++;
   const sum = l => l.reduce((a, x) => a + x.amt, 0), day = sum(S.money.spends.filter(x => ym(x.date) === m)), bills = sum(S.money.bills.filter(b => b.paid && ym(b.paid) === m));
   return { events, tasks, next, spent: day + bills, bills };

@@ -1,0 +1,59 @@
+// Holidays, each with its own small drawing. Same pen as the rest: ink, paper and a little colour.
+import { svg } from './ink.js';
+const turn = (n, f, r = 0) => Array.from({ length: n }, (_, i) => f(r + i * 360 / n, i)).join('');
+const at = (a, x, y, body) => `<g transform="translate(${x} ${y}) rotate(${a})">${body}</g>`;
+const FLAME = '<path class="fire" d="M0-9Q5.500-2.500 4 2 2.800 5.500 0 5.500T-4 2Q-5.500-2.500 0-9z"/>';
+const petals = (n, r, w, cls = 'fire') => turn(n, a => `<path class="${cls}" transform="rotate(${a.toFixed(1)})" d="M0 0Q${-w} ${-r * .6} 0 ${-r}Q${w} ${-r * .6} 0 0z"/>`);
+const burst = (x, y, n, a, b) => `<g transform="translate(${x} ${y})">${turn(n, (d, i) => `<path transform="rotate(${d})" d="M0 ${-a}V${i % 2 ? -b * .72 : -b}"/>${i % 2 ? '' : `<circle class="fire" transform="rotate(${d})" cx="0" cy="${-b - 3.5}" r="1.900"/>`}`)}</g>`;
+const flag = body => `<path d="M14 6v54M9 60h10"/><circle class="solid" cx="14" cy="5" r="1.500"/>${body}`;
+const crescent = (x, y, r, fill) => `<path class="${fill}" transform="translate(${x} ${y}) rotate(-28)" d="M${r * .35} ${-r * .94}A${r} ${r} 0 1 0 ${r * .35} ${r * .94}A${r * .78} ${r * .78} 0 1 1 ${r * .35} ${-r * .94}z"/>`;
+const PIC = {
+  // fireworks
+  newyear: burst(25, 25, 12, 5, 16) + burst(48, 43, 8, 3, 8.500) + '<path class="hair" d="M25 47q0 8-3 13M48 57q0 3-1 5"/>',
+  // a kite with bows on its tail
+  kite: '<path class="paper" d="M38 4l17 21-25 17L18 15z"/><path class="fire" d="M38 4L18 15l19.500 6.500z"/><path class="hair" d="M38 4l-8 38M18 15l37 10"/><path d="M30 42q-10 1-9 8t-9 11"/><path class="solid" d="M22 45.500l-4-3-.500 5zM22 45.500l4 2.500 .500-5zM18.500 55l-5-1 1.500 4.500zM18.500 55l3 4 2-4.500z"/>',
+  // the wheel with 24 spokes
+  wheel: `<g transform="translate(32 32)"><circle class="paper" r="25"/><circle class="hair" r="21.500"/><g class="hair">${turn(24, a => `<path class="hair" transform="rotate(${a})" d="M0-5V-21.500"/>`)}</g>${turn(24, a => `<circle class="solid" transform="rotate(${a})" cx="0" cy="-23.200" r=".5"/>`, 7.5)}<circle class="fire" r="5"/></g>`,
+  // the tricolour on its pole
+  flag: flag('<path class="paper" d="M14 9q11-5 21 0t21 0v30q-11 5-21 0t-21 0z"/><path class="fire" d="M14 9q11-5 21 0t21 0v10q-11 5-21 0t-21 0z"/><path class="leaf" d="M14 29q11-5 21 0t21 0v10q-11 5-21 0t-21 0z"/><circle class="hair" cx="35" cy="24" r="4"/><path class="hair" d="M35 20v8M31 24h8M32.200 21.200l5.600 5.600M37.800 21.200l-5.600 5.600"/>'),
+  // the moon and the trident
+  trident: crescent(52, 16, 9, 'gold') + '<path d="M26 60V9M26 34q-13-1-12-20M26 34q13-1 12-20M20 38h12"/><path class="solid" d="M26 4l3.500 8h-7zM14 9l3 7h-5.500zM38 9l2.500 7H35z"/><path class="paper" d="M20 43l12 9v-9l-12 9z"/><path class="hair" d="M32 47.500q5 1 6 5"/>',
+  // a lantern under a new moon
+  lantern: crescent(49, 15, 9, 'gold') + '<path d="M26 3v7"/><circle cx="26" cy="12" r="2.500"/><path class="paper" d="M15 26q2-9 11-11.500Q35 17 37 26z"/><path class="paper" d="M14 26h24l3 9-5 17H16l-5-17z"/><path class="hair" d="M21 26l-2 9 3 17M31 26l2 9-3 17M11 35h30"/><path class="paper" d="M17 52h18l3 7H14z"/>' + at(0, 26, 41, FLAME),
+  // three crosses would be busy: one, on a hill at dusk
+  cross: '<path class="fire" d="M14 50a18 18 0 0 1 36 0z"/><path class="paper" d="M4 58q28-17 56 0z"/><path class="paper" d="M29.500 51V22H19v-6h10.500V5h6v11H46v6H35.500v29z"/>',
+  // a pot with mango leaves and a coconut
+  pot: '<path class="paper" d="M20 32Q8 41 13 51q4 8 19 8t19-8Q56 41 44 32z"/><path class="hair" d="M12 45q20 6 40 0"/><path class="paper" d="M18 27.500h28V32H18z"/><path class="leaf" d="M27 27Q14 25 9 13q14 1 18 14zM37 27q13-2 18-14-14 1-18 14zM27 27q-9-7-7-18 9 5 9 18zM37 27q9-7 7-18-9 5-9 18z"/><path class="fire" d="M24 27.500Q23 15 32 6q9 9 8 21.500z"/><path class="hair" d="M32 6q-3 11-2 21M32 6q3 11 2 21"/>',
+  // an open book and a pen
+  book: '<path class="paper" d="M32 24Q20 15 5 19v33q15-4 27 5 12-9 27-5V19Q44 15 32 24z"/><path d="M32 24v33"/><path class="hair" d="M11 27q8-1 15 3M11 34q8-1 15 3M11 41q8-1 15 3M38 37q7-4 15-3M38 44q7-4 15-3"/><path class="fire" d="M52 3l5 4-13 19-6 3 1-7z"/><path class="hair" d="M39 22l5 4"/>',
+  // a hammer and a spanner
+  tools: '<path class="paper" d="M15 8q-5 7 1 13l5 1 26 31q4 5 8 1t-1-8L24 19l-1-6q-2-5-8-5l5 6-3 4z"/><path class="fire" d="M49 21l4 4-34 35-6-6z"/><path class="solid" d="M33 13l8-7 20 19-8 8z"/>',
+  // a domed gate under the moon
+  dome: crescent(48, 14, 8, 'gold') + '<path d="M5 59h54"/><path class="paper" d="M13 59V37h32v22"/><path class="paper" d="M15 37q-5-14 14-23 19 9 14 23z"/><path d="M29 14V8"/><circle class="solid" cx="29" cy="7" r="1.500"/><path class="solid" d="M23 59V50q0-5 6-8 6 3 6 8v9z"/><path class="paper" d="M50 59V31h6v28zM49 31q0-5 4-8 4 3 4 8z"/><path class="hair" d="M50 40h6"/>',
+  // modaks on a plate
+  modak: '<path class="paper" d="M35 41q-3-11 10-20 13 9 10 20z"/><path class="paper" d="M9 41Q6 30 19 21q13 9 10 20z"/><path class="hair" d="M45 21q-5 9-4 20M45 21q5 9 4 20M19 21q-5 9-4 20M19 21q5 9 4 20"/><path class="paper" d="M20 42Q15 24 32 8q17 16 12 34z"/><path class="hair" d="M32 8q-8 15-6 34M32 8q8 15 6 34M32 8v34"/><path class="fire" d="M4 42h56q-3 12-16 12H20Q7 54 4 42z"/><path class="hair" d="M12 47q20 4 40 0"/>',
+  // round glasses and a walking stick
+  glasses: '<circle class="paper" cx="18" cy="26" r="12"/><circle class="paper" cx="46" cy="26" r="12"/><path d="M30 24q2-3 4 0M6 25L3 18M58 25l3-7"/><path class="hair" d="M12 24q1-5 6-6M40 24q1-5 6-6"/><path class="line2" d="M14 58l36-9"/><circle class="fire" cx="51.500" cy="48.500" r="2.800"/>',
+  // a marigold string
+  marigold: `<path d="M4 9q28 26 56 0"/><g transform="translate(32 30)">${petals(14, 17, 6.5, 'gold')}<g transform="scale(.55)">${petals(9, 17, 7)}</g><circle class="solid" r="2.500"/></g><path class="leaf" d="M9 13q-6 9 0 19 6-9 0-19zM55 13q-6 9 0 19 6-9 0-19zM20 20q-5 8-2 17 6-8 2-17zM44 20q5 8 2 17-6-8-2-17z"/><path class="hair" d="M32 47v6"/><circle class="fire" cx="32" cy="56" r="3"/>`,
+  // a bow, drawn
+  bow: '<path d="M18 6Q56 10 58 46"/><path d="M18 6q-3-2-6 1M58 46q2 3-1 6"/><path class="hair" d="M18 6L16 48l42-2"/><path d="M13 51L49 15"/><path class="fire" d="M55 9l-3 11-8-8z"/><path class="solid" d="M13 51l-7 1 4-6zM17 47l-1 8-5 4 1-8z"/>',
+  // a rocket on its way up
+  rocket: '<path class="fire" d="M42 4q9 7 8 17H34q-1-10 8-17z"/><path class="paper" d="M34 21h16v21H34z"/><path class="hair" d="M34 27l16 8M34 34l16 8M41 21l9 5"/><path d="M50 21v40"/><path class="hair" d="M39 46v8M43 46v12M36 45v4"/><path d="M14 10v7M10.500 13.500h7M18 34v5M15.500 36.500h5M8 48v5M5.500 50.500h5"/>',
+  // a clay lamp
+  lamp: `<g>${turn(9, a => `<path class="hair" transform="translate(32 25) rotate(${a})" d="M0-18V-23"/>`, -80)}</g><g transform="translate(32 26) scale(1.500)">${FLAME}</g><path class="paper" d="M5 36q27 9 54 0-3 19-27 19T5 36z"/><path class="hair" d="M12 45q20 7 40 0"/><path d="M22 58h20"/><circle class="solid" cx="24" cy="50" r=".6"/><circle class="solid" cx="32" cy="51" r=".6"/><circle class="solid" cx="40" cy="50" r=".6"/>`,
+  // two bands, no wheel
+  bands: flag('<path class="gold" d="M14 9q11-5 21 0t21 0v30q-11 5-21 0t-21 0z"/><path class="fire" d="M14 24q11-5 21 0t21 0v15q-11 5-21 0t-21 0z"/>'),
+  // a tree with its star
+  tree: '<path class="paper" d="M28 53h8v7h-8z"/><path class="leaf" d="M32 12L21 27h5L15 40h6L9 54q23 5 46 0L43 40h6L38 27h5z"/><path class="hair" d="M25 27q7 5 15-1M20 41q12 6 23-3"/><circle class="fire" cx="26" cy="36" r="2.300"/><circle class="fire" cx="38" cy="35" r="2.300"/><circle class="fire" cx="20" cy="50" r="2.300"/><circle class="fire" cx="33" cy="48" r="2.300"/><circle class="fire" cx="45" cy="50" r="2.300"/><path class="gold" d="M32 2l2.500 5 5.500.800-4 3.900 1 5.500-5-2.600-5 2.600 1-5.500-4-3.900 5.500-.800z"/>',
+  // powder in the air
+  colours: '<path class="gold" d="M20 34q-12-3-9-13 1-9 11-8 7-9 14-1 10-1 9 9 4 9-6 12-9 7-19 1z"/><path class="wash" d="M36 44q-5-9 4-13 9-6 15 2 7 8-1 14-10 7-18-3z"/><path class="paper" d="M8 44h22q0 14-11 14T8 44z"/><path class="hair" d="M10 49q9 3 18 0"/><path class="dot" d="M8 12v.01M52 12v.01M57 22v.01M38 58v.01M5 30v.01"/>',
+  // a string of paper flags, for any other day
+  flags: '<path d="M3 14q29 18 58 0"/><path class="fire" d="M7 16.500l12 4.500-8 13z"/><path class="gold" d="M20 21.500l12 1.500-6 14z"/><path class="fire" d="M33 23l12-2-5 14z"/><path class="paper" d="M46 20.500l11-4.500-2 14z"/>',
+};
+// [drawing, what the day is called]. The first that fits wins.
+const DAYS = [['newyear', /new year[’'`]?s?( day)?|new year[’'`]?s eve/], ['kite', /mak[ae]ra? ?sank?ran?th?i|sankranth?i|pongal|lohri|uttarayan/], ['wheel', /republic day/], ['flag', /(india )?independence day/], ['trident', /(maha )?shiv[ae]?ratri/], ['dome', /bakrid|eid al-?adha|muharram|milad( un nabi)?/], ['lantern', /ramzan|ramadan|eid( al-?fitr| ul-?fitr)?|ramzan ?\/ ?eid al-?fitr/], ['cross', /good friday|easter( sunday)?/], ['pot', /ugadi|gudi padwa|onam|vishu|tamil new year/], ['book', /(dr\.? )?(b\.? ?r\.? )?ambedkar[’'`]?s? (birthday|jayanth?i)/], ['tools', /may day|labou?r day/], ['modak', /ganesh(a)? chaturthi|vinayaka? chaturthi/], ['glasses', /gandhi jayanth?i/], ['bow', /vij[ay]+a?da[sh]+a?mi|dussehra|dasara|ram(a)? navami/], ['marigold', /(maha ?nab?v?ami|ayu[dt]ha ?poo?ja|ayudha puja|durga puja|navratri).*/], ['rocket', /naraka chaturdashi|chhoti diwali/], ['lamp', /deepavali|diwali/], ['bands', /kannada raj?yoth?sava|karnataka rajyoth?sava/], ['tree', /christmas( day| eve)?|x-?mas/], ['colours', /holi/]];
+const flat = s => s.toLowerCase().trim();
+// Only a title that is the day itself counts, so “New Year’s with friends” stays a plan.
+export const isFeast = title => DAYS.some(([, r]) => new RegExp(`^(?:${r.source})$`).test(flat(title)));
+export const feast = title => svg(64, 64, PIC[(DAYS.find(([, r]) => r.test(flat(title))) || ['flags'])[0]], 'feast');

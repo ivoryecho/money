@@ -10,6 +10,8 @@ import { list, habits, listCount } from './plan.js';
 import { work, page as workPage } from './work.js';
 import { month } from './month.js';
 import { page as calPage } from './calendar.js';
+import { spread } from './cal.js';
+import { feast } from './feast.js';
 import { bar, mountBar, empty } from './quick.js';
 import { icon, compass, ring } from './ink.js';
 import { $, $$, on, calm, sheet, wireSheet, toast, hideToast, sortable, setText, field } from './ui.js';
@@ -27,7 +29,7 @@ function shell() {
 }
 function build() {
   day = today(); tidy(S => fill(S, day)); live.clear(); line.hidePeek();
-  $('#page').innerHTML = `<section id="v-today"><header class="head"><h1><b>${+day.slice(8)}</b><span><strong>${weekday(day)}</strong><em>${monthName(day.slice(0, 7), true)}</em></span></h1><div class="word">${compass()}<span>Navigate</span></div>
+  $('#page').innerHTML = `<section id="v-today"><header class="head"><h1><b>${+day.slice(8)}</b><span><strong>${weekday(day)}</strong><em>${monthName(day.slice(0, 7), true)}</em><em class="h-name"></em></span><i class="h-feast"></i></h1><div class="word">${compass()}<span>Navigate</span></div>
     <div class="side">${bar()}<div class="rings" role="group" aria-label="So far today">${ring('sleep', 'Sleep')}${ring('water', 'Water')}${ring('pills', 'Medicine')}${ring('list', 'List')}</div></div></header>${line.html()}<div class="boxes"></div><footer class="foot"></footer></section><section id="v-work">${workPage.html(bar())}</section><section id="v-calendar">${calPage.html(bar())}</section>`;
   line.mount($('#v-today')); mountBar($('#v-today')); mountBar($('#v-work')); workPage.mount($('#v-work')); mountBar($('#v-calendar')); calPage.mount($('#v-calendar')); layout(); show(); update();
   $('.foot').addEventListener('click', e => { if (e.target.closest('button')) clearAll(); });
@@ -41,7 +43,7 @@ const view = () => ({ '#work': 'work', '#calendar': 'calendar' })[location.hash]
 const go = v => view() === v ? scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }) : location.hash = v;
 function show() { const v = view(); line.hidePeek(); calPage.hide(); for (const x of ['today', 'calendar', 'work']) $(`#v-${x}`).hidden = x !== v; $$('[data-act]').forEach(b => b.dataset.act === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); }
 function update() {
-  if (day !== today()) return build(); if (view() === 'work') return workPage.update($('#v-work')); if (view() === 'calendar') return calPage.update($('#v-calendar')); layout(); for (const [id, el] of live) BOX[id].update(el); line.update(); rings();
+  if (day !== today()) return build(); if (view() === 'work') return workPage.update($('#v-work')); if (view() === 'calendar') return calPage.update($('#v-calendar')); layout(); for (const [id, el] of live) BOX[id].update(el); line.update(); rings(); const h = spread(store.S, day, day, day).get(day).find(x => x.look === 'holiday'), was = $('.h-name').textContent; if (was !== (h?.title || '')) { $('.h-name').textContent = h?.title || ''; $('.h-feast').innerHTML = h ? feast(h.title) : ''; }
   $('.foot').innerHTML = store.S.sample ? '<p>The days here are made up, so you can feel the page.</p><button class="btn">Clear the made-up days</button>' : '';
 }
 function rings() {
