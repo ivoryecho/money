@@ -84,7 +84,7 @@
 @media (max-width: 1180px) { #v-care .shelf .skip { top: 188px; } } .weekly { color: var(--quiet); font-size: 15px; margin-top: 4px; }
 [data-nights] { display: none; } .c-body #water .scene { margin-block: auto; } .note a { color: inherit; }
 .f-body [data-nights] { display: inline-flex; align-items: center; color: var(--on-night); }
-.nights li { display: grid; grid-template-columns: 1fr 118px 98px; gap: 8px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); } .nights small { display: block; color: var(--quiet); font-size: 14px; } .nights select { width: 100%; } .nights select:disabled { opacity: .4; } @media (max-width: 520px) { .nights li { grid-template-columns: 1fr 1fr; } .nights p { grid-column: 1/-1; } }
+.nights li { display: grid; grid-template-columns: 1fr 112px 116px; gap: 8px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); } .nights small { display: block; color: var(--quiet); font-size: 14px; } .nights select { width: 100%; } .nights select:disabled { opacity: .4; } @media (max-width: 520px) { .nights li { grid-template-columns: 1fr 1fr; } .nights p { grid-column: 1/-1; } }
 
 /* Hair on Today: one line under the steps */
 .wash-next { display: flex; align-items: center; gap: 16px; margin-top: 14px; padding-top: 16px; border-top: 1px solid var(--line); } .wash-next i .ico { width: 40px; height: 40px; stroke-width: 1.2; } .wash-next i path { fill: var(--wash); } .wash-next.wet i path { fill: var(--wash-deep); }
