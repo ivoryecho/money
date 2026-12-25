@@ -2,7 +2,7 @@ import test from 'node:test'; import assert from 'node:assert/strict';
 import { setMakeup, again, timesOf, cycle, bleeds, wash, care, setCare, flipDay, hair, hairNext, headline, yearlyNext, streak, rupees, padState, coming } from '../js/logic.js';
 import { findNotes, headOf, restOf, setSecs, board, arrange } from '../js/notes.js'; import { parse } from '../js/parse.js'; import { blank, sample } from '../js/sample.js';
 import { sync, newTitle, airs, waiting, nextAir, watched, finish, planFor, shelve, showDates, moveShow, seenFrom, seenText, nextSeason, soon, topTen, playAt, loved, anime, love, flag, seasons, score, ratable, rateIt, liked, like } from '../js/screen.js';
-import { newWish, toGoal, toTrip, tickStep, stepsOf, aimsToday, aimDates, moveAim, dueOf, finishGoal, medals, reach, monday } from '../js/aims.js';
+import { newWish, toGoal, toTrip, tickStep, stepsOf, aimsToday, aimDates, moveAim, dueOf, finishGoal, medals, lows, reach, monday } from '../js/aims.js';
 import { add } from '../js/dates.js';
 import { planOut, syncOuts, moveMeal, mealsOn, buyToday } from '../js/food.js';
 const T = '2026-12-25'; // a Friday
@@ -362,4 +362,15 @@ test('dream: medals come from the days', () => {
 test('quick add for goals and wishes', () => {
   assert.deepEqual((({ to, title, date }) => [to, title, date])(parse('goal: swim ten lengths by tomorrow', blank(T), T)), ['goal', 'Swim ten lengths', add(T, 1)]);
   assert.deepEqual((({ to, title, cost }) => [to, title, cost])(parse('bucket list: see the northern lights 250000', blank(T), T)), ['wish', 'See the northern lights', 250000]);
+});
+test('dream: brushing, baths, head washes, a month without medicine, and the negative ones', () => {
+  const s = blank('2027-03-03'), now = '2027-03-03'; s.care.am = [{ id: 'mb', name: 'Brush' }, { id: 'ba', name: 'Bath', how: 'skip' }]; s.care.pm = [{ id: 'nb', name: 'Brush' }]; s.pills = [{ id: 'v', name: 'Vitamin' }, { id: 'pk', name: 'Painkiller', how: 'need' }];
+  const put = (d, am, pm, more = {}) => s.days[d] = { water: 2000, pills: { v: 500 }, mood: {}, habits: [], care: { am: { ids: am, n: 0, of: 0 }, pm: { ids: pm, n: 0, of: 0 } }, ...more }, of = (l, k) => l.filter(m => m.kind === k).map(m => m.id);
+  for (let k = 0; k < 28; k++) put(add('2027-02-01', k), ['mb', 'ba'], ['nb']); s.hair.log = ['2027-02-02', '2027-02-05'];
+  assert.deepEqual(of(medals(s, now), 'brush').length, 5); assert.ok(of(medals(s, now), 'bath').includes('bath:month:2027-02-01')); assert.deepEqual(of(medals(s, now), 'hair'), ['hair:week:2027-02-01']); assert.deepEqual(of(medals(s, now), 'clear'), ['clear:month:2027-02-01']);
+  s.days['2027-02-10'].took = [{ id: 'pk', name: 'Painkiller', at: 600 }]; assert.deepEqual(of(medals(s, now), 'clear'), []); assert.deepEqual(of(lows(s, now), 'clear'), []);
+  // brushing only once is a miss; a skipped bath and a day with nothing written down are not
+  assert.deepEqual(of(lows(s, now), 'brush'), []); for (const d of ['2027-02-08', '2027-02-09', '2027-02-10']) put(d, ['mb'], [], { skip: ['ba'] }); assert.deepEqual(of(lows(s, now), 'brush'), ['low:brush:week:2027-02-08']); assert.deepEqual(of(lows(s, now), 'bath'), []); assert.ok(!of(medals(s, now), 'brush').includes('brush:week:2027-02-08'));
+  for (const d of ['2027-02-15', '2027-02-16', '2027-02-17']) delete s.days[d]; assert.deepEqual(of(lows(s, now), 'water'), []); assert.ok(of(lows(s, now), 'hair').includes('low:hair:week:2027-02-22'));
+  assert.equal(reach(s, now).find(m => m.kind === 'clear').count, 2); const t = blank(T); t.pills = s.pills; t.days['2026-12-25'] = { water: 0, pills: {}, habits: [] }; assert.deepEqual((m => [m.wait, m.from])(reach(t, '2026-12-26').find(m => m.kind === 'clear')), [true, '2027-01-01']);
 });

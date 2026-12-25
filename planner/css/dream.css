@@ -67,3 +67,5 @@
 @media (max-width: 899px) { .dr-fan.dr-many { height: 230px; margin-top: -10px; } } @media (min-width: 500px) and (max-width: 899px) { .dr-big:not(.dr-empty) { height: 680px; } }
 /* The holder lies in the same plane as the two faces, so it must never take the press meant for them */
 .dr-in { pointer-events: none; } .dr-face { pointer-events: auto; transform: translateZ(1px); } .dr-back { transform: rotateY(180deg) translateZ(1px); } .dr-big:not(.dr-turned) .dr-back, .dr-turned .dr-front { pointer-events: none; }
+/* A negative medal: dull metal with a crack in it, on a grey ribbon */
+.dr-dull { --tone: #A3A79F; } .dr-dull .v-disc { fill: #85897F; } .dr-dull .v-rib { fill: var(--book-slate); } .dr-dull .v-rib2 { fill: color-mix(in oklab, var(--book-slate) 76%, var(--ink)); } .dr-dull .v-in { fill: color-mix(in oklab, #fff 14%, transparent); } .v-crack { stroke-width: 3; }
