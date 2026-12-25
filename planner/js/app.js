@@ -23,7 +23,7 @@ import { bar, mountBar, empty } from './quick.js';
 import { icon, compass, ring } from './ink.js';
 import { $, $$, on, calm, sheet, closeSheet, wireSheet, toast, hideToast, sortable, setText, field } from './ui.js';
 const BOX = Object.fromEntries([sleep, water, pills, mood, money, coming, trip, list, mine, work, habits, readingBox, month, care, period].map(b => [b.id, b]));
-let day = null; const live = new Map();
+let day = null; const live = new Map(), roomy = matchMedia('(min-width: 1000px)');
 
 const railBtn = (act, name, cls = '') => `<button data-act="${act}" class="${cls}" >${icon(act)}<span>${name}</span></button>`;
 function shell() {
@@ -37,14 +37,17 @@ function shell() {
 function build() {
   day = today(); tidy(S => fill(S, day)); live.clear(); line.hidePeek();
   $('#page').innerHTML = `<section id="v-today"><header class="head"><h1><b>${+day.slice(8)}</b><span><strong>${weekday(day)}</strong><em>${monthName(day.slice(0, 7), true)}</em><em class="h-name"></em></span><i class="h-feast"></i></h1><div class="word">${compass()}<span>Navigate</span></div>
-    <div class="side">${bar()}<div class="rings" role="group" aria-label="So far today">${ring('sleep', 'Sleep')}${ring('water', 'Water')}${ring('pills', 'Medicine')}${ring('list', 'List')}</div></div></header>${line.html()}<div class="boxes"></div><footer class="foot"></footer></section><section id="v-work">${workPage.html(bar())}</section><section id="v-calendar">${calPage.html(bar())}</section><section id="v-care">${carePage.html(bar())}</section><section id="v-fitness">${fitPage.html(bar())}</section><section id="v-notebook">${bookPage.html(bar())}</section><section id="v-library">${libPage.html(bar())}</section>`;
+    <div class="side">${bar()}<div class="rings" role="group" aria-label="So far today">${ring('sleep', 'Sleep')}${ring('water', 'Water')}${ring('pills', 'Medicine')}${ring('list', 'List')}</div></div></header><div class="dawn">${line.html()}</div><div class="boxes"></div><footer class="foot"></footer></section><section id="v-work">${workPage.html(bar())}</section><section id="v-calendar">${calPage.html(bar())}</section><section id="v-care">${carePage.html(bar())}</section><section id="v-fitness">${fitPage.html(bar())}</section><section id="v-notebook">${bookPage.html(bar())}</section><section id="v-library">${libPage.html(bar())}</section>`;
   line.mount($('#v-today')); mountBar($('#v-today')); mountBar($('#v-work')); workPage.mount($('#v-work')); mountBar($('#v-care')); carePage.mount($('#v-care')); mountBar($('#v-fitness')); fitPage.mount($('#v-fitness')); mountBar($('#v-notebook')); bookPage.mount($('#v-notebook')); mountBar($('#v-library')); libPage.mount($('#v-library')); mountBar($('#v-calendar')); calPage.mount($('#v-calendar')); layout(); show(); update();
   $('.foot').addEventListener('click', e => { if (e.target.closest('button')) clearAll(); });
 }
 function make(id, into) { const b = BOX[id], el = document.createElement('section'); el.className = `box ${b.cls || ''}`; el.id = id; el.setAttribute('aria-label', b.name); el.innerHTML = b.html(); live.set(id, el); into.append(el); b.mount(el); b.update(el); return el; }
 function layout() {
-  const wrap = $('.boxes'), want = store.S.boxes.filter(b => b.on && BOX[b.id]).map(b => b.id);
-  for (const [id, el] of live) if (!want.includes(id)) { el.remove(); live.delete(id); }
+  const wrap = $('.boxes'), all = store.S.boxes.filter(b => b.on && BOX[b.id]).map(b => b.id);
+  for (const [id, el] of live) if (!all.includes(id)) { el.remove(); live.delete(id); }
+  // With room for it, the month pad stands at the end of the day line. On smaller screens it goes back among the boxes.
+  const up = roomy.matches && all.includes('month'), want = up ? all.filter(id => id !== 'month') : all; wrap.classList.toggle('pad-up', up);
+  if (up) { const dawn = $('.dawn'), el = live.get('month') || make('month', dawn); if (el.parentNode !== dawn) dawn.append(el); }
   // My list shares a column with Today's list while they are neighbours, so the taller Work box leaves no hole. On a phone the saved order decides.
   const at = want.indexOf('list'), pair = at >= 0 && [want[at + 1], want[at + 1] === 'work' && want[at + 2]].includes('mine'); let stack = $('.stack', wrap);
   if (pair && !stack) { stack = document.createElement('div'); stack.className = 'stack'; wrap.append(stack); }
@@ -89,4 +92,5 @@ store.onchange = () => { hideToast(); update(); }; store.onfail = () => toast('T
 addEventListener('hashchange', () => { workPage.flush($('#v-work')); calPage.flush(); bookPage.flush(); libPage.flush(); show(); update(); scrollTo(0, 0); });
 setInterval(() => { if (day !== today()) build(); else { line.glide(); if (view() === 'calendar') calPage.glide(); } }, 5000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (day !== today()) build(); else line.glide(); } });
+roomy.addEventListener('change', () => { if (view() === 'today') update(); });
 document.fonts?.ready.then(() => line.update());

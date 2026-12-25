@@ -4,7 +4,7 @@ import { padState, lookBack, litres } from './logic.js';
 import { MONTH, monthName, addM, hours, near } from './dates.js';
 import { icon, mouth } from './ink.js';
 import { $, $$, esc, on, calm, toast, sheet, closeSheet } from './ui.js';
-const page = (m, left, cls) => { const c = store.S.covers[m]; return `<div class="leaf ${cls} ${c ? 'art' : ''}" ${c ? `style="--art:url(${c})"` : ''}>${c ? '<i></i>' : ''}<b>${+m.slice(5)}</b><span>${monthName(m)}</span><small>${left ?? ''}</small></div>`; };
+const page = (m, left, cls) => { const c = store.S.covers[m]; return `<div class="leaf ${cls} ${c ? 'art' : ''}" ${c ? `style="--art:url(${c})"` : ''}>${c ? '<i></i>' : ''}<b>${+m.slice(5)}</b><span>${monthName(m).slice(0, 3)}, ${m.slice(0, 4)}</span><small>${left ?? ''}</small></div>`; };
 
 export const month = {
   id: 'month', name: 'Tear-off month', cls: 'flat',

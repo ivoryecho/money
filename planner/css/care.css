@@ -27,7 +27,7 @@
 .run li::before { content: ''; position: absolute; top: 72px; left: calc(50% + 14px); width: calc(100% - 28px); border-top: 2px dotted var(--night-line); } .run li:last-child::before { display: none; } .run .is b { background: var(--on-night); color: var(--night); } .run :is(.did, .dueon) { color: var(--on-night); } .run .did path { fill: var(--on-night); }
 .run li:not(.did, .dueon) i::after { content: ''; position: absolute; left: -3px; top: 9px; width: 6px; height: 6px; border-radius: 50%; background: var(--night-line); }
 #c-hair .btn:not(.main) { background: var(--night-raised); color: var(--on-night); box-shadow: var(--night-lift); } #c-hair .btn.main { box-shadow: var(--night-lift); } #c-hair .acts { display: flex; gap: 10px; margin: 16px 0 14px; } #c-hair .acts .btn { flex: 1; min-height: 50px; border-radius: 25px; }
-.line { display: flex; align-items: center; gap: 10px; min-height: 72px; border-top: 1px solid var(--night-line); } #c-hair .line p { flex: 1; } #c-hair .line b { display: block; font-size: 17px; } #c-hair .line small { font-size: 14.5px; color: var(--night-quiet); }
+#c-hair .line { display: flex; align-items: center; gap: 10px; min-height: 72px; border-top: 1px solid var(--night-line); } #c-hair .line p { flex: 1; } #c-hair .line b { display: block; font-size: 17px; } #c-hair .line small { font-size: 14.5px; color: var(--night-quiet); }
 
 /* The month: a disc for each day, morning on the left, evening on the right */
 .cared { margin-top: 44px; padding: 0 8px; } .cared > header span { margin-left: auto; display: flex; gap: 10px; } .cared > header { align-items: center; }
