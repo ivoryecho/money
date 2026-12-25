@@ -11,10 +11,24 @@ const marigold = (x, y, s, cls) => `<g transform="translate(${x} ${y}) scale(${s
 const PIC = {
   // a canopy with drapes and garlands, and the fire in the middle
   mandap: `<path class="paper" d="M3 59h58v3H3zM8 55h48v4H8z"/><path class="paper" d="M11 55V25h4.500v30zM48.500 55V25H53v30z"/><path class="fire" d="M7 25Q14 11 32 8q18 3 25 17z"/><path class="hair" d="M32 8q-9 7-10 17M32 8q9 7 10 17"/><path class="gold" d="M32 1l2.500 4-2.500 3-2.500-3z"/><path class="paper" d="M15.500 25h8q0 14-8 20zM48.500 25h-8q0 14 8 20z"/><path class="hair" d="M7 25h50"/>${[[8, 27], [14, 30.5], [20, 32.6], [26, 33.6], [32, 34], [38, 33.6], [44, 32.6], [50, 30.5], [56, 27]].map(([x, y], i) => `<circle class="${i % 2 ? 'fire' : 'gold'}" cx="${x}" cy="${y}" r="2.700"/>`).join('')}<path class="paper" d="M25 49h14l-2 6H27z"/><g transform="translate(32 44) scale(.8)">${FLAME}</g>`,
+  // a fire in its stepped pit
+  havan: `<path class="fire" d="M32 3q3 9 10 15 6 7 3 18H19q-5-10 3-17 1 5 5 6-2-12 5-22z"/><path class="gold" d="M32 18q7 7 6 18H26q-2-9 6-18z"/><path class="paper" d="M12 36h40l-4 9H16z"/><path class="paper" d="M9 45h46v7H9zM5 52h54v8H5z"/><path class="hair" d="M20 45v7M32 45v7M44 45v7M14 52v8M26 52v8M38 52v8M50 52v8"/>`,
+  // a hand with henna
+  mehendi: `<path class="paper" d="M20 62V53Q12 46 12 36V20a3.500 3.500 0 0 1 7 0V31V10a3.500 3.500 0 0 1 7 0V30V6a3.500 3.500 0 0 1 7 0V30V11a3.500 3.500 0 0 1 7 0V36l6-8a3.700 3.700 0 0 1 6 4.500L42 48q-2 3-2 6v8z"/><path class="fire" d="M12 22v-2a3.500 3.500 0 0 1 7 0v2zM19 13v-3a3.500 3.500 0 0 1 7 0v3zM26 9V6a3.500 3.500 0 0 1 7 0v3zM33 14v-3a3.500 3.500 0 0 1 7 0v3z"/><g transform="translate(27 42) scale(.52)">${petals(9, 17, 7)}<circle class="paper" r="4"/></g><path class="hair" d="M20.500 55.500h19.500M20 59h20M15.500 26v.01M22.500 18v5M29.500 14v7M36.500 19v5"/>`,
+  // a bowl of turmeric, with leaves and petals
+  haldi: `<path class="leaf" d="M42 27Q44 12 58 7q3 14-10 22z"/><path class="leaf" d="M24 27Q20 12 7 8q-2 14 10 21z"/><path class="gold" d="M10 34Q16 17 32 17t22 17z"/><path class="hair" d="M22 29q3-6 9-7M38 25q4 1 6 5"/><path class="paper" d="M5 34h54q-2 22-20 23H25Q7 56 5 34z"/><path class="paper" d="M23 57h18v4H23z"/><path class="gold" d="M14 41a3.500 3.500 0 1 0 7 0 3.500 3.500 0 1 0-7 0zM28.500 43.500a3.500 3.500 0 1 0 7 0 3.500 3.500 0 1 0-7 0zM43 41a3.500 3.500 0 1 0 7 0 3.500 3.500 0 1 0-7 0z"/>`,
+  // the palanquin she leaves in
+  doli: `<path d="M1 21q31-9 62 0"/><path class="fire" d="M13 30Q16 12 32 11t19 19z"/><path class="gold" d="M32 4l3 4-3 3-3-3z"/><path class="paper" d="M13 30h38v24H13z"/><path class="fire" d="M15 30h9q0 14-9 20zM49 30h-9q0 14 9 20z"/><path class="hair" d="M24 30h16M20 17q-4 5-4 13M44 17q4 5 4 13M13 46h38"/>${[16, 22, 28, 34, 40, 46].map(x => `<circle class="gold" cx="${x + 1.5}" cy="31" r="2.200"/>`).join('')}<path d="M16 54v6M48 54v6M11 54h42"/>`,
+  // hills, snow and tea gardens
+  hills: `<circle class="gold" cx="47" cy="15" r="8"/><path class="paper" d="M2 48L22 14l10 16 8-11 22 29z"/><path class="hair" d="M15 26l5 4 3-3 5 3M35 26l4 3 3-2 4 1"/><path class="leaf" d="M2 48q8-8 16 0 7-8 15 0 7-8 15 0 7-7 14 0v11H2z"/><path class="hair" d="M8 54q4-3 8 0M24 54q4-3 8 0M42 54q4-3 8 0"/>`,
+  // two glasses under a string of lights
+  toast: `<path d="M3 5q29 13 58 0"/>${[[10, 9.5], [21, 12], [32, 13], [43, 12], [54, 9.5]].map(([x, y], i) => `<circle class="${i % 2 ? 'fire' : 'gold'}" cx="${x}" cy="${y + 2}" r="2.800"/>`).join('')}${[[-14, 21, 28], [14, 43, 28]].map(([a, x, y]) => at(a, x, y, '<path class="paper" d="M-8-4H8Q8 13 0 14T-8-4z"/><path class="gold" d="M-7.500 3H7.500Q5 13 0 14T-7.500 3z"/><path d="M0 14V29M-7 30H7"/>')).join('')}<path class="hair" d="M32 18v4M27.500 20l1.500 3M36.500 20L35 23"/>`,
+  // a camera
+  camera: '<path class="paper" d="M5 20h13l4-8h20l4 8h13v35H5z"/><path class="fire" d="M5 27h54v7H5z"/><circle class="paper" cx="32" cy="36" r="13.500"/><circle class="gold" cx="32" cy="36" r="8"/><path class="hair" d="M27.500 34q1-3 4-3.500"/><circle class="solid" cx="52" cy="23.700" r="1.200"/><path d="M10 20v-4h6v4"/>',
   // three marigolds and their leaves
   flowers: `<path class="leaf" d="M32 40Q14 38 6 52q16 6 26-12zM32 40q18-2 26 12-16 6-26-12zM32 38Q22 20 32 5q10 15 0 33z"/>${marigold(18, 28, .85, 'gold')}${marigold(46, 28, .85, 'fire')}${marigold(32, 42, 1, 'gold')}`,
   // two rings
-  rings: '<circle class="gold" cx="23" cy="38" r="18"/><circle class="gold" cx="42" cy="38" r="18"/><circle class="open" cx="23" cy="38" r="12.500"/><circle class="open" cx="42" cy="38" r="12.500"/><path d="M34.200 23.500a18 18 0 0 1 0 29M30.800 23.500"/><path class="fire" d="M23 19l-8-7 3.500-6h9L31 12z"/><path class="hair" d="M15 12h16M20 12l3 7 3-7"/>',
+  rings: '<circle class="gold" cx="23" cy="38" r="18"/><circle class="gold" cx="42" cy="38" r="18"/><circle class="open" cx="23" cy="38" r="12.500"/><circle class="open" cx="42" cy="38" r="12.500"/><path d="M34.200 23.500a18 18 0 0 1 0 29"/><path class="fire" d="M23 19l-8-7 3.500-6h9L31 12z"/><path class="hair" d="M15 12h16M20 12l3 7 3-7"/>',
   // a lotus on the water
   lotus: '<path class="paper" d="M32 48Q10 48 4 28q14 0 28 20zM32 48q22 0 28-20-14 0-28 20z"/><path class="fire" d="M32 48Q14 38 16 17q14 8 16 31zM32 48q18-10 16-31-14 8-16 31z"/><path class="gold" d="M32 48Q20 28 32 8q12 20 0 40z"/><path class="hair" d="M8 55q6-4 12 0t12 0 12 0 12 0M20 60q6-3 12 0t12 0"/>',
   // fireworks
@@ -66,8 +80,9 @@ const flat = s => s.toLowerCase().trim();
 // Only a title that is the day itself counts, so “New Year’s with friends” stays a plan.
 export const isFeast = title => DAYS.some(([, r]) => new RegExp(`^(?:${r.source})$`).test(flat(title)));
 export const feast = title => svg(64, 64, PIC[(DAYS.find(([, r]) => r.test(flat(title))) || ['flags'])[0]], 'feast');
-// The wedding: the canopy on the day itself, and a different picture for each day of leave around it.
-const WED = ['flowers', 'rings', 'lotus', 'lamp', 'marigold'];
-export const wedding = x => svg(64, 64, PIC[x.len ? WED[x.part % WED.length] : 'mandap'], 'feast');
+// The wedding: the canopy on the day itself, each function by its name, and a different picture for each day of leave.
+const WED = ['flowers', 'rings', 'lotus', 'lamp', 'marigold'], FUNCTIONS = [['camera', /shoot|photo/], ['havan', /havan|hawan|puja|pooja/], ['mehendi', /mehe?ndi|henna/], ['rings', /engagement|ring ceremony|sagai|roka/], ['haldi', /haldi/], ['doli', /vidai|bidaai/], ['hills', /\boff to\b|honeymoon|hills|trip/], ['toast', /reception|sangeet|cocktail|party/]];
+export const isBig = x => x.look === 'wedding' && !x.len && /\bwedding\b/i.test(x.title) && !/pre.?wed|shoot/i.test(x.title);
+export const wedding = x => svg(64, 64, PIC[x.len ? WED[x.part % WED.length] : isBig(x) ? 'mandap' : (FUNCTIONS.find(([, r]) => r.test(flat(x.title))) || ['flowers'])[0]], isBig(x) ? 'feast big' : 'feast');
 // A garland that hangs across a day. It is highest at both edges, so neighbouring days join into one long string.
 export const garland = (n = 15, swags = 1) => { const y = f => { f = f * swags % 1; return 3 + 56 * f * (1 - f); }; return `<svg class="garland feast" aria-hidden="true">${Array.from({ length: n * swags }, (_, i) => { const f = (i + .5) / (n * swags); return `<svg x="${(f * 100).toFixed(2)}%" y="${y(f).toFixed(1)}" overflow="visible">${i % 3 === 1 ? '<path class="leaf" d="M0 4q-6 8 0 17 6-9 0-17z"/>' : ''}${marigold(0, 0, .52, i % 2 ? 'fire' : 'gold')}</svg>`; }).join('')}</svg>`; };

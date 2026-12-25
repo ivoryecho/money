@@ -11,7 +11,7 @@ import { work, page as workPage } from './work.js';
 import { month } from './month.js';
 import { page as calPage } from './calendar.js';
 import { spread } from './cal.js';
-import { feast, wedding } from './feast.js';
+import { feast, wedding, isBig } from './feast.js';
 import { bar, mountBar, empty } from './quick.js';
 import { icon, compass, ring } from './ink.js';
 import { $, $$, on, calm, sheet, wireSheet, toast, hideToast, sortable, setText, field } from './ui.js';
@@ -49,7 +49,7 @@ const view = () => ({ '#work': 'work', '#calendar': 'calendar' })[location.hash]
 const go = v => view() === v ? scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }) : location.hash = v;
 function show() { const v = view(); line.hidePeek(); calPage.hide(); for (const x of ['today', 'calendar', 'work']) $(`#v-${x}`).hidden = x !== v; $$('[data-act]').forEach(b => b.dataset.act === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); }
 function update() {
-  if (day !== today()) return build(); if (view() === 'work') return workPage.update($('#v-work')); if (view() === 'calendar') return calPage.update($('#v-calendar')); layout(); for (const [id, el] of live) BOX[id].update(el); line.update(); rings(); const h = spread(store.S, day, day, day).get(day).find(x => x.look === 'holiday' || x.look === 'wedding'), was = $('.h-name').textContent; if (was !== (h?.title || '')) { $('.h-name').textContent = h?.title || ''; $('.h-feast').innerHTML = !h ? '' : h.look === 'wedding' ? wedding(h) : feast(h.title); }
+  if (day !== today()) return build(); if (view() === 'work') return workPage.update($('#v-work')); if (view() === 'calendar') return calPage.update($('#v-calendar')); layout(); for (const [id, el] of live) BOX[id].update(el); line.update(); rings(); const now = spread(store.S, day, day, day).get(day), h = now.find(isBig) || now.find(x => x.look === 'holiday' || x.look === 'wedding'), was = $('.h-name').textContent; if (was !== (h?.title || '')) { $('.h-name').textContent = h?.title || ''; $('.h-feast').innerHTML = !h ? '' : h.look === 'wedding' ? wedding(h) : feast(h.title); }
   $('.foot').innerHTML = store.S.sample ? '<p>The days here are made up, so you can feel the page.</p><button class="btn">Clear the made-up days</button>' : '';
 }
 function rings() {

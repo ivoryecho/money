@@ -4,6 +4,7 @@ import { weekStart, week, monthGrid, look, spread, lanes, shift, step, tally } f
 import { parse } from './js/parse.js';
 import { dateOf, eventsOn, single, flip, stageText, todayTasks, myList } from './js/logic.js';
 import { add } from './js/dates.js';
+import { isBig } from './js/feast.js';
 import { fill } from './js/repeat.js';
 
 const make = o => ({ events: [], tasks: [], projects: [], jobs: [], pins: [], money: { bills: [], spends: [] }, hair: { log: [] }, settings: { hair: 3 }, ...o });
@@ -105,4 +106,7 @@ test('my list keeps personal things without a date, and done ones for two weeks'
 test('wedding days: the day leads its leave, and the leave is not counted as an event', () => {
   const S = make({ events: [{ id: 'l', title: 'Leave', cal: 'work', look: 'wedding', date: T, until: add(T, 2), start: null }, { id: 'w', title: 'The day', cal: 'home', look: 'wedding', date: add(T, 1), start: null }] });
   assert.deepEqual(spread(S, T, add(T, 2), T).get(add(T, 1)).filter(x => x.kind === 'event').map(x => x.id), ['w', 'l']); assert.deepEqual(tally(S, T.slice(0, 7), T, 0, { work: true, home: true }).next.map(x => x.id), ['w']);
+});
+test('only the wedding itself is the big day, not the shoot or the leave', () => {
+  const x = (title, more) => isBig({ title, look: 'wedding', len: 0, ...more }); assert.deepEqual([x('My wedding'), x('Pre-wedding shoot'), x('Mehendi'), x('Wedding leave', { len: 4 })], [true, false, false, false]);
 });
