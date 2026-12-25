@@ -2,6 +2,7 @@ import test from 'node:test'; import assert from 'node:assert/strict';
 import { setMakeup, again, timesOf, cycle, bleeds, wash, care, setCare, flipDay, hair, hairNext, headline, yearlyNext, streak, rupees, padState, coming } from '../js/logic.js';
 import { findNotes, headOf, restOf, setSecs, board, arrange } from '../js/notes.js'; import { parse } from '../js/parse.js'; import { blank, sample } from '../js/sample.js';
 import { sync, newTitle, airs, waiting, nextAir, watched, finish, planFor, shelve, showDates, moveShow } from '../js/screen.js';
+import { planOut, syncOuts, moveMeal, mealsOn, buyToday } from '../js/food.js';
 const T = '2026-12-25'; // a Friday
 const S = sample(T), p = s => parse(s, S, T);
 test('head shower counts from the day it was done', () => {
@@ -246,4 +247,15 @@ test('tv and movies: episodes', () => {
 test('quick add for tv and movies', () => {
   assert.deepEqual((({ to, kind, title, date }) => [to, kind, title, date])(p('movie: Blue Lamp on saturday')), ['watch', 'film', 'Blue Lamp', '2026-12-26']); assert.equal(p('series: Mirror Lake').kind, 'show'); assert.equal(p('started watching cedar').id, 'v8'); assert.deepEqual([p('watched episode 3 of night train to mysore').ep, p('watched paper moons episode 15').id], [3, 'v3']);
   assert.equal(p('watched Dune yesterday').to, 'event'); assert.equal(p('finished watching Small Hours').to, 'event');
+});
+
+test('eating out goes on the calendar, and today only shows its own shopping', () => {
+  const s = blank(T); let k = 0; const id = () => `o${++k}x`, a = planOut(s, { out: 'dine', place: 'Olive', date: '2026-12-27', start: 1200 }, T, 1000, id); assert.deepEqual([a.text, a.slot, s.events[0].title, s.events[0].start], ['Dinner out, Olive', 'pm', 'Dinner out, Olive', 1200]);
+  s.events[0].date = '2026-12-28'; s.events[0].start = 800; assert.ok(syncOuts(s)); assert.ok(!syncOuts(s)); assert.deepEqual([a.date, a.slot], ['2026-12-28', 'noon']); moveMeal(s, a.id, '2026-12-29', 'pm', T, 1000, id); assert.deepEqual([s.events[0].date, s.events[0].start], ['2026-12-29', 1200]);
+  planOut(s, { out: 'order', date: T, start: 780 }, T, 1000, id); assert.equal(s.events.length, 1); assert.equal(mealsOn(s, T).length, 1); s.events = []; syncOuts(s); assert.equal(s.meals.length, 1);
+  s.meals.push({ id: 'm1', date: T, slot: 'pm' }, { id: 'm2', date: '2026-12-26', slot: 'am' }, { id: 'm3', date: '2026-12-26', slot: 'pm' }); s.buy = [{ id: 1, text: 'a' }, { id: 2, text: 'b', for: ['m1'] }, { id: 3, text: 'c', for: ['m2'] }, { id: 4, text: 'd', for: ['m3'] }, { id: 5, text: 'e', date: '2026-12-27' }, { id: 6, text: 'f', done: T }]; const b = buyToday(s, T); assert.deepEqual([b.now.map(x => x.id), b.later], [[1, 2, 3, 6], 2]);
+});
+test('quick add for eating out and dated groceries', () => {
+  const o = x => (({ to, out, place, date, start, who }) => [to, out, place, date, start, who])(p(x)); assert.deepEqual(o('dinner out at Olive on saturday at 8 with Tara'), ['out', 'dine', 'Olive', '2026-12-26', 1200, 'With Tara']); assert.deepEqual(o('order in pizza tonight').slice(0, 5), ['out', 'order', 'Pizza', T, 1200]); assert.equal(p('party planning meeting tue 4pm').to, 'event'); assert.equal(o('party at Meera’s on 31 dec 9pm')[4], 1260);
+  assert.deepEqual([p('milk on sunday').to, p('milk on sunday').date], ['buy', '2026-12-27']); assert.equal(p('milk').date, undefined); assert.equal(p('lunch with Tara saturday 1pm').to, 'event');
 });

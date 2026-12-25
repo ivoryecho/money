@@ -14,6 +14,8 @@ import { editEvent, editTask, editCard, editRepeat, reviewEvent, STAGES } from '
 import { flipTask, addTask } from './plan.js';
 import { openProject } from './work.js';
 import { shrink } from './month.js';
+import { outArt } from './pantry.js';
+import { OUTS } from './food.js';
 const VIEWS = [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['year', 'Year']], HOUR = 56;
 let root = null, at = null, seen = '', dirty = null, noteT, drag = null, quietClick = false;
 const phone = () => matchMedia('(max-width: 699px)').matches;
@@ -55,6 +57,7 @@ const LOOK = {
   wedding: x => LOOK.holiday(x),
   holiday: x => card(x, `k-feast ${isBig(x) ? 'k-big' : ''}`, `${art(x)}<div><strong>${esc(x.title)}</strong>${daySub(x) ? `<span>${esc(daySub(x))}</span>` : ''}</div>`),
   visit: x => card(x, 'visit', `<em>Appointment</em><dl><div><dt>When</dt><dd>${x.start == null ? 'All day' : `${clock(x.start)}`}</dd></div><div><dt>For</dt><dd>${esc(x.title)}</dd></div>${x.place ? `<div><dt>Where</dt><dd>${esc(x.place)}</dd></div>` : ''}${x.note ? `<div><dt>Note</dt><dd>${esc(x.note)}</dd></div>` : ''}</dl>`),
+  table: x => card(x, 'table', `${outArt(OUTS.find(o => x.title.startsWith(o[2]))?.[0] || 'dine')}<strong>${esc(x.title.replace(/^(?:Dinner out|Lunch out|Order in|Café), /, ''))}</strong><b>${x.start == null ? 'All day' : clock(x.start)}</b><span>${esc([x.title.match(/^(?:Dinner out|Lunch out|Order in|Café)(?=, )/)?.[0], x.note].filter(Boolean).join(', '))}</span>`),
   ticket: x => over(x, today(), nowMin()) ? seenIt(x) : card(x, 'ticket', `<div><strong>${esc(x.title)}</strong><span>${esc(x.note || x.place || (x.end ? `Ends ${clock(x.end)}` : 'All day'))}</span></div><em><b>${x.start == null ? +x.day.slice(8) : timeText(x)}</b><small>${x.start == null ? weekday(x.day).slice(0, 3) : clock(x.start).slice(-2)}</small></em>`),
   pass: x => {
     if (x.part) return card(x, 'stay', `<strong>${esc(x.title)}</strong><span>${x.part === x.len ? 'Last day' : `Day ${x.part + 1} of ${x.len + 1}`}</span>`);

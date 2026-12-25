@@ -3,7 +3,7 @@ import { MON, add, diff, n, clock, near, hours, short } from './dates.js';
 import { litres } from './logic.js';
 import { findBook, reading } from './shelf.js';
 import { findTitle } from './screen.js';
-import { findDish, priced, slotName } from './food.js';
+import { findDish, priced, slotName, outOf, outStart } from './food.js';
 import { LIMIT, nameOf, readTemp, toF } from './fit.js';
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const FOOD = new Set(('milk curd dahi paneer cheese butter ghee cream yogurt eggs egg bread buns pav rice atta flour maida besan sooji suji poha oats dal daal toor moong chana rajma chole sugar jaggery salt oil mustard turmeric haldi jeera cumin chilli chillies masala garam pepper cinnamon cardamom tea chai coffee biscuits chips namkeen maggi noodles pasta sauce ketchup honey jam peanut almonds cashews walnuts raisins dates seeds makhana banana bananas apple apples orange oranges mango mangoes grapes papaya pomegranate guava lemon lemons lime watermelon strawberries berries avocado avocados onion onions potato potatoes tomato tomatoes garlic ginger carrot carrots beans peas spinach palak methi coriander mint cabbage cauliflower broccoli capsicum cucumber brinjal okra bhindi lauki mushroom mushrooms corn beetroot radish pumpkin tofu chicken fish mutton prawns soap shampoo toothpaste detergent tissues tissue sponge juice water-can soda ice-cream icecream chocolate').split(' '));
@@ -59,9 +59,11 @@ export function parse(line, S, today) {
   { // Food and Shopping: "dinner: pasta tomorrow", "rajma for lunch on tuesday", "want: desk lamp 4200", "shopping: bulbs"
     const SLOT = { breakfast: 'am', lunch: 'noon', snack: 'tea', tea: 'tea', dinner: 'pm' }; let m = raw.match(/^(breakfast|lunch|snack|dinner)\s*:\s*(.+)$/i), what = m?.[2], slot = m?.[1]; if (!m && (m = raw.match(/^(?!.*\b(?:with|buy|get|book|table)\b)(.+?) for (breakfast|lunch|snack|dinner)\b(.*)$/i)) && !findTime(raw)) { what = `${m[1]} ${m[3]}`; slot = m[2]; }
     if (what) { const d = findDate(what, today), text = cap(tidy(d ? d.rest : what)), dish = S.dishes && findDish(S, text); if (text) return { to: 'meal', sure: true, slot: SLOT[slot.toLowerCase()], date: d?.date || today, text: dish ? dish.name : text, dish: dish?.id || null }; }
+    const OUT = [['dine', /^(?:dine|dining|eat|eating|dinner) out\b/i], ['lunch', /^lunch out\b/i], ['order', /^order(?:ing)? (?:in|food)\b/i], ['guests', /^(?:guests|friends|people|family) over\b/i], ['party', /^(?:house ?)?party(?=\s*$|\s+(?:at|with|on|this|next|today|tonight|tomorrow|\d|sun|mon|tue|wed|thu|fri|sat))/i], ['cafe', /^(?:brunch|café|cafe)(?=\s*$|\s+(?:at|with|on|this|next|today|tomorrow|\d|sun|mon|tue|wed|thu|fri|sat))/i]].find(o => o[1].test(raw));
+    if (OUT) { let t = raw.replace(OUT[1], ' '); const d = findDate(t, today); if (d) t = d.rest; const tm = findTime(t); if (tm) t = tm.rest; const w = t.match(/\bwith\s+(.+)$/i); if (w) t = t.slice(0, w.index); let start = tm?.start ?? outStart(OUT[0]); if (tm && start < (/\btonight\b/i.test(raw) ? 720 : 660) && OUT[0] !== 'cafe' && !/\d ?am\b/i.test(raw)) start += 720; return { to: 'out', sure: true, out: OUT[0], date: d?.date || today, start, place: cap(tidy(t.replace(/^[\s:,-]*(?:at|from|in)\s+/i, ' '))), who: w ? `With ${tidy(w[1])}` : '' }; }
     m = raw.match(/^(?:want|wish ?list|i want|wish)\s*:\s*(.+)$/i) || raw.match(/^i want (?:to buy )?(?:a |an |the )?((?!to\b).+)$/i); if (m) { const v = priced(m[1]); return { to: 'shop', sure: true, kind: 'want', ...v, text: cap(v.text) }; }
     m = raw.match(/^(?:shopping|shop|for (?:the )?(?:home|house))\s*:\s*(.+)$/i); if (m) { const v = priced(m[1]); return { to: 'shop', sure: true, kind: 'home', ...v, text: cap(v.text) }; }
-    m = raw.match(/^(?:grocery|groceries)\s*:\s*(.+)$/i); if (m) return { to: 'buy', sure: true, items: m[1].split(/\s*,\s*/).map(cap).filter(Boolean) };
+    m = raw.match(/^(?:grocery|groceries)\s*:\s*(.+)$/i); if (m) { const d = findDate(m[1], today); return { to: 'buy', sure: true, items: (d ? tidy(d.rest) : m[1]).split(/\s*,\s*/).map(cap).filter(Boolean), ...(d ? { date: d.date } : {}) }; }
   }
   { // TV and Movies: "movie: Salt Road on saturday", "series: Small Hours", "started watching Cedar", "watched episode 5 of Paper Moons"
     let m = raw.match(/^(movie|film|show|series|tv|tv show|anime|watch|to watch)\s*:\s*(.+)$/i) || raw.match(/^(?:i )?(want to watch)\s+(.+)$/i); if (m) { const d = findDate(m[2], today), title = cap(tidy(d ? d.rest : m[2])) || cap(m[2]), x = S.shows && findTitle(S, title); return { to: 'watch', sure: true, do: 'add', kind: /^(show|series|tv)/i.test(m[1]) ? 'show' : /^anime/i.test(m[1]) ? 'anime' : 'film', title: x?.title || title, id: x?.id || null, date: d?.date || null }; }
@@ -112,6 +114,7 @@ export function parse(line, S, today) {
   // A # finds a job by its full name first, then a project, then a job by how it starts.
   t = t.replace(/(^|\s)#([\p{L}\d]{2,})/u, (all, a, b) => { b = b.toLowerCase(); const p = S.projects.find(p => !p.done && p.name.toLowerCase().split(/\s+/).some(w => w.startsWith(b))), exact = jobs.find(j => j.name.toLowerCase() === b), j = exact || !p && jobs.find(j => j.name.toLowerCase().startsWith(b)); if (j) job = j.id; else if (p) project = p.id; else return all; cal = 'work'; return ' '; });
   if (!project) job ??= jobs.find(j => ` ${low.replace(/[^\p{L}\d]+/gu, ' ')} `.includes(` ${j.name.toLowerCase()} `))?.id; if (job) cal ||= 'work'; cal ||= WORK.test(low) ? 'work' : 'home';
+  { const d = findDate(raw, today), q = d && !findTime(raw) && tidy(d.rest).replace(/^(buy|get)\s+/i, ''); if (q && isFood(q) && !/\d{2,}$|₹/.test(q)) return { to: 'buy', sure: true, date: d.date, items: q.split(/\s*(?:,|\band\b)\s*/i).map(cap).filter(Boolean) }; }
   if (isFood(raw.replace(/^(buy|get)\s+/i, '')) && !/\d+(\.\d+)? ?(rs|rupees)|₹/i.test(raw)) { const q = raw.replace(/^(buy|get)\s+/i, ''); const last = q.match(/^[a-z ]+ (\d{2,6})$/i); if (!last) return { to: 'buy', sure: true, items: q.split(/\s*(?:,|\band\b)\s*/i).map(cap).filter(Boolean) }; }
 
   m = t.match(/^(?:add )?(?:to )?my list\b[: ]+(.+)$/i) || t.match(/^(.+?) (?:someday|some day|sometime|whenever)$/i); if (m) { const d = findDate(m[1], today), text = cap(tidy(d ? d.rest : m[1])); if (text) return { to: 'task', sure: true, mine: true, title: text, text, cal: 'home', project: null, date: d?.date || null, start: null, end: null, pri }; }
@@ -148,7 +151,8 @@ export function describe(p, S, today) {
   if (p.to === 'pill') return `Medicine, ${p.title} taken`;
   if (p.to === 'habit') return `Habits, ${p.title}`;
   if (p.to === 'money') return `Money, ₹${p.amt.toLocaleString('en-IN')} for ${p.title}`;
-  if (p.to === 'buy') return `Groceries, ${p.items.join(', ')}`;
+  if (p.to === 'buy') return `Groceries, ${p.items.join(', ')}${p.date && p.date !== today ? `, ${near(p.date, today)}` : ''}`;
+  if (p.to === 'out') return `Food${p.date >= today ? ' and Calendar' : ''}, ${[outOf(p.out)[2].toLowerCase(), p.place].filter(Boolean).join(', ')}, ${near(p.date, today)}, ${clock(p.start)}`;
   if (p.to === 'meal') return `Food, ${p.text}, ${near(p.date, today)}, ${slotName(p.slot).toLowerCase()}`;
   if (p.to === 'shop') return `Shopping, ${p.kind === 'want' ? 'things I want' : 'for the house'}, ${p.text}${p.price ? `, ₹${p.price.toLocaleString('en-IN')}` : ''}`;
   if (p.mine) return `My list${p.date ? `, by ${near(p.date, today)}` : ''}`;

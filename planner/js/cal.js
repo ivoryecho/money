@@ -12,7 +12,7 @@ export const week = d => Array.from({ length: 7 }, (_, i) => add(weekStart(d), i
 export function monthGrid(m) { const a = weekStart(`${m}-01`), b = add(weekStart(on(m, 31)), 6), out = []; for (let d = a; d <= b; d = add(d, 1)) out.push(d); return out; }
 
 // What something looks like on the pinned week. A choice made by hand always wins.
-export const LOOKS = [['', 'Whatever suits it'], ['ticket', 'A ticket'], ['pass', 'A boarding pass'], ['visit', 'An appointment card'], ['cake', 'A birthday card'], ['holiday', 'A holiday, with its own drawing'], ['wedding', 'My wedding, with garlands'], ['away', 'A quiet strip, for leave and days away'], ['note', 'A small note'], ['slip', 'A plain slip']];
+export const LOOKS = [['', 'Whatever suits it'], ['ticket', 'A ticket'], ['pass', 'A boarding pass'], ['visit', 'An appointment card'], ['table', 'A table card, for meals and parties'], ['cake', 'A birthday card'], ['holiday', 'A holiday, with its own drawing'], ['wedding', 'My wedding, with garlands'], ['away', 'A quiet strip, for leave and days away'], ['note', 'A small note'], ['slip', 'A plain slip']];
 export function look(e) {
   if (e.look) return e.look; if (e.start == null && isFeast(e.title)) return 'holiday'; const t = e.title.toLowerCase(); if (/\b(ooo|out of office|on leave|day off)\b/.test(t)) return 'away'; if (/\b(birthday|anniversary)\b/.test(t)) return 'cake';
   if (e.cal !== 'work' && /\b(film|movie|cinema|concert|theatre|gig|exhibition|museum|match)\b/.test(t)) return 'ticket';

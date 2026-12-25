@@ -4,6 +4,7 @@ import { live, jobOf } from './jobs.js';
 import { todayTasks, myList, streak, hair, wash, flipDay, flip, taskNote } from './logic.js';
 const HAIR = ['hair', 'serum']; // these two come from Self-care, not from the tasks
 import { add, weekday, near, short, long } from './dates.js';
+import { buyToday, forWhat } from './food.js';
 import { icon, mark } from './ink.js';
 import { $, $$, esc, on, toast, keyed, setText, sortable } from './ui.js';
 import { editTask, editList, topFull } from './forms.js';
@@ -13,7 +14,7 @@ export const paint = (li, t) => { const T = today(); li.classList.toggle('done',
 
 export const list = {
   id: 'list', name: 'Today’s list',
-  html: () => `<header><h2>Today’s list</h2><p class="left"></p></header><h3>Top 3</h3><ol class="tasks top"></ol><p class="spot">Drag a task up here, or tap one and choose it.</p><h3 class="then">Then</h3><ol class="tasks rest"></ol><form class="new"><button class="tick" aria-label="Add task">${icon('add')}</button><input name="t" id="new-task" placeholder="Add a task" autocomplete="off" enterkeyhint="done" aria-label="Add a task"></form><div class="buys"><h3><a class="link" href="#food">Groceries</a></h3><ul class="tasks buy"></ul></div>`,
+  html: () => `<header><h2>Today’s list</h2><p class="left"></p></header><h3>Top 3</h3><ol class="tasks top"></ol><p class="spot">Drag a task up here, or tap one and choose it.</p><h3 class="then">Then</h3><ol class="tasks rest"></ol><form class="new"><button class="tick" aria-label="Add task">${icon('add')}</button><input name="t" id="new-task" placeholder="Add a task" autocomplete="off" enterkeyhint="done" aria-label="Add a task"></form><div class="buys"><h3><a class="link" href="#food">Groceries</a></h3><ul class="tasks buy"></ul><p class="later-buy"></p></div>`,
   mount(el) {
     const flipBuy = id => commit(S => { const t = S.buy.find(x => x.id === id); t.done = t.done ? null : today(); });
     on(el, 'click', '.tasks .tick', b => { const li = b.closest('li'), id = li.dataset.k; if (id === 'hair') { const h = hair(store.S, today()); commit(S => wash(S, today(), !h.doneToday)); if (!h.doneToday) toast(`Next head shower is ${near(hair(store.S, today()).due, today())}, ${short(hair(store.S, today()).due)}.`); } else if (id === 'serum') commit(S => S.hair.serum = flipDay(S.hair.serum, today())); else li.parentNode.classList.contains('buy') ? flipBuy(id) : flipTask(id); });
@@ -29,7 +30,7 @@ export const list = {
     if (h.doneToday || h.isDue) rest.unshift({ id: 'hair', text: 'Head shower and scalp oil', cal: 'home', date: T, done: h.doneToday ? T : null, note: h.doneToday ? '' : h.late ? `${h.late} ${h.late === 1 ? 'day' : 'days'} late` : '' });
     if (h.doneToday) rest.splice(1, 0, { id: 'serum', text: 'Hair serum', cal: 'home', date: T, done: S.hair.serum.includes(T) ? T : null, note: S.hair.serum.includes(T) ? '' : 'Right after the wash' });
     keyed($('.top', el), top, t => t.id, row, paint); keyed($('.rest', el), rest, t => t.id, row, (li, t) => { paint(li, t); $('.grip', li).style.visibility = HAIR.includes(t.id) ? 'hidden' : ''; });
-    const buy = S.buy.filter(b => !b.done || b.done === T); keyed($('.buy', el), buy, b => b.id, row, (li, b) => { paint(li, { ...b, date: T, pri: 0 }); $('.txt', li).setAttribute('aria-label', `Take ${b.text} off the list`); $('.grip', li).hidden = true; }); $('.buys', el).hidden = !buy.length;
+    const { now: buy, later } = buyToday(S, T); keyed($('.buy', el), buy, b => b.id, row, (li, b) => { paint(li, { ...b, date: T, pri: 0, note: b.done ? '' : forWhat(S, b, T).replace(/, today$/, '') }); li.classList.remove('late'); $('.txt', li).setAttribute('aria-label', `Take ${b.text} off the list`); $('.grip', li).hidden = true; }); $('.buys', el).hidden = !buy.length; setText($('.later-buy', el), later ? `${later} more for later days.` : '');
     $('.spot', el).hidden = top.length > 0; const n = [...top, ...rest].filter(t => !t.done).length, any = top.length + rest.length;
     setText($('.left', el), !any ? 'Nothing here yet.' : !n ? 'All done. Rest now.' : n === 1 ? 'One thing left.' : `${n} things left. One at a time.`);
   },

@@ -151,3 +151,6 @@ q { quotes: none; } q.dry { width: 5px; height: 5px; border-radius: 50%; backgro
 /* The name of a band runs on over the days it covers. Beside a holiday it wraps instead. */
 .k-line[style*=reach] { position: relative; z-index: 1; } .k-line[style*=reach] button > span { overflow: hidden; margin-right: calc(-100% * (var(--reach) - 1)); } .k-cell.is-feast .k-line.span button { align-items: flex-start; padding-block: 4px; } .k-cell.is-feast .k-line.span button > span { white-space: normal; } .k-cell.is-feast .k-line.span .mk { margin-top: 4px; }
 .k-line.span + .k-line.span { margin-top: 3px; } .k-line.span:has(+ .k-line:not(.span)) { margin-bottom: 2px; }
+
+/* A card that stands on a table */
+.table .k-card { --fill: var(--straw); display: grid; grid-template-columns: 40px 1fr; gap: 0 12px; align-items: center; background: var(--raised); box-shadow: var(--lift); padding: 16px 16px 13px 12px; border-radius: 3px 3px 10px 10px; border-top: 5px solid var(--straw); } .table svg { width: 40px; grid-row: 1/4; } .table strong { line-height: 1.15; } .table b { font-size: 19px; letter-spacing: -.02em; } .table span { font-size: 14px; color: var(--quiet); } .table span:empty { display: none; }

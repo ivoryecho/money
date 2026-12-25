@@ -5,7 +5,7 @@ import { flipDay, setCare, needed, again, cycle, drink } from './logic.js';
 import { fitOf, setFit } from './fit.js';
 import { newBook, setState } from './shelf.js';
 import { newTitle, planFor, start, watched } from './screen.js';
-import { plan, unplan, newThing } from './food.js';
+import { plan, unplan, planOut, newThing } from './food.js';
 import { nowMin } from './dates.js';
 import { icon } from './ink.js';
 import { $, $$, esc, on, sheet } from './ui.js';
@@ -36,8 +36,9 @@ function put(p) {
   if (p.to === 'again') { const s = store.S.care[p.part].find(x => x.id === p.id); commit(S => again(S, D(S), s, 1, p.part, T)); return S => again(S, D(S), s, -1, p.part, T); }
   if (p.to === 'period') { const d = p.date || T, id = uid(), was = JSON.stringify(store.S.period); commit(S => { const c = cycle(S, d); if (p.end) { if (c.last && !c.last.end) c.last.end = d; } else if (!c.on && !S.period.some(x => x.start <= d && (x.end || x.start) >= d)) S.period.push({ id, start: d, end: null }); }); return S => S.period = JSON.parse(was); }
   if (p.to === 'care') { const was = store.S.days[T]?.care?.[p.part]?.ids || []; commit(S => setCare(D(S), S.care[p.part], p.part, [...new Set([...was, ...needed(S.care[p.part], D(S), T).map(s => s.id)])], T)); return S => setCare(D(S), S.care[p.part], p.part, was, T); }
-  if (p.to === 'buy') { const add = p.items.map(text => ({ id: uid(), text, done: null })); commit(S => S.buy.push(...add)); return without('buy', add.map(x => x.id)); }
+  if (p.to === 'buy') { const add = p.items.map(text => ({ id: uid(), text, done: null, ...(p.date ? { date: p.date } : {}) })); commit(S => S.buy.push(...add)); return without('buy', add.map(x => x.id)); }
   if (p.to === 'meal') { let id; commit(S => { id = plan(S, p, T, uid).meal.id; }); return S => unplan(S, id); }
+  if (p.to === 'out') { let id; commit(S => { id = planOut(S, p, T, nowMin(), uid).id; }); return S => unplan(S, id); }
   if (p.to === 'shop') { const id = uid(); commit(S => S.shop.push(newThing(id, { text: p.text, kind: p.kind || 'home', price: p.price || null }, T))); return without('shop', [id]); }
   const id = uid();
   if (p.to === 'money') { commit(S => { S.money.spends.push({ id, title: p.title, amt: p.amt, date: T }); if (S.money.safe != null) S.money.safe -= p.amt; }); return S => { const i = S.money.spends.findIndex(x => x.id === id); if (i < 0) return; S.money.spends.splice(i, 1); if (S.money.safe != null) S.money.safe += p.amt; }; }

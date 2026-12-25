@@ -1,6 +1,16 @@
 // Small ink drawings for food: what is on a plate, and what goes in the bag. One soft colour each, never more.
 import { svg } from './ink.js';
 import { aisleOf } from './food.js';
+// Eating out and ordering in
+const OUT = {
+  dine: '<circle class="fill" cx="24" cy="25" r="10"/><circle cx="24" cy="25" r="14"/><circle class="hair" cx="24" cy="25" r="8.500"/><path d="M5 10v9q0 3 2.500 3T10 19v-9M7.500 10v30M43 40V10q-5 3-5 13h5"/>',
+  lunch: '<path class="fill" d="M9 27h30l-4 11H13z"/><path d="M7 27h34M24 27V12M6 14Q24-3 42 14q-5-2-9 1-4-4-9 0-5-4-9 0-4-3-9-1zM12 27l-4 14M36 27l4 14M24 27v14"/>',
+  party: '<path class="fill" d="M5 12q19 9 38 0l-3 0-4 13-5-10-5 12-5-12-6 10-4-11z"/><path d="M4 10q20 11 40 0M8 12l4 12 5-9M18 15.500l6 12 6-12M31 15l5 9 4-12"/><path class="hair" d="M14 34q3-4 6 0t6 0 6 0M12 40l2 1M34 39l2-1M24 41v2"/>',
+  order: '<path class="fill" d="M10 18h28l-3 24H13z"/><path d="M10 18h28l-3 24H13zM17 18q0-12 7-12t7 12M8 18h32"/><path class="hair" d="M18 28q6 5 12 0"/>',
+  cafe: '<path class="fill" d="M12 21h24q0 17-12 17T12 21z"/><path d="M10 19h28q0 21-14 21T10 19zM37.500 23q7-1 6.500 5-.500 5-9 5M8 44h32"/><path class="hair" d="M19 13q-3-3 0-6M27 13q-3-3 0-6"/>',
+  guests: '<path class="fill" d="M13 24h22v6H13z"/><path d="M4 24h40M9 24v18M39 24v18M13 24v6h22v-6M24 24v-7M24 6q-4 5 0 8 4-3 0-8M22 14h4v3h-4z"/><path class="hair" d="M12 24v-3h6v3M30 24v-3h6v3"/>',
+};
+export const outArt = k => svg(48, 48, OUT[k], 'fd-art');
 const DISH = [
   [/chai|tea\b|coffee|milk|juice|lassi|shake|smoothie/i, '<path class="fill" d="M12 21h24q0 17-12 17T12 21z"/><path d="M10 19h28q0 21-14 21T10 19zM37.500 23q7-1 6.500 5-.500 5-9 5M8 44h32"/><path class="hair" d="M19 13q-3-3 0-6M27 13q-3-3 0-6"/>'],
   [/paratha|roti|dosa|chilla|naan|pancake|uttapam|thepla|puri|chapati/i, '<path class="fill" d="M10 25q1-10 15-10 14 1 13 10-1 9-14 9T10 25z"/><circle cx="24" cy="25" r="19"/><path d="M10 25q1-10 15-10 14 1 13 10-1 9-14 9T10 25z"/><path class="hair" d="M17 24q2-2 4 0M27 20q2-1 4 1M24 29q2-1.500 5-.500M15 29h2"/>'],

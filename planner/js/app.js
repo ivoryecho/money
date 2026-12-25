@@ -14,10 +14,11 @@ import { care, page as carePage } from './care.js';
 import { page as fitPage } from './fitness.js';
 import { page as bookPage } from './notebook.js';
 import { page as libPage, readingBox } from './library.js';
-import { page as foodPage } from './kitchen.js';
+import { page as foodPage, mealBox } from './kitchen.js';
 import { page as shopPage } from './shopping.js';
 import { page as tvPage } from './watch.js';
 import { sync } from './screen.js';
+import { syncOuts } from './food.js';
 import { period } from './cycle.js';
 import { month } from './month.js';
 import { page as calPage } from './calendar.js';
@@ -26,7 +27,7 @@ import { feast, wedding, isBig } from './feast.js';
 import { bar, mountBar, empty } from './quick.js';
 import { icon, compass, ring } from './ink.js';
 import { $, $$, on, calm, sheet, closeSheet, wireSheet, toast, hideToast, sortable, setText, field } from './ui.js';
-const BOX = Object.fromEntries([sleep, water, pills, mood, money, coming, trip, list, mine, work, habits, readingBox, month, care, period].map(b => [b.id, b]));
+const BOX = Object.fromEntries([sleep, water, pills, mood, money, coming, trip, list, mine, mealBox, work, habits, readingBox, month, care, period].map(b => [b.id, b]));
 let day = null; const live = new Map(), roomy = matchMedia('(min-width: 1000px)');
 
 const railBtn = (act, name, cls = '') => `<button data-act="${act}" class="${cls}" >${icon(act)}<span>${name}</span></button>`;
@@ -47,7 +48,7 @@ function build() {
 }
 function make(id, into) { const b = BOX[id], el = document.createElement('section'); el.className = `box ${b.cls || ''}`; el.id = id; el.setAttribute('aria-label', b.name); el.innerHTML = b.html(); live.set(id, el); into.append(el); b.mount(el); b.update(el); return el; }
 function layout() {
-  const wrap = $('.boxes'), all = store.S.boxes.filter(b => b.on && BOX[b.id]).map(b => b.id);
+  const wrap = $('.boxes'), all = store.S.boxes.filter(b => b.on && BOX[b.id] && (BOX[b.id].when?.(store.S) ?? true)).map(b => b.id);
   for (const [id, el] of live) if (!all.includes(id)) { el.remove(); live.delete(id); }
   // With room for it, the month pad stands at the end of the day line. On smaller screens it goes back among the boxes.
   const up = roomy.matches && all.includes('month'), want = up ? all.filter(id => id !== 'month') : all; wrap.classList.toggle('pad-up', up);
@@ -64,7 +65,7 @@ const view = () => ({ '#work': 'work', '#calendar': 'calendar', '#care': 'care',
 const go = v => view() === v && location.hash !== '#pinboard' ? scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }) : location.hash = v;
 function show() { const v = view(); line.hidePeek(); calPage.hide(); for (const x of ['today', 'calendar', 'work', 'care', 'fitness', 'notebook', 'library', 'watch', 'food', 'shopping']) $(`#v-${x}`).hidden = x !== v; $$('[data-act]').forEach(b => b.dataset.act === v || b.dataset.act === 'more' && ['care', 'fitness', 'work', 'library', 'watch', 'food', 'shopping'].includes(v) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); }
 function update() {
-  if (day !== today()) return build(); tidy(S => sync(S, day)); if (view() === 'work') return workPage.update($('#v-work')); if (view() === 'notebook') return bookPage.update($('#v-notebook')); if (view() === 'library') return libPage.update($('#v-library')); if (view() === 'watch') return tvPage.update($('#v-watch')); if (view() === 'food') return foodPage.update($('#v-food')); if (view() === 'shopping') return shopPage.update($('#v-shopping')); if (view() === 'calendar') return calPage.update($('#v-calendar')); if (view() === 'care') { const el = $('#v-care'), mine = ['water', 'mood', 'cycle']; carePage.borrow(el, id => live.get(id) || make(id, el)); for (const id of mine) BOX[id].update(live.get(id)); return carePage.update(el); } if (view() === 'fitness') { const el = $('#v-fitness'); fitPage.borrow(el, id => live.get(id) || make(id, el)); for (const id of ['sleep', 'pills']) BOX[id].update(live.get(id)); return fitPage.update(el); } layout(); for (const [id, el] of live) BOX[id].update(el); line.update(); rings(); const now = spread(store.S, day, day, day).get(day), h = now.find(isBig) || now.find(x => x.look === 'holiday' || x.look === 'wedding'), was = $('.h-name').textContent; if (was !== (h?.title || '')) { $('.h-name').textContent = h?.title || ''; $('.h-feast').innerHTML = !h ? '' : h.look === 'wedding' ? wedding(h) : feast(h.title); }
+  if (day !== today()) return build(); tidy(S => { const a = sync(S, day), b = syncOuts(S); return a || b; }); if (view() === 'work') return workPage.update($('#v-work')); if (view() === 'notebook') return bookPage.update($('#v-notebook')); if (view() === 'library') return libPage.update($('#v-library')); if (view() === 'watch') return tvPage.update($('#v-watch')); if (view() === 'food') return foodPage.update($('#v-food')); if (view() === 'shopping') return shopPage.update($('#v-shopping')); if (view() === 'calendar') return calPage.update($('#v-calendar')); if (view() === 'care') { const el = $('#v-care'), mine = ['water', 'mood', 'cycle']; carePage.borrow(el, id => live.get(id) || make(id, el)); for (const id of mine) BOX[id].update(live.get(id)); return carePage.update(el); } if (view() === 'fitness') { const el = $('#v-fitness'); fitPage.borrow(el, id => live.get(id) || make(id, el)); for (const id of ['sleep', 'pills']) BOX[id].update(live.get(id)); return fitPage.update(el); } layout(); for (const [id, el] of live) BOX[id].update(el); line.update(); rings(); const now = spread(store.S, day, day, day).get(day), h = now.find(isBig) || now.find(x => x.look === 'holiday' || x.look === 'wedding'), was = $('.h-name').textContent; if (was !== (h?.title || '')) { $('.h-name').textContent = h?.title || ''; $('.h-feast').innerHTML = !h ? '' : h.look === 'wedding' ? wedding(h) : feast(h.title); }
   $('.foot').innerHTML = store.S.sample ? '<p>The days here are made up, so you can feel the page.</p><button class="btn">Clear the made-up days</button>' : '';
 }
 function rings() {
