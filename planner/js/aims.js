@@ -36,7 +36,8 @@ export const aimsToday = (S, d) => aimDates(S).filter(a => a.step && !by(S, 'goa
 const isBrush = s => /brush|teeth/i.test(s.name), isBath = s => /\bbath|\bshower/i.test(s.name) && !/hair|head/i.test(s.name);
 const stepsLike = (S, is) => ['am', 'pm'].map(p => [p, S.care[p].filter(is)]).filter(([, l]) => l.length), ticked = (S, d, [p, l]) => l.some(s => S.days[d]?.care?.[p]?.ids.includes(s.id));
 const brushed = (S, d) => stepsLike(S, isBrush).every(x => ticked(S, d, x)), bathed = (S, d) => stepsLike(S, isBath).some(x => ticked(S, d, x));
-export const TIERS = { week: ['Week', 7, 'clay'], month: ['Month', 25, 'mist'], year: ['Year', 300, 'straw'], goal: ['Goal', 1, 'straw'], wish: ['Bucket list', 1, 'sage'] };
+export const TIERS = { week: ['Week', 5, 'clay'], month: ['Month', 20, 'mist'], year: ['Year', 240, 'straw'], goal: ['Goal', 1, 'straw'], wish: ['Bucket list', 1, 'sage'] };
+// Five days earn a week, and each of them has to be complete: all the water, both brushings, every planned meal. Nearly there doesn't count.
 // kind, name, drawing, what is counted, was it done that day, what one of them is called
 export const KINDS = [
   ['water', 'Water', 'drop', 'days of finishing my water', (S, d) => S.days[d]?.water >= S.settings.goal, 'day'],
@@ -46,7 +47,7 @@ export const KINDS = [
   ['hair', 'Head wash', 'shower', 'head washes', (S, d) => S.hair.log.includes(d), 'wash'],
   ['read', 'Reading', 'notebook', 'days with a book', (S, d) => !!S.days[d]?.habits?.includes('read'), 'day'],
   ['steps', 'Steps', 'fitness', 'days of reaching my steps', (S, d) => S.fit[d]?.steps >= S.settings.steps, 'day'],
-  ['ate', 'Ate well', 'food', 'days of eating what I planned', (S, d) => S.meals.filter(m => m.date === d && m.had && !m.out).length > 1, 'day'],
+  ['ate', 'Ate well', 'food', 'days of eating all I planned', (S, d) => { const l = S.meals.filter(m => m.date === d && !m.out); return l.length > 1 && l.every(m => m.had); }, 'day'],
 ];
 const kinds = S => KINDS.filter(k => !k[6] || k[6](S));
 // Head washes are not a daily thing, so theirs follows how often I plan to have one.

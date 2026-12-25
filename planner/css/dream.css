@@ -1,6 +1,6 @@
 /* Dream: goals, the bucket list and medals as cards to collect, on one dark panel */
 .dr-straw { --tone: var(--straw); } .dr-mist { --tone: var(--mist); } .dr-clay { --tone: var(--clay); } .dr-sage { --tone: var(--sage); } .dr-oat { --tone: var(--book-oat); } .dr-plain { --tone: var(--night-line); }
-.dr-card, .dr-big, .dr-dot, .dr-areas span { --sky: color-mix(in oklab, var(--tone) 52%, var(--box)); --far: color-mix(in oklab, var(--tone) 86%, var(--box)); --near: color-mix(in oklab, var(--tone) 90%, var(--ink)); }
+.dr-card, .dr-big, .dr-dot, .dr-areas span, .md button { --sky: color-mix(in oklab, var(--tone) 52%, var(--box)); --far: color-mix(in oklab, var(--tone) 86%, var(--box)); --near: color-mix(in oklab, var(--tone) 90%, var(--ink)); }
 .dr-shell { background: var(--night); color: var(--on-night); border-radius: 44px; padding: 26px 30px 32px; margin-top: 22px; }
 .dr-top { display: flex; align-items: center; gap: 12px; margin-bottom: 26px; }
 .dr-tabs { display: flex; padding: 5px; border-radius: 28px; background: var(--night-deep); margin-right: auto; } .dr-tabs a { display: grid; place-items: center; min-height: 44px; padding: 0 22px; border-radius: 22px; color: var(--night-quiet); font-weight: 600; text-decoration: none; transition: background .2s, color .2s; } .dr-tabs a[aria-current] { background: var(--on-night); color: var(--ink); } @media (hover: hover) { .dr-tabs a:not([aria-current]):hover { color: var(--on-night); } }

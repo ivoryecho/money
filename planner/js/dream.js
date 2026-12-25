@@ -57,7 +57,7 @@ function big(t, x) {
   } else {
     const quote = quoteFor(S, x.id), short_ = x.soon ? x.need - x.count : 0; lineA = x.soon ? `${x.count}<em>/${x.need}</em>` : x.count || short(x.at); lineB = x.soon ? x.wait ? `Starts on ${short(x.from)}` : x.can ? x.tier === 'month' ? `${many(short_, 'day')} to go` : `${short_} more by Sunday` : `Not this ${x.tier}. The next one is a fresh start.` : x.say.replace(/^\d+ /, '');
     front = x.soon ? `<span class="dr-chip">${cap(x.say)}</span>` : !x.from ? '' : `<span class="dr-chip">${stretch(x)}</span>${x.from ? `<span class="dr-chip">${x.bad ? 'Negative' : `Earned ${short(x.at)}`}</span>` : ''}`;
-    back = x.kind === 'clear' && x.soon ? '<p class="dr-why">A whole month without the medicines you keep for when you need them, and this medal is yours. Vitamins and daily ones don’t count.</p><p class="dr-from">If you need one, take it. There is no negative medal for that.</p>' : x.bad ? `<p class="dr-why">This one comes after ${x.tier === 'week' ? 'three' : 'twelve'} or more ${x.say.replace(/^\d+ /, '')} in one ${x.tier}.</p><p class="dr-from">The next ${x.tier} starts clean. Days you wrote nothing down don’t count.</p>` : x.soon ? `<p class="dr-why">${x.need === 7 ? `All seven ${x.say} in a week` : `${NUM[x.need] || x.need} ${x.say} in one week`}, and this medal is yours. It counts by itself from what you log.</p>` : quote ? `<blockquote>${esc(quote.text)}</blockquote><p class="dr-from">${esc(quote.book.title)}${quote.book.by ? `, ${esc(quote.book.by)}` : ''}</p>` : '<p class="dr-why">Save a line from a book in Bibliophile, and it will be written here.</p>';
+    back = x.kind === 'clear' && x.soon ? '<p class="dr-why">A whole month without the medicines you keep for when you need them, and this medal is yours. Vitamins and daily ones don’t count.</p><p class="dr-from">If you need one, take it. There is no negative medal for that.</p>' : x.bad ? `<p class="dr-why">This one comes after ${x.tier === 'week' ? 'three' : 'twelve'} or more ${x.say.replace(/^\d+ /, '')} in one ${x.tier}.</p><p class="dr-from">The next ${x.tier} starts clean. Days you wrote nothing down don’t count.</p>` : x.soon ? `<p class="dr-why">${NUM[x.need] || x.need} ${x.say} in one week, and this medal is yours.</p><p class="dr-from">Only complete days count. It adds up by itself from what you log.</p>` : quote ? `<blockquote>${esc(quote.text)}</blockquote><p class="dr-from">${esc(quote.book.title)}${quote.book.by ? `, ${esc(quote.book.by)}` : ''}</p>` : '<p class="dr-why">Save a line from a book in Bibliophile, and it will be written here.</p>';
   }
   const html = `<div class="dr-in"><div class="dr-face dr-front"><i class="dr-scene">${scene(t, x)}</i><i class="dr-light"></i><header><i class="dr-badge">${badge(t, x)}</i><span><b>${under(t, x)}</b>${t === 'goals' && dueOf(S, x) ? `<small>By ${short(dueOf(S, x))}</small>` : ''}</span></header><div class="dr-side">${turn}${edit}</div><div class="dr-ledge"><h3>${name}</h3><p class="dr-num"><b>${lineA}</b><span>${lineB}</span></p>${front ? `<div class="dr-chips">${front}</div>` : ''}</div></div><div class="dr-face dr-back"><header><span><b>${name}</b></span><div>${edit}${turn}</div></header><div class="dr-body">${back}</div></div></div>`, key = `${t}:${x.id}`;
   const focus = document.activeElement?.closest?.('.dr-big .new') && 1, same = el.dataset.key === key, top = $('.dr-body', el)?.scrollTop || 0; if (!same) { el.dataset.key = key; if (!turned) el.dataset.html = ''; }
@@ -118,6 +118,18 @@ function planTrip(id) {
     const f = $('form', el), E = f.elements; f.onsubmit = e => { e.preventDefault(); const a = E.from.value, b = E.until.value; if (b && b < a) return $('.err', f).textContent = 'You come back before you leave. Change one of them.'; const back = commit(S => toTrip(S, id, uid(), a, b, today())); closeSheet(); toast(`${x.title}, ${short(a)}. It’s on the Calendar.`, back); };
   });
 }
+
+// Today: the medals I have won, small, newest first. Before the first one, the nearest ones on their way.
+export const medalBox = {
+  id: 'medals', name: 'Medals',
+  html: () => `<header><h2>Medals</h2><a class="link" href="#dream/medals">See all</a></header><p class="none"></p><ul class="md"></ul>`,
+  mount(el) { on(el, 'click', '[data-medal]', b => { pick.medals = b.dataset.medal; turned = false; q = ''; if (root) $('.dr-find input', root).value = ''; location.hash = hashOf('medals'); }); },
+  update(el) {
+    const S = S_(), won = medals(S, today()), l = (won.length ? won : reach(S, today()).filter(m => m.can && (m.count || m.wait))).slice(0, 5), p = $('.none', el), ul = $('.md', el), key = l.map(m => m.id + m.count).join('|');
+    setText(p, won.length ? `${many(won.length, 'medal')} won.` : l.length ? `None won yet. ${l.length > 1 ? 'These are on their way' : 'This one is on its way'}.` : 'None won yet. Five complete days in a week earn the first.');
+    if (ul.dataset.key === key) return; ul.dataset.key = key; ul.innerHTML = l.map(m => `<li><button data-medal="${esc(m.id)}" class="dr-${toneOf('medals', m)}" aria-label="${esc(m.name)}, ${m.soon ? figure('medals', m) : `${esc(m.say)}, ${stretch(m)}`}"><i>${scene('medals', m)}</i><b>${esc(m.name)}</b><small>${m.wait ? `From ${short(m.from)}` : m.soon ? figure('medals', m) : m.tier === 'week' ? short(m.at) : TIERS[m.tier][0]}</small></button></li>`).join('');
+  },
+};
 
 export const page = {
   html: bar => `<header class="head"><h1 class="title"><b>Dream</b></h1><p class="sum big"></p><div class="side">${bar}</div></header>

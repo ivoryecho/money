@@ -4,7 +4,7 @@ import { newTitle } from './screen.js';
 import { newTopic, newStudy } from './study.js';
 import { newGoal, newWish } from './aims.js';
 import { USUAL, PANTRY, STARTERS, newThing } from './food.js';
-const BOXES = ['list', 'meals', 'money', 'coming', 'trip', 'habits', 'reading', 'month', 'sleep', 'water', 'pills', 'mood', 'care', 'cycle', 'watching'];
+const BOXES = ['list', 'meals', 'money', 'coming', 'trip', 'medals', 'habits', 'reading', 'month', 'sleep', 'water', 'pills', 'mood', 'care', 'cycle', 'watching'];
 // A plain place to start. Every step can be renamed, moved, added or taken out. loose means now and then.
 const steps = () => ({ am: [{ id: 'a1', name: 'Cleanser' }, { id: 'a2', name: 'Serum' }, { id: 'a3', name: 'Moisturiser' }, { id: 'a4', name: 'Sunscreen' }], pm: [{ id: 'n1', name: 'Cleanser' }, { id: 'n2', name: 'Serum' }, { id: 'n3', name: 'Night cream' }, { id: 'n4', name: 'Lip balm' }] });
 const DRINKS = [...[250, 500, 1000, 1200].map(ml => ({ id: `w${ml}`, name: 'Water', ml, water: true })), { id: 'juice', name: 'Juice', ml: 210 }, { id: 'coffee', name: 'Coffee', ml: 100 }, { id: 'lemontea', name: 'Lemon honey tea', ml: 100 }, { id: 'cold', name: 'Cold drink', ml: 210 }];

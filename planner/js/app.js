@@ -19,7 +19,7 @@ import { page as foodPage, mealBox } from './kitchen.js';
 import { page as shopPage } from './shopping.js';
 import { page as tvPage, watchBox } from './watch.js';
 import { page as learnPage } from './learn.js';
-import { page as dreamPage } from './dream.js';
+import { page as dreamPage, medalBox } from './dream.js';
 import { syncLearn } from './study.js';
 import { sync } from './screen.js';
 import { syncOuts } from './food.js';
@@ -32,7 +32,7 @@ import { bar, mountBar, empty } from './quick.js';
 import * as hello from './hello.js';
 import { icon, compass, ring } from './ink.js';
 import { $, $$, on, calm, sheet, closeSheet, wireSheet, toast, hideToast, sortable, setText, field } from './ui.js';
-const BOX = Object.fromEntries([sleep, water, pills, mood, money, coming, trip, list, mealBox, habits, readingBox, month, care, period, watchBox].map(b => [b.id, b]));
+const BOX = Object.fromEntries([sleep, water, pills, mood, money, coming, trip, list, mealBox, medalBox, habits, readingBox, month, care, period, watchBox].map(b => [b.id, b]));
 let day = null; const live = new Map(), roomy = matchMedia('(min-width: 1000px)');
 
 const railBtn = (act, name, cls = '') => `<button data-act="${act}" class="${cls}" >${icon(act)}<span>${name}</span></button>`;
