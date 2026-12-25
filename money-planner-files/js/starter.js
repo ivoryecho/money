@@ -1,6 +1,6 @@
 // What a brand new planner looks like. Your own cards, limits and names arrive with your Excel file or your Google Sheet.
 export const PERSON_COLOURS = ['--c3', '--c5', '--c6', '--c2', '--c4', '--c1'];
-export const INCOME_TYPES = { salary: 'Salary', reimburse: 'Reimbursements', freelance: 'Freelance', bonus: 'Bonus', gift: 'Gifts', cashback: 'Cashback', interest: 'Interest', refund: 'Tax refund', other: 'Others' };
+export const INCOME_TYPES = { salary: 'Salary', reimburse: 'Reimbursements', freelance: 'Freelance', bonus: 'Bonus', gift: 'Gifts', prize: 'Prize', cashback: 'Cashback', interest: 'Interest', refund: 'Tax refund', other: 'Others' };
 export const TAGS = { gift: 'From the monthly gift', back: 'Pays me back', mom: 'Mom pays', extra: 'Extra gift' };
 
 const cat = (id, name, budget, words = '') => ({ id, name, budget, words });

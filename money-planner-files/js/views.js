@@ -77,7 +77,7 @@ export function facts(t) {
   const shared = (t.splits || []).filter(s => s.who !== 'me'), who = shared.map(s => ({ id: s.who, name: pname(s.who), note: `${t.splits.length > 1 ? rs0(Math.abs(s.amt)) + ', ' : ''}${TAG_NOTE[s.tag] || ''}` }));
   if (t.who && !who.some(w => w.id === t.who)) who.push({ id: t.who, name: pname(t.who), note: '' });
   if (t.payer && !who.some(w => w.id === t.payer)) who.unshift({ id: t.payer, name: pname(t.payer), note: 'paid for it' });
-  if (t.kind === 'income' && ['gift', 'other'].includes(t.type)) for (const p of S().people) if (` ${(t.desc || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ')} `.includes(` ${p.name.toLowerCase()} `)) who.push({ id: p.id, name: p.name, note: '' }); // "Mom gave shagun" came from Mom
+  if (t.kind === 'income' && ['gift', 'other'].includes(t.type) && !t.who) for (const p of S().people) if (` ${(t.desc || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ')} `.includes(` ${p.name.toLowerCase()} `)) who.push({ id: p.id, name: p.name, note: '' }); // "Mom gave shagun" came from Mom
   const still = t.covered || t.outside || ['move', 'dip', 'cover', 'open'].includes(t.kind) || t.kind === 'save' && !t.out;
   const dir = still ? '' : t.kind === 'income' || t.kind === 'back' && t.dir !== 'out' || ['spend', 'fix'].includes(t.kind) && (t.kind === 'fix' ? t.amt > 0 : t.amt < 0) ? 'in' : 'out';
   return { cat, from, who, dir };
