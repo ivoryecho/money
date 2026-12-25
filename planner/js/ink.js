@@ -11,6 +11,10 @@ export const moon = (r = 12) => `<circle class="dark" r="${r}"/><path class="dis
 
 export const compass = () => svg(48, 48, `<circle cx="24" cy="24" r="20"/><circle class="hair" cx="24" cy="24" r="16.500"/><path class="hair" d="M24 1.500v5M24 41.500v5M1.500 24h5M41.500 24h5M10 10l2.500 2.500M35.500 35.500L38 38M38 10l-2.500 2.500M12.500 35.500L10 38"/><g class="needle"><path class="solid" d="M24 10.500l3.600 13.500h-7.200z"/><path d="M24 37.500l3.600-13.500h-7.200z"/><circle class="paper" cx="24" cy="24" r="1.700"/></g>`);
 export const boat = `<g class="boat"><path class="paper" d="M-21 0L-7 2.500 0-15 7.500 2.200 21-.5Q17 9.500 11.500 12.500H-11Q-17 9 -21 0z"/><path d="M-7 2.500Q0 7 7.500 2.200M0-15L.4 12.300"/><path class="hair" d="M2.500-7l3 7.500M2.300-3l2 5M-13 7.500l5 3.500M-9.500 6.500l4 3.500"/></g>`;
+// A birthday number is its own candle. Two rings for a marriage.
+export const flame = '<path class="fire" d="M0-9Q5.500-2.500 4 2 2.800 5.500 0 5.500T-4 2Q-5.500-2.500 0-9z"/>';
+export const candle = () => svg(40, 64, `<g transform="translate(20 13)">${flame}</g><path d="M20 19v5"/><path class="paper" d="M13.500 24.500q6.500-2 13 0V60q-6.500 2-13 0z"/><path class="hair" d="M13.800 34l12.500-5M13.800 44l12.500-5M13.800 54l12.500-5"/>`);
+export const rings = () => svg(66, 52, `<circle cx="24" cy="30" r="17"/><circle class="hair" cx="24" cy="30" r="13.500"/><circle cx="43" cy="30" r="17"/><circle class="hair" cx="43" cy="30" r="13.500"/><path class="fire" d="M24 12.500l-5-5 2.500-4h5l2.500 4z"/>`);
 export const wave = (x, y, n) => `M${x} ${y}` + 'q4-3.500 8 0t8 0'.repeat(n);
 
 // Mood faces. Only eyes, a mouth and a line that nearly closes.

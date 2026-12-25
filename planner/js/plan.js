@@ -1,14 +1,14 @@
 // My plan: top 3, today's list, things to buy, habits.
 import { store, commit, today, uid, openDay, dayOf } from './store.js';
 import { live, jobOf } from './jobs.js';
-import { todayTasks, streak, hair } from './logic.js';
+import { todayTasks, streak, hair, flip, taskNote } from './logic.js';
 import { add, weekday, near, short } from './dates.js';
 import { icon, mark } from './ink.js';
 import { $, $$, esc, on, toast, keyed, setText, sortable } from './ui.js';
 import { editTask, editList, topFull } from './forms.js';
 const PRI = ['', 'Low', 'Medium', 'High'];
 export const row = () => `<li class="task"><button class="tick" aria-pressed="false">${icon('tick')}</button><button class="txt"><span></span><small></small></button><i class="pri" role="img"><b></b><b></b><b></b></i><span class="cal"></span><button class="grip" tabindex="-1" aria-hidden="true">${icon('grip')}</button></li>`;
-export const paint = (li, t) => { const T = today(); li.classList.toggle('done', !!t.done); $('.tick', li).setAttribute('aria-pressed', !!t.done); $('.tick', li).setAttribute('aria-label', `Done: ${t.text}`); setText($('.txt span', li), t.text); setText($('.txt small', li), t.note || (!t.done && t.date && t.date < T ? `From ${near(t.date, T)}` : '')); const p = $('.pri', li); p.hidden = !t.pri; p.dataset.p = t.pri || 0; p.setAttribute('aria-label', `${PRI[t.pri || 0]} priority`); const c = !t.cal ? '' : t.cal !== 'work' ? 'Personal' : live(store.S).length > 1 ? jobOf(store.S, t).name : 'Work', k = `${t.cal || ''}:${c}`; if (li.dataset.cal !== k) { li.dataset.cal = k; $('.cal', li).innerHTML = c ? `${mark(t.cal)}<span>${esc(c)}</span>` : ''; } };
+export const paint = (li, t) => { const T = today(); li.classList.toggle('done', !!t.done); $('.tick', li).setAttribute('aria-pressed', t.done ? true : t.made ? 'mixed' : false); $('.tick', li).setAttribute('aria-label', `Done: ${t.text}`); setText($('.txt span', li), t.text); li.classList.toggle('late', !!t.note || !t.done && !!t.date && t.date < T); setText($('.txt small', li), t.note ?? [!t.done && t.date && t.date < T ? `From ${near(t.date, T)}` : '', taskNote(t)].filter(Boolean).join(', ')); const p = $('.pri', li); p.hidden = !t.pri; p.dataset.p = t.pri || 0; p.setAttribute('aria-label', `${PRI[t.pri || 0]} priority`); const c = !t.cal ? '' : t.cal !== 'work' ? 'Personal' : live(store.S).length > 1 ? jobOf(store.S, t).name : 'Work', k = `${t.cal || ''}:${c}`; if (li.dataset.cal !== k) { li.dataset.cal = k; $('.cal', li).innerHTML = c ? `${mark(t.cal)}<span>${esc(c)}</span>` : ''; } };
 
 export const list = {
   id: 'list', name: 'Today’s list',
@@ -32,7 +32,11 @@ export const list = {
     setText($('.left', el), !any ? 'Nothing here yet.' : !n ? 'All done. Rest now.' : n === 1 ? 'One thing left.' : `${n} things left. One at a time.`);
   },
 };
-export const flipTask = id => commit(S => { const t = S.tasks.find(x => x.id === id); t.done = t.done ? null : today(); });
+export function flipTask(id) {
+  let t; const back = commit(S => { t = flip(S, id, today()); });
+  if (t.make) toast(t.done ? `${t.text}: ${t.by ? 'published' : 'sent'}.` : t.made ? `${t.text}: done. Tick it again once it is ${t.by ? 'published' : 'sent'}.` : `${t.text} is back to do.`, back);
+  else if (t.makes && t.done) toast('All of them are marked done. Tick each one when it goes out.', back);
+}
 export function addTask(v) { const id = uid(); commit(S => S.tasks.push({ id, cal: 'home', date: today(), done: null, top: false, pri: 0, ord: Math.max(0, ...S.tasks.map(t => t.ord)) + 1, ...v })); return id; }
 export const listCount = () => { const T = today(), a = todayTasks(store.S, T), h = hair(store.S, T), x = h.doneToday || h.isDue ? 1 : 0; return [a.filter(t => t.done).length + (h.doneToday ? 1 : 0), a.length + x]; };
 

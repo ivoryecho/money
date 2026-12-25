@@ -1,6 +1,6 @@
 // Work: a box on Today, and a page of its own with what's due, what slipped, the week ahead and projects.
 import { store, commit, today } from './store.js';
-import { workDay, workAhead, progress, nextStep, finished } from './logic.js';
+import { workDay, workAhead, progress, nextStep, finished, taskNote, stageText } from './logic.js';
 import { rule, nextDate } from './repeat.js';
 import { live, inJob, off, tag, mainJob } from './jobs.js';
 import { clock, nowMin, near, diff, weekday, short, long, ym } from './dates.js';
@@ -32,11 +32,11 @@ const openAhead = b => ({ event: editEvent, task: editTask, project: id => { ope
 
 // Today's work and what slipped, drawn the same way in the box and on the page.
 const CARRY = 4;
-const named = t => [store.S.projects.find(p => p.id === t.project)?.name, t.memo].filter(Boolean).join(', ');
+const named = t => [store.S.projects.find(p => p.id === t.project)?.name, taskNote(t)].filter(Boolean).join(', ');
 function paintToday(el, tasks, carried, most = Infinity, only) {
   const who = t => only ? '' : tag(store.S, t);
   setText($('.when span', el), long(today())); keyed($('.due', el), tasks, t => t.id, row, (li, t) => paint(li, { ...t, cal: '', note: [who(t), named(t)].filter(Boolean).join(', ') }));
-  $('.slip', el).hidden = !carried.length; $('[data-all]', el).hidden = carried.length < 2; keyed($('.carried', el), carried.slice(0, most), t => t.id, () => row().replace('</li>', '<button class="btn" data-now>Do today</button></li>'), (li, t) => paint(li, { ...t, cal: '', note: [who(t), `${who(t) ? 'from' : 'From'} ${weekday(t.date)} ${short(t.date)}`].filter(Boolean).join(', ') }));
+  $('.slip', el).hidden = !carried.length; $('[data-all]', el).hidden = carried.length < 2; keyed($('.carried', el), carried.slice(0, most), t => t.id, () => row().replace('</li>', '<button class="btn" data-now>Do today</button></li>'), (li, t) => paint(li, { ...t, cal: '', note: [who(t), `${who(t) ? 'from' : 'From'} ${weekday(t.date)} ${short(t.date)}`, stageText(t)].filter(Boolean).join(', ') }));
 }
 function wireTasks(el) {
   on(el, 'click', '.tasks .tick', b => flipTask(b.closest('li').dataset.k)); on(el, 'click', '.tasks .txt', b => editTask(b.closest('li').dataset.k)); on(el, 'click', '.up', openAhead);
@@ -99,8 +99,9 @@ export const page = {
     const F = families(), M = months(p); $('.tabs', box).hidden = F.length < 2; keyed($('.tabs', box), F, f => f.k, pill, (li, f) => press(li, f.name, f.k === family(p)));
     $('.mons', box).hidden = M.length < 2; keyed($('.mons', box), M.length < 2 ? [] : M, m => m.id, pill, (li, m) => press(li, new Date(`${m.month}-01T12:00`).toLocaleDateString('en-IN', { month: 'long' }), m.id === p.id));
     const { done, all } = progress(S, p.id); setText($('h2', box), p.name); setText($('.say', box), `${dueText(p)}. ${!all ? 'Add the first step.' : done === all ? 'Every step is done.' : `${count(all - done, 'step', 'steps')} to go.`}`); $('.track', box).style.setProperty('--f', all ? done / all : 0);
+    const mk = S.tasks.filter(t => t.project === p.id && t.make); if (mk.length) setText($('.say', box), `${mk.filter(t => t.made || t.done).length} of ${mk.length} done, ${mk.filter(t => t.done).length} ${mk[0].by ? 'published' : 'sent'}. ${dueText(p)}.`);
     const steps = S.tasks.filter(t => t.project === p.id).sort((x, y) => !!x.done - !!y.done || (x.date || '9').localeCompare(y.date || '9') || x.ord - y.ord), long = steps.length > FEW + 2, more = $('.more', box); more.hidden = !long; setText(more, allOf === p.id ? 'Show fewer' : `Show all ${steps.length} steps`);
-    keyed($('.ptasks', box), long && allOf !== p.id ? steps.slice(0, FEW) : steps, t => t.id, row, (li, t) => paint(li, { ...t, cal: '', note: [t.done || !t.date ? '' : t.date < T ? `From ${near(t.date, T)}` : near(t.date, T).replace(/^t/, 'T'), t.memo].filter(Boolean).join(', ') }));
+    keyed($('.ptasks', box), long && allOf !== p.id ? steps.slice(0, FEW) : steps, t => t.id, row, (li, t) => paint(li, { ...t, cal: '', note: [t.done || !t.date ? '' : t.date < T ? `From ${near(t.date, T)}` : near(t.date, T).replace(/^t/, 'T'), taskNote(t)].filter(Boolean).join(', ') }));
     const n = $('.notes textarea', box); if (n.dataset.p !== p.id || !n.dataset.dirty && document.activeElement !== n) { n.dataset.p = p.id; if (n.value !== (p.note || '')) n.value = p.note || ''; }
   },
 };

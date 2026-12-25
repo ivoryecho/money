@@ -1,5 +1,5 @@
 // The rules, with no drawing in them, so they can be tested on their own.
-import { add, diff, n, ym, addM, dim, clock, near } from './dates.js';
+import { add, diff, n, ym, on, addM, dim, clock, near } from './dates.js';
 import { inJob, off, tag } from './jobs.js';
 
 // Head shower: always counted from the day it was really done, never from the plan.
@@ -11,7 +11,34 @@ export function hair(S, today) {
 }
 
 export const yearlyNext = (d, today) => { let y = +today.slice(0, 4); for (;; y++) { const m = `${y}-${d.slice(5, 7)}`, k = `${m}-${String(Math.min(+d.slice(8), dim(m))).padStart(2, '0')}`; if (k >= today && k >= d) return k; } };
-export const dateOf = (e, today) => e.yearly ? yearlyNext(e.date, today) : e.date;
+// Does it fall on this day? every is 'week' or 'month'. offs were cancelled and stay in view, skips moved or never happened.
+export function falls(e, d) {
+  if (e.yearly) return d >= e.date && on(`${d.slice(0, 4)}-${e.date.slice(5, 7)}`, +e.date.slice(8)) === d;
+  if (!e.every) return d === e.date;
+  return d >= e.date && !(e.stop && d > e.stop) && !e.skips?.includes(d) && (e.every === 'week' ? diff(e.date, d) % 7 === 0 : on(ym(d), +e.date.slice(8)) === d);
+}
+// The next time it happens, today included. Null once a repeating one has stopped.
+export function dateOf(e, today) {
+  if (e.yearly) return yearlyNext(e.date, today); if (!e.every) return e.date;
+  let d = e.date > today ? e.date : today; for (let k = 0; k < 400; k++, d = add(d, 1)) if (falls(e, d) && !e.offs?.includes(d)) return d; return null;
+}
+// To change one meeting without touching the rest, it steps out of the series and becomes its own event.
+export function single(S, id, day) {
+  const e = S.events.find(x => x.id === id); if (!e?.every) return e;
+  const { every, offs, skips, stop, ...one } = e; (e.skips ||= []).push(day); const own = { ...one, id: `${id}:${day}`, date: day }; S.events.push(own); return own;
+}
+// Birthdays and anniversaries know their number when the first year is known.
+export const nth = k => `${k}${k % 100 > 10 && k % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][k % 10] || 'th'}`;
+export const yearsOf = (e, d) => { const k = e.yearly && e.born ? +d.slice(0, 4) - e.born : 0; return k > 0 ? k : 0; };
+export const yearsText = (e, d) => { const k = yearsOf(e, d); return !k ? '' : /birthday/i.test(e.title) ? `Turning ${k}` : `${nth(k)} year`; };
+// Flyers and emails made ahead have two steps: done, then published or sent.
+export const stageText = t => !t.make ? '' : t.done ? (t.by ? `Published by ${t.by}` : 'Sent') : t.made ? (t.by ? `Done. ${t.by} publishes it` : 'Done, ready to send') : 'To make';
+export const taskNote = t => [stageText(t), t.memo].filter(Boolean).join('. ');
+export function flip(S, id, today) {
+  const t = S.tasks.find(x => x.id === id); if (!t.make) t.done = t.done ? null : today; else if (t.done) { t.done = null; t.made = null; } else if (t.made) t.done = today; else t.made = today;
+  if (t.makes && t.done) for (const x of S.tasks) if (x.make && !x.made && x.project === t.makes) x.made = today;
+  return t;
+}
 export const eventsOn = (S, d) => S.events.filter(e => dateOf(e, d) === d && e.start != null).sort((a, b) => a.start - b.start || a.end - b.end);
 
 // The sentence beside the sun.
@@ -33,8 +60,8 @@ export function workDay(S, d, job) {
 }
 export function workAhead(S, d, job) {
   const end = add(d, 7), inWeek = x => x.date > d && x.date <= end, name = id => S.projects.find(p => p.id === id)?.name;
-  return [...S.events.filter(e => e.cal === 'work' && inJob(S, e, job)).map(e => ({ kind: 'event', id: e.id, date: dateOf(e, d), title: e.title, sub: [e.start != null ? clock(e.start) : 'All day', !job && tag(S, e)].filter(Boolean).join(', '), at: e.start ?? -1 })),
-    ...S.tasks.filter(t => t.cal === 'work' && t.date && !t.done && !off(S, t) && inJob(S, t, job)).map(t => ({ kind: 'task', id: t.id, date: t.date, title: t.text, sub: [!job && tag(S, t), name(t.project) || 'Task', t.memo].filter(Boolean).join(', '), at: 1440 })),
+  return [...S.events.filter(e => e.cal === 'work' && inJob(S, e, job)).map(e => ({ kind: 'event', id: e.id, date: dateOf(e, e.every || e.yearly ? add(d, 1) : d), title: e.title, sub: [e.start != null ? clock(e.start) : 'All day', !job && tag(S, e)].filter(Boolean).join(', '), at: e.start ?? -1 })),
+    ...S.tasks.filter(t => t.cal === 'work' && t.date && !t.done && !off(S, t) && inJob(S, t, job)).map(t => ({ kind: 'task', id: t.id, date: t.date, title: t.text, sub: [!job && tag(S, t), name(t.project) || 'Task', taskNote(t)].filter(Boolean).join(', '), at: 1440 })),
     ...S.projects.filter(p => p.due && !p.done && !off(S, p) && inJob(S, p, job)).map(p => ({ kind: 'project', id: p.id, date: p.due, title: p.name, sub: 'Project due', at: 1441 }))].filter(inWeek).sort((a, b) => n(a.date) - n(b.date) || a.at - b.at);
 }
 export const progress = (S, id) => { const t = S.tasks.filter(t => t.project === id); return { done: t.filter(t => t.done).length, all: t.length }; };
@@ -52,13 +79,13 @@ export function streak(S, id, today) {
 
 // Everything ahead, from wherever it lives: events, bills, head shower.
 export function coming(S, today) {
-  const out = S.events.map(e => ({ kind: 'event', id: e.id, date: dateOf(e, today), title: e.title, sub: e.start != null ? clock(e.start) : 'All day', at: e.start ?? -1, cal: e.cal })).filter(e => e.date > today);
+  const out = S.events.map(e => ({ kind: 'event', id: e.id, date: dateOf(e, e.every || e.yearly ? add(today, 1) : today), title: e.title, sub: e.start != null ? clock(e.start) : yearsText(e, dateOf(e, add(today, 1)) || today) || 'All day', at: e.start ?? -1, cal: e.cal })).filter(e => e.date > today);
   const h = hair(S, today); if (h.due > today) out.push({ kind: 'hair', id: 'hair', date: h.due, title: 'Head shower', sub: 'and scalp oil', at: -1, cal: 'home' });
   for (const p of S.projects) if (p.due > today && !p.done && !off(S, p)) out.push({ kind: 'project', id: p.id, date: p.due, title: p.name, sub: 'Project due', at: 1441, cal: 'work' });
   return out.sort((a, b) => n(a.date) - n(b.date) || a.at - b.at);
 }
 export const nextBill = (S) => S.money.bills.filter(b => !b.paid).sort((a, b) => n(a.date) - n(b.date))[0];
-export const countdowns = (S, today) => S.events.filter(e => e.count).map(e => ({ id: e.id, title: e.title, date: dateOf(e, today), made: e.made || today })).filter(e => e.date >= today).sort((a, b) => n(a.date) - n(b.date)).map(e => ({ ...e, days: diff(today, e.date) }));
+export const countdowns = (S, today) => S.events.filter(e => e.count).map(e => ({ id: e.id, title: e.title, date: dateOf(e, today), made: e.made || today, first: !!e.first })).filter(e => e.date >= today).sort((a, b) => b.first - a.first || n(a.date) - n(b.date)).map(e => ({ ...e, days: diff(today, e.date) }));
 
 export const rupees = x => (x < 0 ? '−' : '') + '₹' + Math.abs(Math.round(x)).toLocaleString('en-IN');
 export const sleepWord = m => m < 300 ? 'poor' : m < 390 ? 'fair' : m < 480 ? 'good' : 'great';

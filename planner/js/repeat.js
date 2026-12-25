@@ -11,8 +11,8 @@ export function workdayOf(month, day) {
 }
 export function datesIn(r, month) {
   if (r.kind === 'month') return r.steps.map(s => ({ id: `${r.id}:${month}:${s.id}`, text: s.text, date: workdayOf(month, s.day) }));
-  const out = [];
-  for (let i = 1; i <= dim(month); i++) { const d = on(month, i); if (d >= r.from && r.days.includes(dow(d)) && (monday(d) - monday(r.from)) / 7 % r.every === 0) out.push({ id: `${r.id}:${d}`, text: r.name, date: d }); }
+  const out = r.make ? [{ id: `${r.id}:${month}:make`, text: `Make the ${monthName(month)} flyers for ${r.name}`, date: workdayOf(month, 1), makes: `${r.id}:${month}` }] : [];
+  for (let i = 1; i <= dim(month); i++) { const d = on(month, i); if (d >= r.from && r.days.includes(dow(d)) && (monday(d) - monday(r.from)) / 7 % r.every === 0) out.push({ id: `${r.id}:${d}`, text: r.name, date: d, ...(r.make ? { make: true, made: null } : {}) }); }
   return out;
 }
 // Lays out this month, and the next one once it is ten days away. A month is laid out once, so what you delete stays deleted.
@@ -21,8 +21,8 @@ export function fill(S, today) {
   for (const month of new Set([ym(today), ym(add(today, 10))])) for (const r of S.repeats) {
     const key = `${r.id}:${month}`; if (S.made.includes(key) || off(S, r)) continue; S.made.push(key); changed = true;
     const steps = datesIn(r, month).filter(x => x.date >= r.since && !S.tasks.some(t => t.id === x.id)); if (!steps.length) continue;
-    if (!S.projects.some(p => p.id === key)) S.projects.push({ id: key, name: `${r.name}, ${monthName(month)}`, due: null, done: false, note: r.note || '', rep: r.id, month, job: r.job });
-    let ord = Math.max(0, ...S.tasks.map(t => t.ord)); for (const x of steps) S.tasks.push({ ...x, cal: 'work', done: null, top: false, pri: 0, ord: ++ord, project: key, rep: r.id });
+    if (!r.loose && !S.projects.some(p => p.id === key)) S.projects.push({ id: key, name: `${r.name}, ${monthName(month)}`, due: null, done: false, note: r.note || '', rep: r.id, month, job: r.job });
+    let ord = Math.max(0, ...S.tasks.map(t => t.ord)); for (const x of steps) S.tasks.push({ ...x, cal: 'work', done: null, top: false, pri: 0, ord: ++ord, ...(r.loose ? { job: r.job } : { project: key }), ...(r.memo ? { memo: r.memo } : {}), rep: r.id });
   }
   return changed;
 }

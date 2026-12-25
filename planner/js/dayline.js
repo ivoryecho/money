@@ -1,7 +1,7 @@
 // The day line: a shallow arc from morning to night on wide screens, a tall one on the phone.
 // The sun (or the moon) sits at now. Work events stand above the line, personal ones hang below.
 import { store, commit, today } from './store.js';
-import { eventsOn, headline } from './logic.js';
+import { eventsOn, headline, single } from './logic.js';
 import { nowMin, clock } from './dates.js';
 import { sun, moon, mark } from './ink.js';
 import { $, $$, esc, on, calm, toast, setText } from './ui.js';
@@ -78,7 +78,7 @@ function peek(tag, pin) {
   p.style.left = Math.max(12, Math.min(innerWidth - pr.width - 12, r.left + (geo.phone ? r.width / 2 - pr.width / 2 : 0))) + 'px'; p.style.top = y + scrollY + 'px';
 }
 export const hidePeek = () => { pinned = null; $('#peek').hidden = true; };
-const move = (id, start) => { const e0 = store.S.events.find(x => x.id === id), len = e0.end - e0.start; start = Math.max(0, Math.min(1439 - len, start)); if (start === e0.start) return; const back = commit(S => { const e = S.events.find(x => x.id === id); e.start = start; e.end = start + len; }); toast(`${e0.title} is now at ${clock(start)}.`, back); };
+const move = (id, start) => { const e0 = store.S.events.find(x => x.id === id), len = e0.end - e0.start; start = Math.max(0, Math.min(1439 - len, start)); if (start === e0.start) return; const back = commit(S => { const e = single(S, id, today()); e.start = start; e.end = start + len; }); toast(`${e0.title} is now at ${clock(start)}.`, back); };
 
 export function mount(root) {
   el = $('.day', root); const line = $('.line', el);

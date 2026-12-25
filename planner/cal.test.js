@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { weekStart, week, monthGrid, look, spread, lanes, shift, step, tally } from './js/cal.js';
 import { parse } from './js/parse.js';
+import { dateOf, eventsOn, single, flip, stageText } from './js/logic.js';
+import { fill } from './js/repeat.js';
 
-const make = o => ({ events: [], tasks: [], projects: [], jobs: [], pins: [], money: { bills: [] }, hair: { log: [] }, settings: { hair: 3 }, ...o });
+const make = o => ({ events: [], tasks: [], projects: [], jobs: [], pins: [], money: { bills: [], spends: [] }, hair: { log: [] }, settings: { hair: 3 }, ...o });
 const T = '2026-12-25';
 
 test('weeks start on Monday, also across a new year', () => {
@@ -59,4 +61,26 @@ test('quick add knows a film that was seen, a past head shower, a parcel and a l
   const c = p('parcel water filter from Amazon 28 dec'); assert.deepEqual([c.to, c.title, c.from, c.date], ['card', 'Water filter', 'Amazon', '2026-12-28']);
   assert.deepEqual(p('don’t forget to bring: med prescription, health card and pen, charger').items, ['Med prescription', 'Health card and pen', 'Charger']);
   assert.equal(p('finish the report by 28th').date, '2026-12-28'); assert.equal(p('call mom on 3rd').date, '2027-01-03'); assert.equal(p('Dentist tue 4pm').to, 'event'); assert.equal(p('package review tomorrow 3pm').to, 'event');
+});
+test('a weekly meeting: cancelled weeks stay in view, one can move alone, and it can stop', () => {
+  const S = make({ events: [{ id: 'w', title: 'Standup', cal: 'work', date: '2026-12-02', every: 'week', start: 1350, end: 1380, offs: ['2026-12-23'] }] });
+  assert.equal(dateOf(S.events[0], '2026-12-17'), '2026-12-30'); assert.deepEqual(eventsOn(S, '2026-12-23'), []); assert.equal(spread(S, '2026-12-23', '2026-12-23', T).get('2026-12-23')[0].gone, true);
+  assert.deepEqual(tally(S, '2026-12', T, 0, { work: true, home: true }).events, { work: 3, home: 0 });
+  shift(S, 'event', 'w', '2026-12-30', '2026-12-31'); assert.equal(eventsOn(S, '2026-12-30').length, 0); assert.equal(eventsOn(S, '2026-12-31').length, 1); assert.equal(eventsOn(S, '2027-01-06').length, 1);
+  S.events[0].stop = '2027-01-10'; assert.equal(dateOf(S.events[0], '2027-01-11'), null);
+});
+test('birthdays know the age, away days are not counted as events', () => {
+  const S = make({ events: [{ id: 'b', title: 'Meera’s birthday', cal: 'home', date: '2027-02-01', yearly: true, born: 1998 }, { id: 'a', title: 'On leave', cal: 'work', date: '2026-12-31' }] });
+  assert.equal(spread(S, '2027-02-01', '2027-02-01', T).get('2027-02-01').find(x => x.id === 'b').turns, 'Turning 29'); assert.equal(tally(S, '2026-12', T, 0, { work: true, home: true }).next.length, 0);
+});
+test('flyers go from to make, to done, to published, and one tick can make them all', () => {
+  const S = make({ tasks: [{ id: 'm', text: 'Make them', project: 'p', makes: 'p', done: null }, { id: 'f', text: 'Flyer', project: 'p', make: true, made: null, by: 'HR', done: null }] }), f = S.tasks[1];
+  assert.equal(stageText(f), 'To make'); flip(S, 'm', T); assert.equal(f.made, T); assert.equal(f.done, null); flip(S, 'f', T); assert.equal(stageText(f), 'Published by HR'); flip(S, 'f', T); assert.deepEqual([f.made, f.done], [null, null]);
+});
+test('a routine with no project of its own, and emails that are made first', () => {
+  const S = make({ made: [], repeats: [{ id: 'z', name: 'Time log', kind: 'week', days: [5], every: 1, from: T, since: T, loose: true, memo: 'By 5:00 pm', job: 'main' }, { id: 'e', name: 'Email', kind: 'week', days: [2], every: 1, from: '2027-01-01', since: '2027-01-01', make: true }] }); S.jobs = [{ id: 'main', main: true }]; fill(S, T);
+  assert.deepEqual(S.tasks.filter(t => t.rep === 'z').map(t => t.date), ['2026-12-25', '2027-01-01', '2027-01-08', '2027-01-15', '2027-01-22', '2027-01-29']); assert.deepEqual(S.projects.map(p => p.id), ['e:2027-01']); assert.equal(S.tasks.find(t => t.makes)?.makes, 'e:2027-01');
+});
+test('quick add: finished a series that began earlier', () => {
+  const p = parse('Completed watching Amelie anime today started on 20th dec', make({ pills: [], habits: [] }), T); assert.deepEqual([p.title, p.date, p.note, p.seen], ['Amelie', T, 'Started 20 Dec', true]);
 });
