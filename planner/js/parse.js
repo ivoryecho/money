@@ -65,7 +65,7 @@ export function parse(line, S, today) {
     const OUT = [['dine', /^(?:dine|dining|eat|eating|dinner) out\b/i], ['lunch', /^lunch out\b/i], ['order', /^order(?:ing)? (?:in|food)\b/i], ['guests', /^(?:guests|friends|people|family) over\b/i], ['party', /^(?:house ?)?party(?=\s*$|\s+(?:at|with|on|this|next|today|tonight|tomorrow|\d|sun|mon|tue|wed|thu|fri|sat))/i], ['cafe', /^(?:brunch|café|cafe)(?=\s*$|\s+(?:at|with|on|this|next|today|tomorrow|\d|sun|mon|tue|wed|thu|fri|sat))/i]].find(o => o[1].test(raw));
     if (OUT) { let t = raw.replace(OUT[1], ' '); const d = findDate(t, today); if (d) t = d.rest; const tm = findTime(t); if (tm) t = tm.rest; const w = t.match(/\bwith\s+(.+)$/i); if (w) t = t.slice(0, w.index); let start = tm?.start ?? outStart(OUT[0]); if (tm && start < (/\btonight\b/i.test(raw) ? 720 : 660) && OUT[0] !== 'cafe' && !/\d ?am\b/i.test(raw)) start += 720; return { to: 'out', sure: true, out: OUT[0], date: d?.date || today, start, place: cap(tidy(t.replace(/^[\s:,-]*(?:at|from|in)\s+/i, ' '))), who: w ? `With ${tidy(w[1])}` : '' }; }
     m = raw.match(/^(?:want|wish ?list|i want|wish)\s*:\s*(.+)$/i) || raw.match(/^i want (?:to buy )?(?:a |an |the )?((?!to\b).+)$/i); if (m) { const v = priced(m[1]); return { to: 'shop', sure: true, kind: 'want', ...v, text: cap(v.text) }; }
-    m = raw.match(/^(?:shopping|shop|for (?:the )?(?:home|house))\s*:\s*(.+)$/i); if (m) { const v = priced(m[1]); return { to: 'shop', sure: true, kind: 'home', ...v, text: cap(v.text) }; }
+    m = raw.match(/^(?:shopping|shop|for (?:the )?(?:home|house))\s*:\s*(.+)$/i); if (m) { const d = findDate(m[1], today), v = priced(tidy(d ? d.rest : m[1])); return { to: 'shop', sure: true, kind: 'home', ...v, text: cap(v.text), by: d?.date || null }; }
     m = raw.match(/^(?:grocery|groceries)\s*:\s*(.+)$/i); if (m) { const d = findDate(m[1], today); return { to: 'buy', sure: true, items: (d ? tidy(d.rest) : m[1]).split(/\s*,\s*/).map(cap).filter(Boolean), ...(d ? { date: d.date } : {}) }; }
   }
   { // TV and Movies: "movie: Salt Road on saturday", "series: Small Hours", "started watching Cedar", "watched episode 5 of Paper Moons"
@@ -102,7 +102,7 @@ export function parse(line, S, today) {
   }
   // A parcel on its way, and a list of things to carry.
   if (!findTime(raw) && !/\b(review|design|meeting|artwork|files?)\b/.test(low) && ((m = raw.match(/^(?:package|parcel|delivery)\b[: ]+(?:of |for )?(.+)$/i)) || /\b(?:parcel|package|order|amazon|flipkart|myntra|courier)\b/.test(low) && (m = raw.match(/^(.+?) (?:is )?(?:arriving|arrives|coming|to arrive)\b(.*)$/i)))) {
-    const all = m.slice(1).filter(Boolean).join(' '), d = findDate(all, today), rest = tidy(d ? d.rest : all), f = rest.match(/^(.*?)\s+from\s+(.+)$/i), what = tidy((f ? f[1] : rest).replace(/^(?:my|the) /i, '')); if (what) return { to: 'card', type: 'parcel', sure: true, title: cap(what), text: cap(what), from: f ? cap(tidy(f[2])) : '', date: d?.date || today };
+    const all = m.slice(1).filter(Boolean).join(' '), d = findDate(all, today), rest = tidy(d ? d.rest : all), c = rest.match(/^(.+?)\s+(?:by|via|with)\s+([\w .&-]+)$/i), f = (c ? c[1] : rest).match(/^(.*?)\s+from\s+(.+)$/i), what = tidy((f ? f[1] : c ? c[1] : rest).replace(/^(?:my|the) /i, '')); if (what) return { to: 'card', type: 'parcel', sure: true, title: cap(what), text: cap(what), from: f ? cap(tidy(f[2])) : '', courier: c ? cap(tidy(c[2])) : '', date: d?.date || today };
   }
   if (m = raw.match(/^(don[’']?t forget(?: to (?:bring|take|pack))?|(?:things )?to (?:bring|pack|carry)|pack(?:ing list)?)\b[: ]+(.+,.+)$/i)) {
     const d = findDate(m[2], today), items = (d ? d.rest : m[2]).split(/\s*,\s*(?:and )?/).map(x => cap(tidy(x))).filter(Boolean); return { to: 'card', type: 'list', sure: true, title: cap(m[1]), text: cap(m[1]), items, date: d?.date || today };
@@ -157,7 +157,7 @@ export function describe(p, S, today) {
   if (p.to === 'buy') return `Groceries, ${p.items.join(', ')}${p.date && p.date !== today ? `, ${near(p.date, today)}` : ''}`;
   if (p.to === 'out') return `Food${p.date >= today ? ' and Calendar' : ''}, ${[outOf(p.out)[2].toLowerCase(), p.place].filter(Boolean).join(', ')}, ${near(p.date, today)}, ${clock(p.start)}`;
   if (p.to === 'meal') return `Food, ${p.text}, ${near(p.date, today)}, ${slotName(p.slot).toLowerCase()}`;
-  if (p.to === 'shop') return `Shopping, ${p.kind === 'want' ? 'things I want' : 'for the house'}, ${p.text}${p.price ? `, ₹${p.price.toLocaleString('en-IN')}` : ''}`;
+  if (p.to === 'shop') return `Shopping, ${p.kind === 'want' ? 'things I want' : 'for the house'}, ${p.text}${p.price ? `, ₹${p.price.toLocaleString('en-IN')}` : ''}${p.by ? `, ${near(p.by, today)}` : ''}`;
   if (p.mine) return `My list${p.date ? `, by ${near(p.date, today)}` : ''}`;
   const when = near(p.date, today); const jb = p.job && p.cal === 'work' ? `, ${S.jobs.find(j => j.id === p.job)?.name}` : '';
   if (p.to === 'event') return `Calendar, ${when}${diff(today, p.date) > 1 && diff(today, p.date) < 7 ? ` ${short(p.date)}` : ''}${p.start != null ? `, ${clock(p.start)}` : ''}${jb}`;

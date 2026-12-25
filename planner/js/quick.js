@@ -39,10 +39,10 @@ function put(p) {
   if (p.to === 'buy') { const add = p.items.map(text => ({ id: uid(), text, done: null, ...(p.date ? { date: p.date } : {}) })); commit(S => S.buy.push(...add)); return without('buy', add.map(x => x.id)); }
   if (p.to === 'meal') { let id; commit(S => { id = plan(S, p, T, uid).meal.id; }); return S => unplan(S, id); }
   if (p.to === 'out') { let id; commit(S => { id = planOut(S, p, T, nowMin(), uid).id; }); return S => unplan(S, id); }
-  if (p.to === 'shop') { const id = uid(); commit(S => S.shop.push(newThing(id, { text: p.text, kind: p.kind || 'home', price: p.price || null }, T))); return without('shop', [id]); }
+  if (p.to === 'shop') { const id = uid(); commit(S => S.shop.push(newThing(id, { text: p.text, kind: p.kind || 'home', price: p.price || null, by: p.by || null }, T))); return without('shop', [id]); }
   const id = uid();
   if (p.to === 'money') { commit(S => { S.money.spends.push({ id, title: p.title, amt: p.amt, date: T }); if (S.money.safe != null) S.money.safe -= p.amt; }); return S => { const i = S.money.spends.findIndex(x => x.id === id); if (i < 0) return; S.money.spends.splice(i, 1); if (S.money.safe != null) S.money.safe += p.amt; }; }
-  if (p.to === 'card') { commit(S => S.pins.push({ id, type: p.type, date: p.date, text: p.title, ...(p.type === 'parcel' ? { from: p.from, state: 0 } : { items: p.items.map(t => ({ t, done: false })) }) })); return without('pins', [id]); }
+  if (p.to === 'card') { commit(S => S.pins.push({ id, type: p.type, date: p.date, text: p.title, ...(p.type === 'parcel' ? { from: p.from, courier: p.courier || '', state: 0 } : { items: p.items.map(t => ({ t, done: false })) }) })); return without('pins', [id]); }
   if (p.to === 'event') { commit(S => S.events.push({ id, title: p.title, date: p.date || T, start: p.start, end: p.end, cal: p.cal, job: p.job, place: '', note: p.note || '', look: p.look || '', seen: !!p.seen, travel: 0, count: !!p.count, yearly: !!p.yearly, made: T })); return without('events', [id]); }
   commit(S => S.tasks.push({ id, text: p.text, cal: p.cal, job: p.job, project: p.project || null, date: p.date, mine: !!p.mine, done: null, top: false, pri: p.pri || 0, ord: Math.max(0, ...S.tasks.map(t => t.ord)) + 1 })); return without('tasks', [id]);
 }

@@ -19,6 +19,7 @@ export async function load() {
   if (store.S.sample && !store.S.projects) { const x = sample(today()), have = new Map(store.S.tasks.map(t => [t.id, t])); store.S.projects = x.projects; for (const t of x.tasks) if (t.project) have.has(t.id) ? have.get(t.id).project = t.project : +t.id.slice(1) > 10 && store.S.tasks.push(t); }
   const d = blank(today()); for (const k in d) if (store.S[k] === undefined) store.S[k] = d[k];
   d.boxes.forEach((b, i) => { if (!store.S.boxes.some(x => x.id === b.id)) store.S.boxes.splice(store.S.boxes.findIndex(x => x.id === d.boxes[i - 1]?.id) + 1, 0, b); });
+  store.S.boxes = store.S.boxes.filter(b => d.boxes.some(x => x.id === b.id)); // Work joined Today's list, and My list moved to the Notebook
   // The order of Today changed once, on 25 December 2026. Older planners take the new one; what was switched off stays off.
   if (store.S.settings?.order !== 2) store.S.boxes = d.boxes.map(b => ({ id: b.id, on: store.S.boxes.find(x => x.id === b.id)?.on ?? true }));
   store.S.period ||= []; store.S.hair.serum ||= []; store.S.hair.iron ||= [];

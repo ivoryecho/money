@@ -151,7 +151,9 @@ function fresh() {
   if (!inMore()) return; const x = get(cur), old = $('.nf-title', D()); if (!x) return closeSheet(); const y = D().scrollTop, had = old.contains(document.activeElement) && [...document.activeElement.attributes].find(a => a.name.startsWith('data-'));
   const t = document.createElement('template'); t.innerHTML = moreHtml(x); const next = t.content.firstElementChild; if (next.outerHTML === old.outerHTML) return; old.replaceWith(next); D().scrollTop = y; if (had) $(`[${had.name}="${CSS.escape(had.value)}"]`, next)?.focus({ preventScroll: true });
 }
-function upTo(k) { const x = get(cur), was = x.ep; let last; const back = commit(S => last = watched(S, get(cur, S), k, T(), uid)); toast(last ? `That was the last one. ${x.title} is finished.` : k > was ? `Episode ${k}, watched.` : k ? `Back to episode ${k}.` : 'Back to the start.', back); }
+const upTo = k => tickTo(cur, k);
+// Watched up to episode k. Today's list and the Calendar use it too.
+export function tickTo(id, k) { const x = get(id), was = x.ep; let last; const back = commit(S => last = watched(S, get(id, S), k, T(), uid)); toast(last ? `That was the last one. ${x.title} is finished.` : k > was ? `Episode ${k}, watched.` : k ? `Back to episode ${k}.` : 'Back to the start.', back); }
 // The same buttons work at the top of the page, on a grown card and on a title's own page.
 function wire(el) {
   const act = (sel, fn) => on(el, 'click', sel, (b, e) => { const h = b.closest('[data-id]'); if (h) cur = h.dataset.id; fn(b, e); });

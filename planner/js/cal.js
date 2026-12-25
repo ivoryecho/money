@@ -4,7 +4,7 @@ import { hair, wentFor, falls, single, yearsText, yearsOf, taskNote } from './lo
 import { off } from './jobs.js';
 import { datesIn, daysOff } from './repeat.js';
 import { datesOf } from './shelf.js';
-import { showDates, moveShow } from './screen.js';
+import { showDates, watchDays, inHand, moveShow } from './screen.js';
 import { isFeast } from './feast.js';
 
 export const weekStart = d => add(d, -((n(d) + 3) % 7)); // weeks start on Monday
@@ -29,7 +29,7 @@ function starts(e, from, to) {
 }
 // Films, concerts and the like turn into something to rate once they are over.
 export const over = (x, today, now = 1440) => { if (x.seen) return true; const last = add(x.day, (x.len || 0) - (x.part || 0)); return last < today || last === today && x.start != null && x.end <= now; };
-const RANK = { event: 0, card: 1, project: 2, bill: 3, hair: 4, task: 5, plan: 5, book: 5, pin: 6 }, rank = x => x.run ? 0 : RANK[x.kind]; // what runs over days lies on top, so it can be one band
+const RANK = { event: 0, card: 1, show: 1.5, project: 2, bill: 3, hair: 4, task: 5, plan: 5, book: 5, pin: 6 }, rank = x => x.run ? 0 : RANK[x.kind]; // what runs over days lies on top, so it can be one band
 // One list per day: events, tasks, bills, head showers, project ends and pinned pictures.
 export function spread(S, from, to, today, show = { work: true, home: true }) {
   const days = new Map(), shows = e => show[e.cal] || look(e) === 'holiday'; // holidays belong to everyone, so no filter hides them
@@ -50,8 +50,11 @@ export function spread(S, from, to, today, show = { work: true, home: true }) {
   if (show.home) {
     for (const b of S.money.bills) put(b.date, { kind: 'bill', id: b.id, title: b.title, cal: 'home', amt: b.amt, done: !!b.paid });
     for (const b of S.books || []) for (const x of datesOf(b)) put(x.date, { kind: 'book', id: `${b.id}:${x.which}`, title: x.title, cal: 'home', done: x.done, sub: b.by && `By ${b.by}` });
-    for (const x of S.shows || []) for (const a of showDates(x)) put(a.date, { kind: 'show', id: `${x.id}:${a.which}`, title: a.title, cal: 'home', done: a.done, sub: [typeof a.which === 'string' ? a.sub : 'New episode', a.which !== 'out' && x.where].filter(Boolean).join(', '), fresh: a.fresh, show: x });
-    for (const p of S.pins) if (p.type) put(p.date, { kind: 'card', type: p.type, id: p.id, title: p.text, cal: 'home', from: p.from, state: p.state || 0, items: p.items, done: p.type === 'parcel' ? p.state === 2 : p.items.length > 0 && p.items.every(i => i.done) }); else put(p.date, { kind: 'pin', id: p.id, title: p.text || 'Picture', cal: 'home', src: p.src });
+    for (const x of S.shows || []) for (const a of showDates(x)) if (!(a.done && x.log?.some(l => l.date === a.date && l.a <= a.which && a.which <= l.b))) put(a.date, { kind: 'show', id: `${x.id}:${a.which}`, title: a.title, cal: 'home', done: a.done, sub: [typeof a.which === 'string' ? a.sub : 'New episode', a.which !== 'out' && x.where].filter(Boolean).join(', '), fresh: a.fresh, show: x });
+    // What I watched, on the day I did, and the one I am in the middle of on today.
+    for (const x of S.shows || []) for (const a of watchDays(x)) put(a.date, { kind: 'show', id: `${x.id}:${a.which}`, title: x.title, cal: 'home', sub: a.how === 'began' ? 'Started watching' : a.a < a.b ? `Watched episodes ${a.a} to ${a.b}` : `Watched episode ${a.b}`, show: x, how: a.how, a: a.a, b: a.b, season: a.season, eps: a.eps });
+    { const x = S.shows && inHand(S, today); if (x) put(today, { kind: 'show', id: `${x.id}:now`, title: x.title, cal: 'home', sub: `Episode ${(x.ep || 0) + 1} is next`, show: x, how: 'now', b: (x.ep || 0) + 1, season: x.season, eps: x.eps }); }
+    for (const p of S.pins) if (p.type) put(p.date, { kind: 'card', type: p.type, id: p.id, title: p.text, cal: 'home', from: p.from, courier: p.courier, state: p.state || 0, items: p.items, done: p.type === 'parcel' ? p.state === 2 : p.items.length > 0 && p.items.every(i => i.done) }); else put(p.date, { kind: 'pin', id: p.id, title: p.text || 'Picture', cal: 'home', src: p.src });
     // Done days are facts. The ones ahead count from the last real one, and wait on today if it is late.
     for (const d of S.hair.log) put(d, { kind: 'hair', id: 'hair', title: 'Head shower', cal: 'home', done: true, sub: S.hair.serum?.includes(d) ? 'Done, with serum' : '' });
     for (const d of S.hair.iron || []) put(d, { kind: 'hair', id: 'iron', title: 'Straightened hair', cal: 'home', done: true });

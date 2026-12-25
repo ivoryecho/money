@@ -31,7 +31,6 @@ const aheadRow = x => `<li><button class="up" data-kind="${x.kind}" data-id="${x
 const openAhead = b => ({ event: editEvent, task: editTask, project: id => { openProject(id); location.hash = 'work'; } })[b.dataset.kind](b.dataset.id);
 
 // Today's work and what slipped, drawn the same way in the box and on the page.
-const CARRY = 4;
 const named = t => [!t.done && t.from && t.date > today() && `Until ${short(t.date)}`, store.S.projects.find(p => p.id === t.project)?.name, taskNote(t)].filter(Boolean).join(', ');
 function paintToday(el, tasks, carried, most = Infinity, only) {
   const who = t => only ? '' : tag(store.S, t);
@@ -41,19 +40,21 @@ function paintToday(el, tasks, carried, most = Infinity, only) {
 function wireTasks(el) {
   on(el, 'click', '.tasks .tick', b => flipTask(b.closest('li').dataset.k)); on(el, 'click', '.tasks .txt', b => editTask(b.closest('li').dataset.k)); on(el, 'click', '.up', openAhead);
   on(el, 'click', '[data-now]', b => { const id = b.closest('li').dataset.k, back = commit(S => S.tasks.find(t => t.id === id).date = today()); toast('Moved to today.', back); });
-  on(el, 'click', '[data-all]', () => { const ids = workDay(store.S, today(), el.id === 'work' ? null : job).carried.map(t => t.id), back = commit(S => S.tasks.forEach(t => { if (ids.includes(t.id)) t.date = today(); })); toast('All on today now.', back); });
+  on(el, 'click', '[data-all]', () => { const ids = workDay(store.S, today(), job).carried.map(t => t.id), back = commit(S => S.tasks.forEach(t => { if (ids.includes(t.id)) t.date = today(); })); toast('All on today now.', back); });
 }
 
-/* The box on Today */
+/* The right half of the wide box on Today: only today and the next seven days */
+const SOON = 10;
+// A day is written once, with everything it holds beside it.
+const dayRow = l => `<li class="t-day"><time datetime="${l[0].date}"><b>${+l[0].date.slice(8)}</b><span>${diff(today(), l[0].date) === 1 ? 'Tomorrow' : weekday(l[0].date).slice(0, 3)}</span></time><ul>${l.map(x => `<li><button class="up" data-kind="${x.kind}" data-id="${x.id}"><b>${esc(x.title)}</b>${x.sub ? `<span>${esc(x.sub)}</span>` : ''}</button></li>`).join('')}</ul></li>`;
 export const work = {
-  id: 'work', name: 'Work',
-  html: () => `<header><h2>Work</h2><a class="link" href="#work">Open</a></header><p class="sum"></p><h3 class="when">Today, <span></span></h3><ol class="tasks due"></ol><p class="none free">Nothing due today.</p><div class="slip"><header><h3>Carried over</h3><button class="link" data-all>Move all to today</button></header><ol class="tasks carried"></ol><a class="link rest-of" href="#work"></a></div><h3 class="when">Projects</h3><ul class="projs"></ul><div class="soon7"><h3>Next 7 days</h3><ol class="ahead"></ol></div>`,
-  mount(el) { on(el, 'click', '.proj', b => { openProject(b.closest('li').dataset.k); location.hash = 'work'; }); wireTasks(el); },
+  html: () => `<header><h2>Work</h2><a class="link" href="#work">Open</a></header><p class="sum"></p><h3 class="when">Today, <span></span></h3><ol class="tasks due"></ol><p class="none free">Nothing due today.</p><div class="soon7"><h3>Next 7 days</h3><ol class="ahead"></ol><p class="none clear">A clear week ahead.</p><a class="link more7" href="#work"></a></div>`,
+  mount: wireTasks,
   update(el) {
-    const T = today(), { tasks, carried } = workDay(store.S, T); paintToday(el, tasks, carried, CARRY); $('.free', el).hidden = tasks.length > 0; const extra = carried.length - CARRY; $('.rest-of', el).hidden = extra < 1; setText($('.rest-of', el), `${extra} more on the Work page`);
-    setText($('.sum', el), `${summary()}${carried.length ? ` ${carried.length === 1 ? 'One is' : `${carried.length} are`} carried over.` : ''}`);
-    keyed($('.projs', el), projects(null).filter(p => !finished(store.S, p)).slice(0, 4), p => p.id, projRow, (li, p) => paintProj(li, p));
-    const a = workAhead(store.S, today()).slice(0, 3); $('.soon7', el).hidden = !a.length; $('.ahead', el).innerHTML = a.map(aheadRow).join('');
+    const S = store.S, T = today(), { events, tasks, carried } = workDay(S, T), left = events.filter(e => e.end > nowMin()).length, n = tasks.filter(t => !t.done).length; setText($('.when span', el), long(T));
+    keyed($('.due', el), tasks, t => t.id, row, (li, t) => paint(li, { ...t, cal: '', note: [tag(S, t), !t.done && t.from && t.date > T && `until ${short(t.date)}`, taskNote(t)].filter(Boolean).join(', ') })); $('.free', el).hidden = tasks.length > 0;
+    setText($('.sum', el), `${[left && `${count(left, 'meeting', 'meetings')} left`, n && `${count(n, 'thing', 'things')} to do`].filter(Boolean).join(', ') || 'Nothing waiting for today'}.${carried.length ? ` ${carried.length === 1 ? 'One from an earlier day is' : `${carried.length} from earlier days are`} in Today’s list.` : ''}`);
+    const a = workAhead(S, T, null, true), extra = a.length - SOON; $('.ahead', el).innerHTML = Object.values(Object.groupBy(a.slice(0, SOON), x => x.date)).map(dayRow).join(''); $('.clear', el).hidden = a.length > 0; $('.more7', el).hidden = extra < 1; setText($('.more7', el), `${extra} more on the Work page`);
   },
 };
 

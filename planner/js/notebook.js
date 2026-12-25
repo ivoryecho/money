@@ -4,6 +4,7 @@ import { findNotes, headOf, restOf, blankNote, setSecs } from './notes.js';
 import { short, long } from './dates.js';
 import { icon, svg } from './ink.js';
 import * as pins from './pinboard.js';
+import { mine } from './plan.js';
 import { $, $$, esc, on, calm, keyed, setText, seg, sheet, closeSheet, toast, hideToast, sortable } from './ui.js';
 const ring = '<svg viewBox="0 0 46 18" aria-hidden="true"><circle class="hole" cx="7" cy="11" r="4"/><circle class="hole" cx="39" cy="11" r="4"/><path class="wire" d="M7 11Q9 1.500 23 1.500T39 11"/><path class="shine" d="M12 5Q16 3 23 3"/></svg>', rings = `<div class="nb-spine" aria-hidden="true">${ring.repeat(13)}</div>`;
 const tea = () => svg(120, 96, '<path class="paper" d="M24 44H86Q86 80 66 82H44Q24 80 24 44z"/><path d="M86 50q16-3 15 9-1 12-20 11M18 88q37 5 74 0"/><path class="hair" d="M29 51q26 4 52 0M44 34q-6-7 0-13t0-13M58 34q-6-7 0-13t0-13M70 34q-5-6 0-11"/>');
@@ -40,15 +41,15 @@ function editSecs(el, add) {
 const row = n => { const s = S_().secs.find(x => x.id === n.sec); return `<li><button data-note="${esc(n.id)}"><time datetime="${n.date}"><b>${+n.date.slice(8)}</b><small>${short(n.date).split(' ')[1]}${n.date.slice(0, 4) === today().slice(0, 4) ? '' : ` ${n.date.slice(2, 4)}`}</small></time><span><strong>${mark(headOf(n))}</strong><small>${mark(peek(n)) || (blankNote(n) ? 'Start writing' : '')}</small>${!sec || q ? `<em>${esc(s?.name || '')}</em>` : ''}</span>${n.pin ? `<i class="nb-pinned">${icon('pin')}</i>` : ''}</button></li>`; };
 export const page = {
   html: bar => `<header class="head"><h1 class="title"><b>Notebook</b></h1><p class="sum big"></p><div class="side">${bar}</div></header>
-    <div class="nb-nav">${seg('nbtab', [['notebook', 'Notes'], ['pinboard', 'Pinboard']], 'notebook')}</div>
+    <div class="nb-nav">${seg('nbtab', [['notebook', 'Notes'], ['pinboard', 'Pinboard'], ['mylist', 'My list']], 'notebook')}</div>
     <div class="nb-book"><div class="nb-tabs"><ul role="group" aria-label="Sections"></ul><button class="nb-plus" data-secs="add" aria-label="Add a section">${icon('add')}</button></div>
       <div class="nb-cover"><section class="nb-left" aria-label="Notes"><div class="nb-top"><label class="nb-find">${icon('search')}<input type="search" placeholder="Search every note" autocomplete="off" aria-label="Search every note"></label><button class="btn main" data-new>${icon('add')}New note</button></div><p class="nb-say"></p><ol class="nb-list"></ol><button class="link" data-secs>Edit sections</button></section>${rings}
         <section class="nb-right" aria-label="The open note"><div class="nb-page"><div class="nb-tools"><button class="round" data-backto aria-label="Back to all notes">${icon('back')}</button><label class="nb-date"><span></span><input type="date" aria-label="The day of this note"></label><select aria-label="Section"></select><button class="round" data-pin aria-pressed="false" aria-label="Keep at the top">${icon('pin')}</button><button class="round" data-del aria-label="Delete this note">${icon('bin')}</button></div>
           <input class="nb-title" placeholder="Title" maxlength="140" autocomplete="off" aria-label="Title"><textarea class="nb-text" placeholder="Write here. It saves by itself." aria-label="Note" spellcheck="true"></textarea><footer class="nb-foot"><button class="round" data-turn="-1" aria-label="The note before">${icon('back')}</button><span></span><button class="round" data-turn="1" aria-label="The next note">${icon('on')}</button></footer></div>
           <div class="nb-empty">${tea()}<p></p><button class="btn" data-new>Write the first one</button></div></section></div></div>
-    ${pins.html()}`,
+    ${pins.html()}<section class="box nb-mine" id="mine" aria-label="My list">${mine.html()}</section>`,
   mount(el) {
-    const T = $('.nb-text', el), H = $('.nb-title', el); open = null; reading = false; pins.mount($('.pb', el));
+    const T = $('.nb-text', el), H = $('.nb-title', el); open = null; reading = false; pins.mount($('.pb', el)); mine.mount($('.nb-mine', el));
     on(el, 'change', '[name=nbtab]', i => location.hash = i.value); on(el, 'click', '[data-new]', () => fresh(el)); on(el, 'click', '[data-secs]', b => editSecs(el, b.dataset.secs === 'add'));
     on(el, 'click', '[data-sec]', b => { leave(); sec = b.dataset.sec || null; q = ''; $('.nb-find input', el).value = ''; open = null; reading = false; page.update(el); });
     on(el, 'click', '[data-note]', b => show(el, b.dataset.note)); on(el, 'click', '[data-backto]', () => { leave(); reading = false; page.update(el); scrollTo({ top: 0 }); });
@@ -67,7 +68,7 @@ export const page = {
   },
   flush() { leave(); },
   update(el) {
-    const S = S_(), pin = location.hash === '#pinboard'; $(`[name=nbtab][value=${pin ? 'pinboard' : 'notebook'}]`, el).checked = true; $('.nb-book', el).hidden = pin; $('.pb', el).hidden = !pin; if (pin) { setText($('.sum.big', el), pins.sum()); return pins.update($('.pb', el)); }
+    const S = S_(), pin = location.hash === '#pinboard', my = location.hash === '#mylist'; $(`[name=nbtab][value=${pin ? 'pinboard' : my ? 'mylist' : 'notebook'}]`, el).checked = true; $('.nb-book', el).hidden = pin || my; $('.pb', el).hidden = !pin; $('.nb-mine', el).hidden = !my; if (my) { setText($('.sum.big', el), 'Things for whenever.'); return mine.update($('.nb-mine', el)); } if (pin) { setText($('.sum.big', el), pins.sum()); return pins.update($('.pb', el)); }
     if (sec && !S.secs.some(s => s.id === sec)) sec = null; if (open && !note(open)) open = null; if (!open) open = list()[0]?.id || null; const k = S.notes.length;
     setText($('.sum.big', el), !k ? 'Every page is blank. Nice, isn’t it?' : `${k} ${k === 1 ? 'note' : 'notes'}, all yours.`);
     this.tabs(el); this.list(el); this.page(el);

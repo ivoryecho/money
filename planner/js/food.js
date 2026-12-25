@@ -60,8 +60,10 @@ export const forWhat = (S, b, today) => { const m = (b.for || []).map(id => S.me
 export function setItems(text) { const seen = new Set(); return text.split(/[\n,]/).map(s => s.trim()).filter(s => { const k = keyOf(s) || s.toLowerCase(); return s && !seen.has(k) && seen.add(k); }).map(s => s[0].toUpperCase() + s.slice(1)); }
 
 /* Shopping: things for the house, and things I want */
-export const newThing = (id, v, today) => ({ id, text: '', kind: 'home', price: null, link: '', note: '', pic: null, done: null, date: today, spent: null, ...v });
+export const newThing = (id, v, today) => ({ id, text: '', kind: 'home', price: null, link: '', note: '', pic: null, done: null, date: today, by: null, spent: null, ...v });
 export const things = (S, kind) => S.shop.filter(x => x.kind === kind && !x.done);
+// House things given a day join Today's list on it, and stay until I have them.
+export const shopToday = (S, today) => S.shop.filter(x => x.kind === 'home' && (x.done ? x.done === today && x.by : x.by && x.by <= today));
 export const got = S => S.shop.filter(x => x.done).sort((a, b) => b.done.localeCompare(a.done));
 export const waited = (x, today) => { const k = diff(x.date, today); return k <= 0 ? 'New today' : k === 1 ? 'Wanted since yesterday' : k < 14 ? `Wanted for ${k} days` : k < 60 ? `Wanted for ${Math.floor(k / 7)} weeks` : `Wanted for ${Math.floor(k / 30)} months`; };
 // "Bedsheet 1200", "Desk lamp ₹2,500"

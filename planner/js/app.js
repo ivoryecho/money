@@ -8,8 +8,9 @@ import * as line from './dayline.js';
 import { sleep, water, mood } from './body.js';
 import { pills } from './meds.js';
 import { money, coming, trip } from './life.js';
-import { list, mine, habits, listCount } from './plan.js';
-import { work, page as workPage } from './work.js';
+import { habits, listCount } from './plan.js';
+import { list } from './desk.js';
+import { page as workPage } from './work.js';
 import { care, page as carePage } from './care.js';
 import { page as fitPage } from './fitness.js';
 import { page as bookPage } from './notebook.js';
@@ -27,7 +28,7 @@ import { feast, wedding, isBig } from './feast.js';
 import { bar, mountBar, empty } from './quick.js';
 import { icon, compass, ring } from './ink.js';
 import { $, $$, on, calm, sheet, closeSheet, wireSheet, toast, hideToast, sortable, setText, field } from './ui.js';
-const BOX = Object.fromEntries([sleep, water, pills, mood, money, coming, trip, list, mine, mealBox, work, habits, readingBox, month, care, period, watchBox].map(b => [b.id, b]));
+const BOX = Object.fromEntries([sleep, water, pills, mood, money, coming, trip, list, mealBox, habits, readingBox, month, care, period, watchBox].map(b => [b.id, b]));
 let day = null; const live = new Map(), roomy = matchMedia('(min-width: 1000px)');
 
 const railBtn = (act, name, cls = '') => `<button data-act="${act}" class="${cls}" >${icon(act)}<span>${name}</span></button>`;
@@ -53,16 +54,10 @@ function layout() {
   // With room for it, the month pad stands at the end of the day line. On smaller screens it goes back among the boxes.
   const up = roomy.matches && all.includes('month'), want = up ? all.filter(id => id !== 'month') : all; wrap.classList.toggle('pad-up', up);
   if (up) { const dawn = $('.dawn'), el = live.get('month') || make('month', dawn); if (el.parentNode !== dawn) dawn.append(el); }
-  // My list shares a column with Today's list while they are neighbours, so the taller Work box leaves no hole. On a phone the saved order decides.
-  const at = want.indexOf('list'), pair = at >= 0 && [want[at + 1], want[at + 1] === 'work' && want[at + 2]].includes('mine'); let stack = $('.stack', wrap);
-  if (pair && !stack) { stack = document.createElement('div'); stack.className = 'stack'; wrap.append(stack); }
-  const rows = pair ? want.filter(id => id !== 'mine') : want; if (pair) stack.style.order = at;
-  want.forEach((id, i) => { let el = live.get(id); if (!el) el = make(id, wrap); el.style.order = i; });
-  if (pair) for (const [k, id] of ['list', 'mine'].entries()) if (stack.children[k] !== live.get(id)) stack.insertBefore(live.get(id), stack.children[k] || null);
-  rows.forEach((id, i) => { const el = pair && id === 'list' ? stack : live.get(id); if (wrap.children[i] !== el) wrap.insertBefore(el, wrap.children[i] || null); }); if (!pair) stack?.remove();
+  want.forEach((id, i) => { const el = live.get(id) || make(id, wrap); el.style.order = i; if (wrap.children[i] !== el) wrap.insertBefore(el, wrap.children[i] || null); });
 }
-const view = () => ({ '#work': 'work', '#calendar': 'calendar', '#care': 'care', '#fitness': 'fitness', '#notebook': 'notebook', '#pinboard': 'notebook', '#library': 'library', '#watch': 'watch', '#food': 'food', '#shopping': 'shopping' })[location.hash] || 'today';
-const go = v => view() === v && location.hash !== '#pinboard' ? scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }) : location.hash = v;
+const view = () => ({ '#work': 'work', '#calendar': 'calendar', '#care': 'care', '#fitness': 'fitness', '#notebook': 'notebook', '#pinboard': 'notebook', '#mylist': 'notebook', '#library': 'library', '#watch': 'watch', '#food': 'food', '#shopping': 'shopping' })[location.hash] || 'today';
+const go = v => view() === v && !['#pinboard', '#mylist'].includes(location.hash) ? scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }) : location.hash = v;
 function show() { const v = view(); line.hidePeek(); calPage.hide(); for (const x of ['today', 'calendar', 'work', 'care', 'fitness', 'notebook', 'library', 'watch', 'food', 'shopping']) $(`#v-${x}`).hidden = x !== v; $$('[data-act]').forEach(b => b.dataset.act === v || b.dataset.act === 'more' && ['care', 'fitness', 'work', 'library', 'watch', 'food', 'shopping'].includes(v) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); }
 function update() {
   if (day !== today()) return build(); tidy(S => { const a = sync(S, day), b = syncOuts(S); return a || b; }); if (view() === 'work') return workPage.update($('#v-work')); if (view() === 'notebook') return bookPage.update($('#v-notebook')); if (view() === 'library') return libPage.update($('#v-library')); if (view() === 'watch') return tvPage.update($('#v-watch')); if (view() === 'food') return foodPage.update($('#v-food')); if (view() === 'shopping') return shopPage.update($('#v-shopping')); if (view() === 'calendar') return calPage.update($('#v-calendar')); if (view() === 'care') { const el = $('#v-care'), mine = ['water', 'mood', 'cycle']; carePage.borrow(el, id => live.get(id) || make(id, el)); for (const id of mine) BOX[id].update(live.get(id)); return carePage.update(el); } if (view() === 'fitness') { const el = $('#v-fitness'); fitPage.borrow(el, id => live.get(id) || make(id, el)); for (const id of ['sleep', 'pills']) BOX[id].update(live.get(id)); return fitPage.update(el); } layout(); for (const [id, el] of live) BOX[id].update(el); line.update(); rings(); const now = spread(store.S, day, day, day).get(day), h = now.find(isBig) || now.find(x => x.look === 'holiday' || x.look === 'wedding'), was = $('.h-name').textContent; if (was !== (h?.title || '')) { $('.h-name').textContent = h?.title || ''; $('.h-feast').innerHTML = !h ? '' : h.look === 'wedding' ? wedding(h) : feast(h.title); }

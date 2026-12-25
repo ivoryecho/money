@@ -297,3 +297,24 @@ test('stars on a series, while watching and season by season', () => {
   finish(S, n, T, () => 'e1'); assert.equal(S.events[0].stars, 4); nextSeason(S, n, T); assert.equal(n.rate, 0); assert.equal(n.seen[0].rate, 4); assert.equal(score(n), 4); rateIt(S, n, 0, 4); assert.equal(score(n), 0, 'the same star again takes it off');
   assert.equal(seenFrom(seenText(w), w.seen)[0].rate, 5, 'editing keeps them');
 });
+
+import { watchDays, inHand, toWatch, cinema } from '../js/screen.js';
+test('what I watched is kept by day, and a tick taken back comes off again', () => {
+  const T = '2026-12-26', x = newTitle('w', { kind: 'show', title: 'Moss', state: 'now', season: 2, ep: 3, eps: 8, began: '2026-12-20', air: { date: T, ep: 4, gap: 7 } }), S = { shows: [x], events: [] };
+  assert.equal(inHand(S, T).id, 'w'); assert.equal(inHand(S, '2026-12-25'), null); // nothing new until the 26th
+  assert.deepEqual(toWatch(S, T).map(r => [r.how, r.sub, r.done]), [['ep', 'Episode 4', false]]);
+  watched(S, x, 5, T, () => 'z'); assert.deepEqual(x.log, [{ date: T, a: 4, b: 5, s: 2 }]); assert.equal(toWatch(S, T)[0].done, true); assert.equal(inHand(S, T), null);
+  watched(S, x, 4, T, () => 'z'); assert.equal(x.log[0].b, 4); assert.deepEqual(watchDays(x).map(d => [d.how, d.date]), [['began', '2026-12-20'], ['log', T]]);
+  moveShow(x, `log-${T}`, '2026-12-25'); assert.equal(x.log[0].date, '2026-12-25'); watched(S, x, 5, T, () => 'z'); watched(S, x, 4, T, () => 'z'); assert.equal(x.log.length, 1);
+});
+test('only films I go out for are posters', () => {
+  const f = where => cinema(newTitle('f', { kind: 'film', where })); assert.deepEqual([f(''), f('Cinema'), f('Netflix'), f('At home'), f('PVR')], [true, true, false, false, true]); assert.equal(cinema(newTitle('s', { kind: 'show' })), false);
+});
+test('a parcel knows its courier, and house things can have a day', () => {
+  const p = parse('parcel: desk lamp from Amazon by Delhivery tomorrow', { tasks: [], events: [], shows: [], books: [], projects: [], jobs: [], buy: [], shop: [], dishes: [], meals: [], pills: [], drinks: [], habits: [], secs: [] }, '2026-12-25');
+  assert.deepEqual([p.title, p.from, p.courier, p.date], ['Desk lamp', 'Amazon', 'Delhivery', '2026-12-26']);
+});
+test('the short work list leaves projects out', () => {
+  const S = { events: [], jobs: [], tasks: [{ id: 'a', text: 'Draw', cal: 'work', date: '2026-12-28', project: 'p' }], projects: [{ id: 'p', name: 'Big one', due: '2026-12-29' }], repeats: [] };
+  assert.equal(workAhead(S, '2026-12-25').length, 2); assert.deepEqual(workAhead(S, '2026-12-25', null, true).map(x => [x.title, x.sub]), [['Draw', '']]);
+});

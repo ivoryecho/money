@@ -140,11 +140,12 @@ export function workDay(S, d, job) {
   const t = S.tasks.filter(t => t.cal === 'work' && inJob(S, t, job) && (t.done || !off(S, t))).sort((a, b) => !!b.top - !!a.top || a.ord - b.ord);
   return { events: eventsOn(S, d).filter(e => e.cal === 'work' && inJob(S, e, job)), tasks: t.filter(t => t.done ? t.done === d : t.date && begins(t) <= d && t.date >= d), carried: t.filter(t => !t.done && t.date && t.date < d) };
 }
-export function workAhead(S, d, job) {
+// plain leaves the projects out of it, both their names and their last days.
+export function workAhead(S, d, job, plain = false) {
   const end = add(d, 7), inWeek = x => x.date > d && x.date <= end, name = id => S.projects.find(p => p.id === id)?.name;
   return [...S.events.filter(e => e.cal === 'work' && inJob(S, e, job)).map(e => ({ kind: 'event', id: e.id, date: dateOf(e, e.every || e.yearly ? add(d, 1) : d), title: e.title, sub: [e.start != null ? clock(e.start) : 'All day', !job && tag(S, e)].filter(Boolean).join(', '), at: e.start ?? -1 })),
-    ...S.tasks.filter(t => t.cal === 'work' && t.date && !t.done && !off(S, t) && inJob(S, t, job)).map(t => ({ kind: 'task', id: t.id, date: t.date, title: t.text, sub: [!job && tag(S, t), name(t.project) || 'Task', taskNote(t)].filter(Boolean).join(', '), at: 1440 })),
-    ...S.projects.filter(p => p.due && !p.done && !off(S, p) && inJob(S, p, job)).map(p => ({ kind: 'project', id: p.id, date: p.due, title: p.name, sub: 'Project due', at: 1441 }))].filter(inWeek).sort((a, b) => n(a.date) - n(b.date) || a.at - b.at);
+    ...S.tasks.filter(t => t.cal === 'work' && t.date && !t.done && !off(S, t) && inJob(S, t, job)).map(t => ({ kind: 'task', id: t.id, date: t.date, title: t.text, sub: [!job && tag(S, t), plain ? '' : name(t.project) || 'Task', taskNote(t)].filter(Boolean).join(', '), at: 1440 })),
+    ...S.projects.filter(p => !plain && p.due && !p.done && !off(S, p) && inJob(S, p, job)).map(p => ({ kind: 'project', id: p.id, date: p.due, title: p.name, sub: 'Project due', at: 1441 }))].filter(inWeek).sort((a, b) => n(a.date) - n(b.date) || a.at - b.at);
 }
 export const progress = (S, id) => { const t = S.tasks.filter(t => t.project === id); return { done: t.filter(t => t.done).length, all: t.length }; };
 

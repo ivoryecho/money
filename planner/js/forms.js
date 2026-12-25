@@ -1,4 +1,5 @@
 // The sheets for changing one thing: an event, a task, a list of medicines or habits, a bill.
+import { STAGES } from './cards.js';
 import { store, commit, today, uid } from './store.js';
 import { hhmm, fromHhmm, near } from './dates.js';
 import { $, $$, esc, sheet, closeSheet, seg, field, toggle, toast, on } from './ui.js';
@@ -35,13 +36,12 @@ export function reviewEvent(id) {
     f.onsubmit = ev => { ev.preventDefault(); const v = { stars: +f.stars.value || 0, review: f.review.value.trim(), pic }, back = commit(S => Object.assign(S.events.find(x => x.id === id), v)); closeSheet(); toast(`${e.title} saved.`, back); };
   });
 }
-export const STAGES = ['Ordered', 'On the way', 'Here'];
 // A parcel to wait for, or a short list of things to carry.
 export function editCard(type, id, date) {
   const c = store.S.pins.find(x => x.id === id) || { type, date, text: type === 'list' ? 'Don’t forget to bring' : '', from: '', state: 0, items: [] }, list = type === 'list';
-  sheet(list ? (id ? 'Edit list' : 'New list') : id ? 'Edit parcel' : 'New parcel', `<form>${field(list ? 'Heading' : 'What is coming', `<input name="text" value="${esc(c.text)}" autocomplete="off" required>`)}${list ? field('One thing per line', `<textarea name="items" rows="5" required>${esc(c.items.map(i => i.t).join('\n'))}</textarea>`) : field('From', `<input name="from" value="${esc(c.from || '')}" autocomplete="off">`)}${field(list ? 'Day' : 'Expected', `<input type="date" name="date" value="${c.date}" required>`)}${list ? '' : seg('state', STAGES.map((s, i) => [i, s]), c.state || 0)}${foot(id && 'Delete')}</form>`, el => {
+  sheet(list ? (id ? 'Edit list' : 'New list') : id ? 'Edit parcel' : 'New parcel', `<form>${field(list ? 'Heading' : 'What is coming', `<input name="text" value="${esc(c.text)}" autocomplete="off" required>`)}${list ? field('One thing per line', `<textarea name="items" rows="5" required>${esc(c.items.map(i => i.t).join('\n'))}</textarea>`) : `<div class="two">${field('From', `<input name="from" value="${esc(c.from || '')}" autocomplete="off" placeholder="The shop">`)}${field('Courier', `<input name="courier" value="${esc(c.courier || '')}" autocomplete="off" placeholder="Who brings it">`)}</div>`}${field(list ? 'Day' : 'Estimated delivery', `<input type="date" name="date" value="${c.date}" required>`)}${list ? '' : seg('state', STAGES.map((s, i) => [i, s]), c.state || 0)}${foot(id && 'Delete')}</form>`, el => {
     const f = $('form', el), E = f.elements; if (!id) (list ? E.items : E.text).focus();
-    f.onsubmit = ev => { ev.preventDefault(); const text = E.text.value.trim(); if (!text) return; const was = new Map(c.items?.map(i => [i.t, i.done])), v = { type, text, date: E.date.value, ...(list ? { items: E.items.value.split('\n').map(t => t.trim()).filter(Boolean).map(t => ({ t, done: !!was.get(t) })) } : { from: E.from.value.trim(), state: +E.state.value }) }; if (list && !v.items.length) return;
+    f.onsubmit = ev => { ev.preventDefault(); const text = E.text.value.trim(); if (!text) return; const was = new Map(c.items?.map(i => [i.t, i.done])), v = { type, text, date: E.date.value, ...(list ? { items: E.items.value.split('\n').map(t => t.trim()).filter(Boolean).map(t => ({ t, done: !!was.get(t) })) } : { from: E.from.value.trim(), courier: E.courier.value.trim(), state: +E.state.value }) }; if (list && !v.items.length) return;
       const back = commit(S => { const x = S.pins.find(x => x.id === id); x ? Object.assign(x, v) : S.pins.push({ id: uid(), ...v }); }); closeSheet(); toast(id ? `${text} saved.` : `Pinned to ${near(v.date, today())}.`, back); };
     const d = $('[data-del]', f); if (d) d.onclick = () => { const back = commit(S => S.pins = S.pins.filter(x => x.id !== id)); closeSheet(); toast(`${c.text} deleted.`, back); };
   });
