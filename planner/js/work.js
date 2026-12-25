@@ -32,7 +32,7 @@ const openAhead = b => ({ event: editEvent, task: editTask, project: id => { ope
 
 // Today's work and what slipped, drawn the same way in the box and on the page.
 const CARRY = 4;
-const named = t => [store.S.projects.find(p => p.id === t.project)?.name, taskNote(t)].filter(Boolean).join(', ');
+const named = t => [!t.done && t.from && t.date > today() && `Until ${short(t.date)}`, store.S.projects.find(p => p.id === t.project)?.name, taskNote(t)].filter(Boolean).join(', ');
 function paintToday(el, tasks, carried, most = Infinity, only) {
   const who = t => only ? '' : tag(store.S, t);
   setText($('.when span', el), long(today())); keyed($('.due', el), tasks, t => t.id, row, (li, t) => paint(li, { ...t, cal: '', note: [who(t), named(t)].filter(Boolean).join(', ') }));

@@ -1,14 +1,14 @@
 // My plan: top 3, today's list, things to buy, habits.
 import { store, commit, today, uid, openDay, dayOf } from './store.js';
 import { live, jobOf } from './jobs.js';
-import { todayTasks, streak, hair, flip, taskNote } from './logic.js';
-import { add, weekday, near, short } from './dates.js';
+import { todayTasks, myList, streak, hair, flip, taskNote } from './logic.js';
+import { add, weekday, near, short, long } from './dates.js';
 import { icon, mark } from './ink.js';
 import { $, $$, esc, on, toast, keyed, setText, sortable } from './ui.js';
 import { editTask, editList, topFull } from './forms.js';
 const PRI = ['', 'Low', 'Medium', 'High'];
 export const row = () => `<li class="task"><button class="tick" aria-pressed="false">${icon('tick')}</button><button class="txt"><span></span><small></small></button><i class="pri" role="img"><b></b><b></b><b></b></i><span class="cal"></span><button class="grip" tabindex="-1" aria-hidden="true">${icon('grip')}</button></li>`;
-export const paint = (li, t) => { const T = today(); li.classList.toggle('done', !!t.done); $('.tick', li).setAttribute('aria-pressed', t.done ? true : t.made ? 'mixed' : false); $('.tick', li).setAttribute('aria-label', `Done: ${t.text}`); setText($('.txt span', li), t.text); li.classList.toggle('late', !!t.note || !t.done && !!t.date && t.date < T); setText($('.txt small', li), t.note ?? [!t.done && t.date && t.date < T ? `From ${near(t.date, T)}` : '', taskNote(t)].filter(Boolean).join(', ')); const p = $('.pri', li); p.hidden = !t.pri; p.dataset.p = t.pri || 0; p.setAttribute('aria-label', `${PRI[t.pri || 0]} priority`); const c = !t.cal ? '' : t.cal !== 'work' ? 'Personal' : live(store.S).length > 1 ? jobOf(store.S, t).name : 'Work', k = `${t.cal || ''}:${c}`; if (li.dataset.cal !== k) { li.dataset.cal = k; $('.cal', li).innerHTML = c ? `${mark(t.cal)}<span>${esc(c)}</span>` : ''; } };
+export const paint = (li, t) => { const T = today(); li.classList.toggle('done', !!t.done); $('.tick', li).setAttribute('aria-pressed', t.done ? true : t.made ? 'mixed' : false); $('.tick', li).setAttribute('aria-label', `Done: ${t.text}`); setText($('.txt span', li), t.text); li.classList.toggle('late', !!t.note || !t.done && !!t.date && t.date < T); setText($('.txt small', li), t.note ?? [!t.done && t.date && t.date < T ? `From ${near(t.date, T)}` : !t.done && t.from && t.date > T ? `Until ${long(t.date)}` : '', taskNote(t)].filter(Boolean).join(', ')); const p = $('.pri', li); p.hidden = !t.pri; p.dataset.p = t.pri || 0; p.setAttribute('aria-label', `${PRI[t.pri || 0]} priority`); const c = !t.cal ? '' : t.cal !== 'work' ? 'Personal' : live(store.S).length > 1 ? jobOf(store.S, t).name : 'Work', k = `${t.cal || ''}:${c}`; if (li.dataset.cal !== k) { li.dataset.cal = k; $('.cal', li).innerHTML = c ? `${mark(t.cal)}<span>${esc(c)}</span>` : ''; } };
 
 export const list = {
   id: 'list', name: 'Today’s list',
@@ -39,6 +39,23 @@ export function flipTask(id) {
 }
 export function addTask(v) { const id = uid(); commit(S => S.tasks.push({ id, cal: 'home', date: today(), done: null, top: false, pri: 0, ord: Math.max(0, ...S.tasks.map(t => t.ord)) + 1, ...v })); return id; }
 export const listCount = () => { const T = today(), a = todayTasks(store.S, T), h = hair(store.S, T), x = h.doneToday || h.isDue ? 1 : 0; return [a.filter(t => t.done).length + (h.doneToday ? 1 : 0), a.length + x]; };
+
+// My list: personal things to get to, with or without a date.
+export const mine = {
+  id: 'mine', name: 'My list',
+  html: () => `<header><h2>My list</h2><p class="left"></p></header><ul class="tasks"></ul><form class="new"><button class="tick" aria-label="Add to my list">${icon('add')}</button><input name="t" placeholder="Add something for whenever" autocomplete="off" enterkeyhint="done" aria-label="Add to my list"></form>`,
+  mount(el) {
+    on(el, 'click', '.tasks .tick', b => flipTask(b.closest('li').dataset.k)); on(el, 'click', '.txt', b => editTask(b.closest('li').dataset.k));
+    on(el, 'click', '[data-now]', b => { const id = b.closest('li').dataset.k, back = commit(S => Object.assign(S.tasks.find(t => t.id === id), { date: today(), mine: true })); toast('On today’s list too.', back); });
+    $('.new', el).onsubmit = e => { e.preventDefault(); const i = e.target.t, v = i.value.trim(); if (!v) return i.focus(); addTask({ text: v, date: null, mine: true }); i.value = ''; };
+  },
+  update(el) {
+    const T = today(), all = myList(store.S, T), n = all.filter(t => !t.done).length, done = all.length - n;
+    const say = t => t.done ? `Done ${near(t.done, T)}${t.done < T ? `, ${short(t.done)}` : ''}` : !t.date ? '' : t.date < T ? `Was for ${near(t.date, T)}, ${short(t.date)}` : t.from && t.from <= T && t.date > T ? `Working on it until ${long(t.date)}` : t.date === T ? 'Today' : `By ${near(t.date, T)}, ${short(t.date)}`;
+    keyed($('.tasks', el), all, t => t.id, () => row().replace('</li>', '<button class="btn" data-now>Do today</button></li>'), (li, t) => { paint(li, { ...t, cal: '', note: [say(t), taskNote(t)].filter(Boolean).join('. ') }); li.classList.toggle('late', !t.done && !!t.date && t.date < T); $('.grip', li).hidden = true; $('[data-now]', li).hidden = !!t.done || !!t.date; });
+    setText($('.left', el), !all.length ? 'Nothing here yet.' : `${n ? `${n} to go` : 'All done'}${n && done ? `, ${done} done` : ''}`);
+  },
+};
 
 export const habits = {
   id: 'habits', name: 'Habits',

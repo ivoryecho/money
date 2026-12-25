@@ -68,6 +68,8 @@ export function parse(line, S, today) {
   if (!project) job ??= jobs.find(j => ` ${low.replace(/[^\p{L}\d]+/gu, ' ')} `.includes(` ${j.name.toLowerCase()} `))?.id; if (job) cal ||= 'work'; cal ||= WORK.test(low) ? 'work' : 'home';
   if (isFood(raw.replace(/^(buy|get)\s+/i, '')) && !/\d+(\.\d+)? ?(rs|rupees)|₹/i.test(raw)) { const q = raw.replace(/^(buy|get)\s+/i, ''); const last = q.match(/^[a-z ]+ (\d{2,6})$/i); if (!last) return { to: 'buy', sure: true, items: q.split(/\s*(?:,|\band\b)\s*/i).map(cap).filter(Boolean) }; }
 
+  m = t.match(/^(?:add )?(?:to )?my list\b[: ]+(.+)$/i) || t.match(/^(.+?) (?:someday|some day|sometime|whenever)$/i); if (m) { const d = findDate(m[1], today), text = cap(tidy(d ? d.rest : m[1])); if (text) return { to: 'task', sure: true, mine: true, title: text, text, cal: 'home', project: null, date: d?.date || null, start: null, end: null, pri }; }
+
   const d = findDate(t, today); if (d) t = d.rest; const tm = findTime(t); if (tm) t = tm.rest;
   if (!tm && !(d && EVENTISH.test(low))) { // an amount with a name, or a name with an amount
     m = t.match(/(?:₹|\brs\.? ?)\s*([\d,]+(?:\.\d+)?)/i) || t.match(/\b(?:spent |paid )([\d,]+)\b/i) || t.match(/^\s*[a-z][a-z' ]* ([\d,]{2,})\s*$/i) || t.match(/^\s*([\d,]{2,}) (?:on |for )?[a-z][a-z' ]*$/i);
@@ -89,6 +91,7 @@ export function describe(p, S, today) {
   if (p.to === 'habit') return `Habits, ${p.title}`;
   if (p.to === 'money') return `Money, ₹${p.amt.toLocaleString('en-IN')} for ${p.title}`;
   if (p.to === 'buy') return `To buy, ${p.items.join(', ')}`;
+  if (p.mine) return `My list${p.date ? `, by ${near(p.date, today)}` : ''}`;
   const when = near(p.date, today); const jb = p.job && p.cal === 'work' ? `, ${S.jobs.find(j => j.id === p.job)?.name}` : '';
   if (p.to === 'event') return `Calendar, ${when}${diff(today, p.date) > 1 && diff(today, p.date) < 7 ? ` ${short(p.date)}` : ''}${p.start != null ? `, ${clock(p.start)}` : ''}${jb}`;
   const pr = S.projects.find(x => x.id === p.project); return `Tasks, ${when}${jb}${pr ? `, ${pr.name}` : ''}`;

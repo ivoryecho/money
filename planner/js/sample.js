@@ -1,6 +1,6 @@
 // Made-up days, so the page can be felt before it is used. None of this is real.
 import { add, ym, nowMin } from './dates.js';
-const BOXES = ['list', 'work', 'money', 'coming', 'trip', 'habits', 'month', 'sleep', 'water', 'pills', 'mood'];
+const BOXES = ['list', 'work', 'mine', 'money', 'coming', 'trip', 'habits', 'month', 'sleep', 'water', 'pills', 'mood'];
 export const blank = today => ({
   v: 1, sample: false, settings: { glass: 250, goal: 8, start: 6, end: 24, hair: 3, order: 2, calView: 'week', cals: { work: true, home: true } },
   boxes: BOXES.map(id => ({ id, on: true })), events: [], tasks: [], jobs: [{ id: 'main', name: 'Main job', main: true, done: null }], projects: [], repeats: [], made: [], buy: [], pills: [], habits: [{ id: 'read', name: 'I read today' }], days: {},
@@ -20,6 +20,7 @@ export function sample(today) {
   const tk = (id, text, cal, more) => ({ id, text, cal, date: today, done: null, top: false, pri: 0, ord: +id.slice(1), ...more });
   S.tasks = [tk('t1', 'Send the packaging files to print', 'work', { top: true, pri: 3 }), tk('t2', 'Choose three colours for the hallway', 'home', { top: true }), tk('t3', 'Call the tailor about the blouse', 'home', { top: true, done: today }),
     tk('t4', 'Reply to Farhan about the icon set', 'work', { date: D(-1) }), tk('t5', 'Renew the library card', 'home'), tk('t6', 'Water the money plant', 'home', { done: today }), tk('t7', 'Sharpen pencils, order 4B', 'home', { pri: 1 })];
+  S.tasks.push(tk('t21', 'Find a lettering class', 'home', { date: null, mine: true }), tk('t22', 'Frame the three small prints', 'home', { date: D(6), mine: true }));
   S.jobs = [{ id: 'main', name: 'Studio', main: true, done: null }, { id: 'w1', name: 'Tea company', main: false, done: null }];
   S.projects = [{ id: 'j1', job: 'w1', name: 'Tea box packaging', due: D(12), done: false, note: 'Uncoated stock, two inks only.\nPrinter needs files a week before.' }, { id: 'j2', name: 'Icon set', due: D(6), done: false, note: 'Farhan wants 24 px and 32 px.' }, { id: 'j3', name: 'Portfolio refresh', due: null, done: false, note: '' }];
   S.tasks[0].project = 'j1'; S.tasks[3].project = 'j2';

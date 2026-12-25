@@ -6,7 +6,7 @@ import { fill } from './repeat.js';
 import * as line from './dayline.js';
 import { sleep, water, pills, mood } from './body.js';
 import { money, coming, trip } from './life.js';
-import { list, habits, listCount } from './plan.js';
+import { list, mine, habits, listCount } from './plan.js';
 import { work, page as workPage } from './work.js';
 import { month } from './month.js';
 import { page as calPage } from './calendar.js';
@@ -15,7 +15,7 @@ import { feast } from './feast.js';
 import { bar, mountBar, empty } from './quick.js';
 import { icon, compass, ring } from './ink.js';
 import { $, $$, on, calm, sheet, wireSheet, toast, hideToast, sortable, setText, field } from './ui.js';
-const BOX = Object.fromEntries([sleep, water, pills, mood, money, coming, trip, list, work, habits, month].map(b => [b.id, b]));
+const BOX = Object.fromEntries([sleep, water, pills, mood, money, coming, trip, list, mine, work, habits, month].map(b => [b.id, b]));
 let day = null; const live = new Map();
 
 const railBtn = (act, name, cls = '') => `<button data-act="${act}" class="${cls}" >${icon(act)}<span>${name}</span></button>`;
@@ -37,7 +37,13 @@ function build() {
 function layout() {
   const wrap = $('.boxes'), want = store.S.boxes.filter(b => b.on && BOX[b.id]).map(b => b.id);
   for (const [id, el] of live) if (!want.includes(id)) { el.remove(); live.delete(id); }
-  want.forEach((id, i) => { let el = live.get(id); const b = BOX[id]; if (!el) { el = document.createElement('section'); el.className = `box ${b.cls || ''}`; el.id = id; el.setAttribute('aria-label', b.name); el.innerHTML = b.html(); live.set(id, el); wrap.append(el); b.mount(el); b.update(el); } if (wrap.children[i] !== el) wrap.insertBefore(el, wrap.children[i] || null); });
+  // My list shares a column with Today's list while they are neighbours, so the taller Work box leaves no hole. On a phone the saved order decides.
+  const at = want.indexOf('list'), pair = at >= 0 && [want[at + 1], want[at + 1] === 'work' && want[at + 2]].includes('mine'); let stack = $('.stack', wrap);
+  if (pair && !stack) { stack = document.createElement('div'); stack.className = 'stack'; wrap.append(stack); }
+  const rows = pair ? want.filter(id => id !== 'mine') : want; if (pair) stack.style.order = at;
+  want.forEach((id, i) => { let el = live.get(id); const b = BOX[id]; if (!el) { el = document.createElement('section'); el.className = `box ${b.cls || ''}`; el.id = id; el.setAttribute('aria-label', b.name); el.innerHTML = b.html(); live.set(id, el); wrap.append(el); b.mount(el); b.update(el); } el.style.order = i; });
+  if (pair) for (const [k, id] of ['list', 'mine'].entries()) if (stack.children[k] !== live.get(id)) stack.insertBefore(live.get(id), stack.children[k] || null);
+  rows.forEach((id, i) => { const el = pair && id === 'list' ? stack : live.get(id); if (wrap.children[i] !== el) wrap.insertBefore(el, wrap.children[i] || null); }); if (!pair) stack?.remove();
 }
 const view = () => ({ '#work': 'work', '#calendar': 'calendar' })[location.hash] || 'today';
 const go = v => view() === v ? scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }) : location.hash = v;

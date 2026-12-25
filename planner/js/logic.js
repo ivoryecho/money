@@ -51,12 +51,16 @@ export function headline(events, now) {
   return { big, small: next.travel ? (leave <= now ? 'Time to leave.' : `Leave by ${clock(leave, false)}.`) : next.place ? `${next.place}.` : 'Nothing before that.', id: next.id, go: next.travel && leave <= now };
 }
 
-export const todayTasks = (S, d) => S.tasks.filter(t => t.done ? t.done === d : t.date && t.date <= d && !off(S, t)).sort((a, b) => !!b.top - !!a.top || a.ord - b.ord);
+// A task can start before its day, and is on the list from then on.
+const begins = t => t.from || t.date;
+// My list: personal things kept in sight until they are done, dated or not. Done ones stay two weeks.
+export const myList = (S, d) => S.tasks.filter(t => t.cal !== 'work' && (t.mine || !t.date) && (!t.done || t.done > add(d, -14))).sort((a, b) => !!a.done - !!b.done || a.ord - b.ord);
+export const todayTasks = (S, d) => S.tasks.filter(t => t.done ? t.done === d : t.date && begins(t) <= d && !off(S, t)).sort((a, b) => !!b.top - !!a.top || a.ord - b.ord);
 
 // Work: today, what slipped from earlier days, and the seven days after today.
 export function workDay(S, d, job) {
   const t = S.tasks.filter(t => t.cal === 'work' && inJob(S, t, job) && (t.done || !off(S, t))).sort((a, b) => !!b.top - !!a.top || a.ord - b.ord);
-  return { events: eventsOn(S, d).filter(e => e.cal === 'work' && inJob(S, e, job)), tasks: t.filter(t => t.done ? t.done === d : t.date === d), carried: t.filter(t => !t.done && t.date && t.date < d) };
+  return { events: eventsOn(S, d).filter(e => e.cal === 'work' && inJob(S, e, job)), tasks: t.filter(t => t.done ? t.done === d : t.date && begins(t) <= d && t.date >= d), carried: t.filter(t => !t.done && t.date && t.date < d) };
 }
 export function workAhead(S, d, job) {
   const end = add(d, 7), inWeek = x => x.date > d && x.date <= end, name = id => S.projects.find(p => p.id === id)?.name;

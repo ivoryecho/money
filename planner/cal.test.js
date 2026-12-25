@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { weekStart, week, monthGrid, look, spread, lanes, shift, step, tally } from './js/cal.js';
 import { parse } from './js/parse.js';
-import { dateOf, eventsOn, single, flip, stageText } from './js/logic.js';
+import { dateOf, eventsOn, single, flip, stageText, todayTasks, myList } from './js/logic.js';
+import { add } from './js/dates.js';
 import { fill } from './js/repeat.js';
 
 const make = o => ({ events: [], tasks: [], projects: [], jobs: [], pins: [], money: { bills: [], spends: [] }, hair: { log: [] }, settings: { hair: 3 }, ...o });
@@ -90,4 +91,14 @@ test('holidays: known by name, shown whatever is hidden, first in the day, never
   assert.notEqual(look({ title: 'New Year’s with friends', start: null, cal: 'home' }), 'holiday'); assert.notEqual(look({ title: 'Christmas', start: 600, cal: 'home' }), 'holiday');
   const S = make({ events: [ev('a', 'Plan', { cal: 'home' }), ev('b', 'Christmas')] }), l = spread(S, T, T, T, { work: false, home: true }).get(T).filter(x => x.kind === 'event');
   assert.deepEqual(l.map(x => x.id), ['b', 'a']); assert.equal(tally(S, T.slice(0, 7), T, 0, { work: true, home: true }).next.length, 1);
+});
+test('a task can run over several days, and moves as one', () => {
+  const S = make({ tasks: [{ id: 'r', text: 'Paint', cal: 'home', from: T, date: add(T, 2), done: null, ord: 1 }] }), on = () => [...spread(S, T, add(T, 6), T)].filter(([, l]) => l.some(x => x.id === 'r')).map(([d]) => d);
+  assert.deepEqual(on(), [T, add(T, 1), add(T, 2)]); assert.equal(todayTasks(S, T).length, 1); assert.equal(todayTasks(S, add(T, -1)).length, 0);
+  shift(S, 'task', 'r', add(T, 1), add(T, 2)); assert.deepEqual([S.tasks[0].from, S.tasks[0].date], [add(T, 1), add(T, 3)]);
+  S.tasks[0].done = add(T, 2); assert.deepEqual(on(), [add(T, 1), add(T, 2)]);
+});
+test('my list keeps personal things without a date, and done ones for two weeks', () => {
+  const t = (id, more) => ({ id, text: id, cal: 'home', date: null, done: null, ord: 1, ...more }), S = make({ pills: [], habits: [], tasks: [t('a'), t('b', { mine: true, date: add(T, 1), ord: 2 }), t('c', { date: T }), t('d', { cal: 'work' }), t('e', { mine: true, date: T, done: add(T, -1) }), t('f', { mine: true, date: T, done: add(T, -20) })] });
+  assert.deepEqual(myList(S, T).map(x => x.id), ['a', 'b', 'e']); const p = parse('Learn pottery someday', S, T); assert.deepEqual([p.to, p.mine, p.date, p.text], ['task', true, null, 'Learn pottery']);
 });

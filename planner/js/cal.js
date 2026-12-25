@@ -36,7 +36,11 @@ export function spread(S, from, to, today, show = { work: true, home: true }) {
     const len = e.start == null && e.until > e.date ? n(e.until) - n(e.date) : 0;
     for (let i = 0; i <= len; i++) put(add(s, i), { kind: 'event', id: e.id, title: e.title, cal: e.cal, start: e.start ?? null, end: e.end ?? null, place: e.place, note: e.note, stars: e.stars, review: e.review, pic: e.pic, count: e.count, look: look(e), part: i, len, e, seen: !!e.seen, every: e.every, gone: !!e.offs?.includes(add(s, i)), years: yearsOf(e, s), turns: yearsText(e, s) });
   }
-  for (const t of S.tasks) if (t.date && show[t.cal] && (t.done || !off(S, t))) put(t.date, { kind: 'task', id: t.id, title: t.text, cal: t.cal, done: !!t.done, make: t.make, made: t.made, note: taskNote(t), ord: t.ord, project: t.project, job: t.job });
+  for (const t of S.tasks) if (t.date && show[t.cal] && (t.done || !off(S, t))) {
+    // One that runs over several days is there on each of them, and stops on the day it gets done.
+    const a = t.from && t.from < t.date ? t.from : t.date, of = n(t.date) - n(a) + 1, z = t.done && of > 1 ? [a, [t.done, t.date].sort()[0]].sort()[1] : t.date;
+    for (let d = a; d <= z; d = add(d, 1)) put(d, { kind: 'task', id: t.id, title: t.text, cal: t.cal, done: !!t.done, make: t.make, made: t.made, note: [of > 1 && `Day ${n(d) - n(a) + 1} of ${of}`, taskNote(t)].filter(Boolean).join('. '), ord: t.ord, project: t.project, job: t.job, again: d > a });
+  }
   if (show.work) for (const p of S.projects) if (p.due && !off(S, p)) put(p.due, { kind: 'project', id: p.id, title: p.name, cal: 'work', done: p.done });
   if (show.home) {
     for (const b of S.money.bills) put(b.date, { kind: 'bill', id: b.id, title: b.title, cal: 'home', amt: b.amt, done: !!b.paid });
@@ -62,7 +66,7 @@ export function lanes(list) {
 export function shift(S, kind, id, from, to, start = null) {
   const by = n(to) - n(from), find = k => S[k].find(x => x.id === id);
   if (kind === 'event') { const e = single(S, id, from); e.date = add(e.date, by); if (e.until) e.until = add(e.until, by); if (start != null && e.start != null) { const len = e.end - e.start; e.start = Math.max(0, Math.min(1439 - len, start)); e.end = e.start + len; } }
-  else if (kind === 'task') find('tasks').date = to; else if (kind === 'project') find('projects').due = to; else if (kind === 'pin' || kind === 'card') find('pins').date = to; else if (kind === 'bill') S.money.bills.find(b => b.id === id).date = to;
+  else if (kind === 'task') { const t = find('tasks'); if (t.from) { t.from = add(t.from, by); t.date = add(t.date, by); } else t.date = to; } else if (kind === 'project') find('projects').due = to; else if (kind === 'pin' || kind === 'card') find('pins').date = to; else if (kind === 'bill') S.money.bills.find(b => b.id === id).date = to;
 }
 // The month in numbers: what is over, what got done, what it cost, and what is still to come.
 export function tally(S, m, today, now, show) {
