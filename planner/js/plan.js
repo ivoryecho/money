@@ -9,6 +9,8 @@ import { toWatch, finish, start, nextSeason, planFor } from './screen.js';
 import { tickTo, openShow } from './watch.js';
 import { studyToday, studyName, studySub } from './study.js';
 import { editStudy, tickStudy } from './learn.js';
+import { aimsToday } from './aims.js';
+import { openAim, tickAim } from './dream.js';
 import { icon, mark } from './ink.js';
 import { $, $$, esc, on, toast, keyed, setText, sortable } from './ui.js';
 import { editTask, editList, topFull } from './forms.js';
@@ -17,8 +19,9 @@ export const row = () => `<li class="task"><button class="tick" aria-pressed="fa
 export const paint = (li, t) => { const T = today(); li.classList.toggle('done', !!t.done); $('.tick', li).setAttribute('aria-pressed', t.done ? true : t.made ? 'mixed' : false); $('.tick', li).setAttribute('aria-label', `Done: ${t.text}`); setText($('.txt span', li), t.text); li.classList.toggle('late', !!t.note || !t.done && !!t.date && t.date < T); setText($('.txt small', li), t.note ?? [!t.done && t.date && t.date < T ? `From ${near(t.date, T)}` : !t.done && t.from && t.date > T ? `Until ${long(t.date)}` : '', taskNote(t)].filter(Boolean).join(', ')); const p = $('.pri', li); p.hidden = !t.pri; p.dataset.p = t.pri || 0; p.setAttribute('aria-label', `${PRI[t.pri || 0]} priority`); const c = !t.cal ? '' : t.cal !== 'work' ? 'Personal' : live(store.S).length > 1 ? jobOf(store.S, t).name : 'Work', k = `${t.cal || ''}:${c}`; if (li.dataset.cal !== k) { li.dataset.cal = k; $('.cal', li).innerHTML = c ? `${mark(t.cal)}<span>${esc(c)}</span>` : ''; } };
 
 // Under the tasks: what the other pages have for today. Each group shows only when it has something.
-const ALSO = [['eat', 'Food', 'food'], ['buy', 'Groceries', 'food'], ['shop', 'Shopping', 'shopping'], ['learn', 'Learning', 'learn'], ['tv', 'Cinephile', 'watch']];
+const ALSO = [['eat', 'Food', 'food'], ['buy', 'Groceries', 'food'], ['shop', 'Shopping', 'shopping'], ['dream', 'Dream', 'dream'], ['learn', 'Learning', 'learn'], ['tv', 'Cinephile', 'watch']];
 const FLIP = {
+  dream: id => tickAim(id),
   learn: id => tickStudy(id),
   buy: id => commit(S => { const t = S.buy.find(x => x.id === id); t.done = t.done ? null : today(); }),
   eat: id => commit(S => { const m = S.meals.find(x => x.id === id); m.had = m.had ? null : today(); }),
@@ -34,7 +37,7 @@ export const own = {
   html: () => `<header><h2>Today’s list</h2><p class="left"></p></header><h3>Top 3</h3><ol class="tasks top"></ol><p class="spot">Drag a task up here, or tap one and choose it.</p><h3 class="then">Then</h3><ol class="tasks rest"></ol><form class="new"><button class="tick" aria-label="Add task">${icon('add')}</button><input name="t" id="new-task" placeholder="Add a task" autocomplete="off" enterkeyhint="done" aria-label="Add a task"></form><div class="alsos">${ALSO.map(([k, n, to]) => `<div class="buys" data-also="${k}"><h3><a class="link" href="#${to}">${n}</a></h3><ul class="tasks also ${k}"></ul>${k === 'buy' ? '<p class="later-buy"></p>' : ''}</div>`).join('')}</div>`,
   mount(el) {
     on(el, 'click', '.tasks .tick', b => { const li = b.closest('li'), id = li.dataset.k; if (id === 'hair') { const h = hair(store.S, today()); commit(S => wash(S, today(), !h.doneToday)); if (!h.doneToday) toast(`Next head shower is ${near(hair(store.S, today()).due, today())}, ${short(hair(store.S, today()).due)}.`); } else if (id === 'serum') commit(S => S.hair.serum = flipDay(S.hair.serum, today())); else (FLIP[li.closest('[data-also]')?.dataset.also] || flipTask)(id); });
-    on(el, 'click', '.eat .txt', () => location.hash = 'food'); on(el, 'click', '.shop .txt', () => location.hash = 'shopping'); on(el, 'click', '.learn .txt', b => editStudy(b.closest('li').dataset.k)); on(el, 'click', '.tv .txt', b => openShow(b.closest('li').dataset.k.split('|')[0]));
+    on(el, 'click', '.eat .txt', () => location.hash = 'food'); on(el, 'click', '.shop .txt', () => location.hash = 'shopping'); on(el, 'click', '.dream .txt', b => openAim(b.closest('li').dataset.k.split(':')[0])); on(el, 'click', '.learn .txt', b => editStudy(b.closest('li').dataset.k)); on(el, 'click', '.tv .txt', b => openShow(b.closest('li').dataset.k.split('|')[0]));
     on(el, 'click', '.top .txt, .rest .txt', b => { const id = b.closest('li').dataset.k; if (!HAIR.includes(id)) editTask(id); });
     on(el, 'click', '.buy .txt', b => { const id = b.closest('li').dataset.k, back = commit(S => S.buy = S.buy.filter(x => x.id !== id)); toast('Taken off the list.', back); });
     $('.new', el).onsubmit = e => { e.preventDefault(); const i = e.target.t, v = i.value.trim(); if (!v) return i.focus(); addTask({ text: v }); i.value = ''; };
@@ -49,7 +52,7 @@ export const own = {
     keyed($('.top', el), top, t => t.id, row, paint); keyed($('.rest', el), rest, t => t.id, row, (li, t) => { paint(li, t); $('.grip', li).style.visibility = HAIR.includes(t.id) ? 'hidden' : ''; });
     const { now: buy, later } = buyToday(S, T); keyed($('.buy', el), buy, b => b.id, row, (li, b) => { paint(li, { ...b, date: T, pri: 0, note: b.done ? '' : forWhat(S, b, T).replace(/, today$/, '') }); li.classList.remove('late'); $('.txt', li).setAttribute('aria-label', `Take ${b.text} off the list`); $('.grip', li).hidden = true; }); $('[data-also=buy]', el).hidden = !buy.length;
     const also = (k, l) => { keyed($(`.${k}`, el), l, x => x.id, row, (li, x) => { paint(li, { text: x.text, done: x.done, note: x.sub }); li.classList.remove('late'); $('.grip', li).hidden = true; }); $(`[data-also=${k}]`, el).hidden = !l.length; };
-    also('eat', mealsOn(S, T).map(m => ({ id: m.id, text: mealName(S, m), sub: `${slotName(m.slot)}${m.out ? `, ${clock(m.start)}` : ''}`, done: m.had }))); also('shop', shopToday(S, T).map(x => ({ id: x.id, text: x.text, done: x.done, sub: '' }))); also('learn', studyToday(S, T).map(s => ({ id: s.id, text: studyName(S, s), done: s.done, sub: [s.start != null && clock(s.start), studySub(S, s)].filter(Boolean).join(', ') }))); also('tv', toWatch(S, T));
+    also('eat', mealsOn(S, T).map(m => ({ id: m.id, text: mealName(S, m), sub: `${slotName(m.slot)}${m.out ? `, ${clock(m.start)}` : ''}`, done: m.had }))); also('shop', shopToday(S, T).map(x => ({ id: x.id, text: x.text, done: x.done, sub: '' }))); also('dream', aimsToday(S, T).map(a => ({ id: a.id, text: a.title, done: a.done, sub: [a.sub, !a.done && a.date < T && `from ${near(a.date, T)}`].filter(Boolean).join(', ') }))); also('learn', studyToday(S, T).map(s => ({ id: s.id, text: studyName(S, s), done: s.done, sub: [s.start != null && clock(s.start), studySub(S, s)].filter(Boolean).join(', ') }))); also('tv', toWatch(S, T));
     setText($('.later-buy', el), later ? `${later} more for later days.` : '');
     $('.spot', el).hidden = top.length > 0; const n = [...top, ...rest].filter(t => !t.done).length, any = top.length + rest.length;
     setText($('.left', el), !any ? 'Nothing here yet.' : !n ? 'All done. Rest now.' : n === 1 ? 'One thing left.' : `${n} things left. One at a time.`);

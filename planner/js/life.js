@@ -1,5 +1,6 @@
 // Money and what is coming up.
 import { openTopic, editStudy } from './learn.js';
+import { openAim } from './dream.js';
 import { openBook } from './library.js';
 import { openShow } from './watch.js';
 import { outToday } from './screen.js';
@@ -35,11 +36,11 @@ export const coming = {
   id: 'coming', name: 'Coming up', cls: 'flat',
   html: () => `<header><h2>Coming up</h2><span class="ends"><a class="link" href="#calendar">Calendar</a><button class="link" data-new>Add event</button></span></header><ol class="ahead"></ol><p class="none">Nothing planned after today.</p>`,
   mount(el) {
-    $('[data-new]', el).onclick = () => editEvent(null, { date: today() }); on(el, 'click', '[data-ev]', b => editEvent(b.dataset.ev)); on(el, 'click', '[data-book]', b => openBook(b.dataset.book)); on(el, 'click', '[data-study]', b => 'page' in b.dataset ? openTopic(b.dataset.study) : editStudy(b.dataset.study)); on(el, 'click', '[data-show]', b => openShow(b.dataset.show)); on(el, 'click', '[data-go]', b => { openProject(b.dataset.go); location.hash = 'work'; });
+    $('[data-new]', el).onclick = () => editEvent(null, { date: today() }); on(el, 'click', '[data-ev]', b => editEvent(b.dataset.ev)); on(el, 'click', '[data-book]', b => openBook(b.dataset.book)); on(el, 'click', '[data-study]', b => 'page' in b.dataset ? openTopic(b.dataset.study) : editStudy(b.dataset.study)); on(el, 'click', '[data-dream]', b => openAim(b.dataset.dream)); on(el, 'click', '[data-show]', b => openShow(b.dataset.show)); on(el, 'click', '[data-go]', b => { openProject(b.dataset.go); location.hash = 'work'; });
   },
   update(el) {
     const t = today(), list = [...outToday(store.S, t), ...ahead(store.S, t)].slice(0, 4); $('.none', el).hidden = list.length > 0;
-    $('.ahead', el).innerHTML = list.map(x => `<li><${x.kind === 'event' ? `button data-ev="${x.id}"` : x.kind === 'project' ? `button data-go="${x.id}"` : x.kind === 'book' ? `button data-book="${x.id}"` : x.kind === 'study' ? `button data-study="${x.id}" ${x.page ? 'data-page' : ''}` : x.kind === 'show' ? `button data-show="${x.id}"` : 'div'} class="up"><time datetime="${x.date}"><b>${+x.date.slice(8)}</b><span>${x.date === t ? 'Today' : diff(t, x.date) === 1 ? 'Tomorrow' : diff(t, x.date) < 7 ? weekday(x.date).slice(0, 3) : MON[+x.date.slice(5, 7) - 1]}</span></time><span class="what"><b>${esc(x.title)}</b><span>${mark(x.cal)}${x.sub}</span></span></${x.kind === 'hair' ? 'div' : 'button'}></li>`).join('');
+    $('.ahead', el).innerHTML = list.map(x => `<li><${x.kind === 'event' ? `button data-ev="${x.id}"` : x.kind === 'project' ? `button data-go="${x.id}"` : x.kind === 'book' ? `button data-book="${x.id}"` : x.kind === 'study' ? `button data-study="${x.id}" ${x.page ? 'data-page' : ''}` : x.kind === 'dream' ? `button data-dream="${x.id}"` : x.kind === 'show' ? `button data-show="${x.id}"` : 'div'} class="up"><time datetime="${x.date}"><b>${+x.date.slice(8)}</b><span>${x.date === t ? 'Today' : diff(t, x.date) === 1 ? 'Tomorrow' : diff(t, x.date) < 7 ? weekday(x.date).slice(0, 3) : MON[+x.date.slice(5, 7) - 1]}</span></time><span class="what"><b>${esc(x.title)}</b><span>${mark(x.cal)}${esc(x.sub)}</span></span></${x.kind === 'hair' ? 'div' : 'button'}></li>`).join('');
   },
 };
 

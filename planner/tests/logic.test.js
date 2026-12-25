@@ -2,6 +2,8 @@ import test from 'node:test'; import assert from 'node:assert/strict';
 import { setMakeup, again, timesOf, cycle, bleeds, wash, care, setCare, flipDay, hair, hairNext, headline, yearlyNext, streak, rupees, padState, coming } from '../js/logic.js';
 import { findNotes, headOf, restOf, setSecs, board, arrange } from '../js/notes.js'; import { parse } from '../js/parse.js'; import { blank, sample } from '../js/sample.js';
 import { sync, newTitle, airs, waiting, nextAir, watched, finish, planFor, shelve, showDates, moveShow, seenFrom, seenText, nextSeason, soon, topTen, playAt, loved, anime, love, flag, seasons, score, ratable, rateIt, liked, like } from '../js/screen.js';
+import { newWish, toGoal, toTrip, tickStep, stepsOf, aimsToday, aimDates, moveAim, dueOf, finishGoal, medals, reach, monday } from '../js/aims.js';
+import { add } from '../js/dates.js';
 import { planOut, syncOuts, moveMeal, mealsOn, buyToday } from '../js/food.js';
 const T = '2026-12-25'; // a Friday
 const S = sample(T), p = s => parse(s, S, T);
@@ -342,4 +344,22 @@ test('quick add for learning', () => {
   assert.deepEqual(['learn: kerning', 'history: The Cholas', 'skill: speaking up'].map(s => [g(s).to, g(s).shelf, g(s).title]), [['learn', 'course', 'Kerning'], ['learn', 'history', 'The Cholas'], ['learn', 'work', 'Speaking up']]);
   const l = g('lesson: motion for beginners tomorrow 7pm'); assert.deepEqual([l.to, l.topic, l.text, l.date, l.start], ['study', 'l2', '', '2026-12-26', 1140]); assert.deepEqual([g('test: French verbs on friday').kind, g('test: French verbs on friday').topic], ['test', null]);
   assert.equal(webLink('javascript:alert(1)'), ''); assert.equal(webLink('example.com/a'), 'https://example.com/a'); assert.equal(findTopic(S, 'silk road').id, 'l3');
+});
+test('dream: steps, tasks behind them, and finishing', () => {
+  const s = blank(T); s.tasks.push({ id: 'x-t', text: 'Send it', cal: 'home', date: T, done: null }); s.events.push({ id: 'x-e', title: 'The day', date: add(T, 9), start: null });
+  s.wishes.push(newWish('w-1', { title: 'See Ladakh', area: 'travel' })); toGoal(s, 'w-1', 'g-1'); const g = s.goals[0]; assert.deepEqual([g.title, g.wish, s.wishes[0].goal], ['See Ladakh', 'w-1', 'g-1']);
+  g.steps.push({ id: 'a', text: 'One', by: T, done: null }, { id: 'b', text: 'Two', task: 'x-t' }, { id: 'c', text: 'Three', ev: 'x-e' });
+  assert.deepEqual(aimsToday(s, T).map(a => a.id), ['g-1:a']); tickStep(s, 'g-1', 'b', T); assert.equal(s.tasks[0].done, T); assert.equal(stepsOf(s, g, T).done, 1); assert.equal(stepsOf(s, g, add(T, 10)).done, 2);
+  moveAim(s, 'g-1:a', add(T, 3)); assert.equal(aimDates(s)[0].date, add(T, 3)); toTrip(s, 'w-1', 'x-trip', add(T, 40), '', T); assert.equal(dueOf(s, g), add(T, 40)); assert.equal(aimDates(s).length, 1);
+  finishGoal(s, 'g-1', T); assert.equal(s.wishes[0].done, T); assert.deepEqual(medals(s, T).map(m => m.id), ['goal:g-1']);
+});
+test('dream: medals come from the days', () => {
+  const s = blank(T), a = monday(T), put = (d, w) => { s.days[d] = { sleep: null, water: w, pills: {}, mood: {}, habits: [] }; }; const old = add(a, -7);
+  for (let k = 0; k < 4; k++) put(add(old, k), 2000); assert.equal(medals(s, T).length, 0); put(add(old, 6), 2500); assert.deepEqual(medals(s, T).map(m => [m.id, m.count, m.at]), [[`water:week:${old}`, 5, add(old, 6)]]);
+  put(T, 2000); assert.equal(reach(s, T).find(m => m.kind === 'water').count, 1); assert.equal(medals(s, T).some(m => m.kind === 'spend'), false);
+  s.money.spends.push({ id: 'x', title: 'Tea', amt: 20, date: add(a, -15) }); assert.deepEqual(medals(s, T).filter(m => m.kind === 'spend').map(m => m.from), [old, add(old, -7)]);
+});
+test('quick add for goals and wishes', () => {
+  assert.deepEqual((({ to, title, date }) => [to, title, date])(parse('goal: swim ten lengths by tomorrow', blank(T), T)), ['goal', 'Swim ten lengths', add(T, 1)]);
+  assert.deepEqual((({ to, title, cost }) => [to, title, cost])(parse('bucket list: see the northern lights 250000', blank(T), T)), ['wish', 'See the northern lights', 250000]);
 });
