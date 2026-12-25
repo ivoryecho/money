@@ -4,11 +4,15 @@ export const STATES = [['now', 'Reading'], ['next', 'To read'], ['done', 'Finish
 export const TONES = [['teal', 'Teal'], ['rust', 'Rust'], ['olive', 'Olive'], ['ochre', 'Ochre'], ['slate', 'Slate'], ['oat', 'Oat'], ['tan', 'Tan']], ART = ['moon', 'sea', 'leaf', 'hills', 'compass', 'house'];
 export const seedOf = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 9973; return h; };
 export const toneOf = b => b.tone || TONES[seedOf(b.title) % TONES.length][0], artOf = b => ART[seedOf(b.title + 'art') % ART.length];
-export const sizeOf = b => { const h = seedOf(b.title + b.by); const two = b.title.length > 24, need = b.title.length * (two ? 7.4 : 10.4) + Math.min(20, b.by.length) * 6.8 + 82; return { h: Math.round(Math.min(356, Math.max(262 + h % 5 * 17, need))), w: two ? 68 : 48 + h % 4 * 5 }; };
+// A long title takes two lines on the spine, split where they come out most even. t is the room it needs, so the author's name keeps the rest.
+const named = b => Math.min(20, b.by.length) * 7 + 74;
+export const twoLines = b => b.title.length > 20 || b.title.length * 10.4 + named(b) > 356;
+const half = t => { const w = t.replace(/ (?=\d)/g, '\u00a0').split(' '); return Math.min(...w.map((_, i) => Math.max(w.slice(0, i).join(' ').length, w.slice(i).join(' ').length))); };
+export const sizeOf = b => { const h = seedOf(b.title + b.by), two = twoLines(b), t = Math.round(two ? half(b.title) * 9.1 + 8 : b.title.length * 10.4); return { h: Math.round(Math.min(356, Math.max(262 + h % 5 * 17, t + named(b)))), w: two ? 68 : 48 + h % 4 * 5, t }; };
 const key = { now: b => b.began || '9', next: b => b.from || '9', done: b => b.ended || '0' };
 export function shelfOf(S, state, q = '') {
   const w = q.toLowerCase().split(/\s+/).filter(Boolean), k = key[state];
-  return S.books.filter(b => b.state === state && w.every(x => `${b.title} ${b.by}`.toLowerCase().includes(x))).sort((a, b) => (state === 'done' ? k(b).localeCompare(k(a)) : k(a).localeCompare(k(b))) || a.at - b.at);
+  return S.books.filter(b => b.state === state && w.every(x => `${b.title} ${b.by} ${b.about}`.toLowerCase().includes(x))).sort((a, b) => (state === 'done' ? k(b).localeCompare(k(a)) : k(a).localeCompare(k(b))) || a.at - b.at);
 }
 export const newBook = (id, v, today) => ({ id, title: '', by: '', about: '', notes: '', rate: 0, quotes: [], state: 'next', from: null, due: null, began: null, ended: null, cover: null, tone: '', at: Date.now(), ...v, ...(v.state === 'now' ? { began: today } : v.state === 'done' ? { ended: today } : {}) });
 // Moving a book along fills in the day by itself. The day can be changed afterwards.
