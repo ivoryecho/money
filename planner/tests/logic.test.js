@@ -318,3 +318,28 @@ test('the short work list leaves projects out', () => {
   const S = { events: [], jobs: [], tasks: [{ id: 'a', text: 'Draw', cal: 'work', date: '2026-12-28', project: 'p' }], projects: [{ id: 'p', name: 'Big one', due: '2026-12-29' }], repeats: [] };
   assert.equal(workAhead(S, '2026-12-25').length, 2); assert.deepEqual(workAhead(S, '2026-12-25', null, true).map(x => [x.title, x.sub]), [['Draw', '']]);
 });
+
+import { newTopic, newStudy, play, pause, minutes, setState as setTopic, syncLearn, tickPart, place, nudge, comingUp, studyDates, moveStudy, dropTopic, findTopic, webLink, mainOne } from '../js/study.js';
+test('the learning clock counts once, for one thing at a time, and never runs away', () => {
+  const S = blank(T), a = newTopic('a', { title: 'A' }), b = newTopic('b', { title: 'B' }), t0 = 1e12, min = 6e4; S.learn.push(a, b);
+  play(S, a, t0, T); assert.deepEqual([a.state, a.began], ['now', T]); play(S, b, t0 + 20 * min, T); assert.equal(a.run, null); assert.equal(minutes(a), 20);
+  assert.equal(pause(b, t0 + 20 * min + 9000, T), 0); assert.equal(b.log.length, 0); play(S, b, t0, T); assert.equal(pause(b, t0 + 900 * min, T), 180); assert.equal(mainOne(S.learn), b);
+});
+test('a card and the work task it stands for stay in step', () => {
+  const S = blank(T), x = newTopic('a', { task: 'k' }); S.learn.push(x); S.tasks.push({ id: 'k', done: null }); setTopic(S, x, 'done', T); assert.equal(S.tasks[0].done, T); assert.equal(syncLearn(S, T), false);
+  S.tasks[0].done = null; assert.equal(syncLearn(S, T), true); assert.deepEqual([x.state, x.ended], ['now', null]);
+});
+test('the path can be reordered, and learning days follow', () => {
+  const S = blank(T); S.learn.push(...['a', 'b', 'c'].map(id => newTopic(id, { title: `Topic ${id}`, parts: [{ id: 'p', text: 'One', done: null }] }))); const ids = () => S.learn.map(x => x.id).join('');
+  place(S, 'c', 'a'); assert.equal(ids(), 'cab'); nudge(S, 'c', 1, ['c', 'a', 'b']); assert.equal(ids(), 'acb'); assert.equal(nudge(S, 'b', 1, ['a', 'c', 'b']), false);
+  tickPart(S, S.learn[0], 'p', T); assert.equal(S.learn[0].state, 'now'); S.learn[1].due = '2027-01-09';
+  S.study.push(newStudy('x', { topic: 'a', date: '2026-12-20' }), newStudy('y', { topic: 'a', date: '2026-12-20', done: T }), newStudy('z', { text: 'Talk', topic: 'a', date: '2026-12-30', start: 600 }), newStudy('o', { topic: 'a', date: '2026-11-01' }));
+  assert.deepEqual(comingUp(S, T).map(s => s.id), ['x', 'z']); moveStudy(S, 'c:due', '2027-01-10'); assert.ok(studyDates(S).some(d => d.title === 'Finish Topic c' && d.date === '2027-01-10')); assert.ok(coming(S, T).some(x => x.kind === 'study' && x.sub === '10:00 am, Lesson, Topic a'));
+  dropTopic(S, 'a'); assert.deepEqual(S.study.map(s => [s.id, s.topic]), [['z', null]]);
+});
+test('quick add for learning', () => {
+  const g = s => { const { to, kind, shelf, title, topic, text, date, start } = p(s); return { to, kind, shelf, title, topic, text, date, start }; };
+  assert.deepEqual(['learn: kerning', 'history: The Cholas', 'skill: speaking up'].map(s => [g(s).to, g(s).shelf, g(s).title]), [['learn', 'course', 'Kerning'], ['learn', 'history', 'The Cholas'], ['learn', 'work', 'Speaking up']]);
+  const l = g('lesson: motion for beginners tomorrow 7pm'); assert.deepEqual([l.to, l.topic, l.text, l.date, l.start], ['study', 'l2', '', '2026-12-26', 1140]); assert.deepEqual([g('test: French verbs on friday').kind, g('test: French verbs on friday').topic], ['test', null]);
+  assert.equal(webLink('javascript:alert(1)'), ''); assert.equal(webLink('example.com/a'), 'https://example.com/a'); assert.equal(findTopic(S, 'silk road').id, 'l3');
+});

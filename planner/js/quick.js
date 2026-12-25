@@ -5,6 +5,7 @@ import { flipDay, setCare, needed, again, cycle, drink } from './logic.js';
 import { fitOf, setFit } from './fit.js';
 import { newBook, setState } from './shelf.js';
 import { newTitle, planFor, start, watched } from './screen.js';
+import { newTopic, newStudy } from './study.js';
 import { plan, unplan, planOut, newThing } from './food.js';
 import { nowMin } from './dates.js';
 import { icon } from './ink.js';
@@ -25,6 +26,8 @@ function put(p) {
     commit(S => { let x = S.shows.find(x => x.id === id); if (!x) S.shows.push(x = newTitle(id, { title: p.title, kind: p.kind })); if (p.do === 'start') start(S, x, T); else if (p.do === 'ep') watched(S, x, p.ep, T, uid); else if (p.date && p.rel && x.kind === 'film') x.out = p.date; else if (p.date) planFor(S, x, p.date, uid); }); const made = store.S.events.filter(e => !evs.has(e.id)).map(e => e.id);
     return S => { S.events = S.events.filter(e => !made.includes(e.id)); if (keep && !S.events.some(e => e.id === gone.id)) S.events.push(JSON.parse(keep)); const i = S.shows.findIndex(x => x.id === id); if (i >= 0) old ? S.shows[i] = JSON.parse(old) : S.shows.splice(i, 1); };
   }
+  if (p.to === 'learn') { const id = uid(), sid = uid(); commit(S => { S.learn.push(newTopic(id, { title: p.title, shelf: p.shelf })); if (p.date) S.study.push(newStudy(sid, { topic: id, date: p.date })); }); return S => { without('learn', [id])(S); without('study', [sid])(S); }; }
+  if (p.to === 'study') { const id = uid(); commit(S => S.study.push(newStudy(id, { kind: p.kind, topic: p.topic, text: p.text, date: p.date, start: p.start }))); return without('study', [id]); }
   if (p.to === 'fit') { const d = p.date || T, was = fitOf(store.S, d)[p.key]; commit(S => setFit(S, d, p.key, p.val)); return S => setFit(S, d, p.key, was); }
   if (p.to === 'move') { const id = uid(); commit(S => S.moves.push({ id, kind: p.kind, min: p.min, date: p.date || T, ...(p.km ? { km: p.km } : {}) })); return without('moves', [id]); }
   if (p.to === 'pill' && store.S.pills.find(x => x.id === p.id)?.how === 'need') { const at = Math.floor(nowMin()); commit(S => D(S).took = [...(D(S).took || []), { id: p.id, name: p.title, at }]); return S => { const d = D(S), i = (d.took || []).findLastIndex(x => x.id === p.id && x.at === at); d.took = (d.took || []).filter((_, k) => k !== i); }; }

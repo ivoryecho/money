@@ -1,4 +1,5 @@
 // Quick add. Plain rules, no AI, no internet: it reads one line and decides where it belongs.
+import { findTopic, bare as plain } from './study.js';
 import { MON, add, diff, n, clock, near, hours, short } from './dates.js';
 import { litres } from './logic.js';
 import { findBook, reading } from './shelf.js';
@@ -67,6 +68,10 @@ export function parse(line, S, today) {
     m = raw.match(/^(?:want|wish ?list|i want|wish)\s*:\s*(.+)$/i) || raw.match(/^i want (?:to buy )?(?:a |an |the )?((?!to\b).+)$/i); if (m) { const v = priced(m[1]); return { to: 'shop', sure: true, kind: 'want', ...v, text: cap(v.text) }; }
     m = raw.match(/^(?:shopping|shop|for (?:the )?(?:home|house))\s*:\s*(.+)$/i); if (m) { const d = findDate(m[1], today), v = priced(tidy(d ? d.rest : m[1])); return { to: 'shop', sure: true, kind: 'home', ...v, text: cap(v.text), by: d?.date || null }; }
     m = raw.match(/^(?:grocery|groceries)\s*:\s*(.+)$/i); if (m) { const d = findDate(m[1], today); return { to: 'buy', sure: true, items: (d ? tidy(d.rest) : m[1]).split(/\s*,\s*/).map(cap).filter(Boolean), ...(d ? { date: d.date } : {}) }; }
+  }
+  { // Learning: "learn: Kerning", "history: The Cholas", "lesson: Masks tomorrow 7pm", "test: French on friday"
+    let m = raw.match(/^(learn|course|skill|work skill|history)\s*:\s*(.+)$/i) || raw.match(/^(?:i )?(want to learn)(?: about)?\s+(.+)$/i); if (m) { const d = findDate(m[2], today), title = cap((d ? d.rest : m[2]).replace(/\s+/g, ' ').replace(/\s+(?:on|by|from)\s*$/i, '').trim()); if (title) return { to: 'learn', sure: true, shelf: /skill/i.test(m[1]) ? 'work' : /^history/i.test(m[1]) ? 'history' : 'course', title, date: d?.date || null }; }
+    m = raw.match(/^(lesson|class|practice|practise|test|exam|webinar|talk)\s*:\s*(.+)$/i); if (m) { const d = findDate(m[2], today); let t = d ? d.rest : m[2]; const tm = findTime(t); if (tm) t = tm.rest; const text = cap(tidy(t)), x = S.learn && findTopic(S, text), kind = { lesson: 'lesson', class: 'lesson', practice: 'practice', practise: 'practice', test: 'test', exam: 'test', webinar: 'talk', talk: 'talk' }[m[1].toLowerCase()]; if (text) return { to: 'study', sure: true, kind, topic: x?.id || null, text: x && plain(x.title) === plain(text) ? '' : text, title: x && plain(x.title) === plain(text) ? x.title : text, date: d?.date || today, start: tm?.start ?? null }; }
   }
   { // TV and Movies: "movie: Salt Road on saturday", "series: Small Hours", "started watching Cedar", "watched episode 5 of Paper Moons"
     let m = raw.match(/^(movie|film|show|series|tv|tv show|anime|watch|to watch)\s*:\s*(.+)$/i) || raw.match(/^(?:i )?(want to watch)\s+(.+)$/i); if (m) { const out = /\s+(?:which\s+)?(?:comes? out|releases?|releasing|is out|is coming(?: out)?|coming(?: out)?)(?: on)?(?=\s)/i; let rel = out.test(m[2]); if (rel) m[2] = m[2].replace(out, ''); const d = findDate(m[2], today), title = cap(tidy(d ? d.rest : m[2])) || cap(m[2]), x = S.shows && findTitle(S, title); return { to: 'watch', sure: true, do: 'add', kind: /^(show|series|tv)/i.test(m[1]) ? 'show' : /^anime/i.test(m[1]) ? 'anime' : 'film', title: x?.title || title, id: x?.id || null, date: d?.date || null, ...(rel && d ? { rel } : {}) }; }
@@ -155,6 +160,7 @@ export function describe(p, S, today) {
   if (p.to === 'habit') return `Habits, ${p.title}`;
   if (p.to === 'money') return `Money, ₹${p.amt.toLocaleString('en-IN')} for ${p.title}`;
   if (p.to === 'buy') return `Groceries, ${p.items.join(', ')}${p.date && p.date !== today ? `, ${near(p.date, today)}` : ''}`;
+  if (p.to === 'learn') return `Learning, ${{ course: 'courses', work: 'work skills', history: 'history' }[p.shelf]}, ${p.title}${p.date ? `, ${near(p.date, today)}` : ''}`; if (p.to === 'study') return `Learning and Calendar, ${p.title}, ${near(p.date, today)}${p.start != null ? `, ${clock(p.start)}` : ''}`;
   if (p.to === 'out') return `Food${p.date >= today ? ' and Calendar' : ''}, ${[outOf(p.out)[2].toLowerCase(), p.place].filter(Boolean).join(', ')}, ${near(p.date, today)}, ${clock(p.start)}`;
   if (p.to === 'meal') return `Food, ${p.text}, ${near(p.date, today)}, ${slotName(p.slot).toLowerCase()}`;
   if (p.to === 'shop') return `Shopping, ${p.kind === 'want' ? 'things I want' : 'for the house'}, ${p.text}${p.price ? `, ₹${p.price.toLocaleString('en-IN')}` : ''}${p.by ? `, ${near(p.by, today)}` : ''}`;
