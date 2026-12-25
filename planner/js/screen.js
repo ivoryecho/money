@@ -7,7 +7,7 @@ export const ROWS = [['now', 'Watching'], ['next', 'Up next'], ['done', 'Finishe
 export const TINTS = ['teal', 'rust', 'olive', 'ochre', 'slate', 'tan'], SCENES = ['hills', 'sea', 'city', 'space', 'light', 'door', 'train', 'road', 'forest', 'house', 'court', 'mask', 'blade', 'palace', 'photo', 'herbs', 'flask', 'shop', 'lantern', 'rooms', 'ghats', 'web', 'shield'];
 export const tintOf = x => x.tone || TINTS[seedOf(x.title) % TINTS.length], sceneOf = x => x.scene || SCENES[seedOf(x.title + 'tv') % 10];
 export const serial = x => x.kind !== 'film';
-export const newTitle = (id, v) => ({ id, kind: 'film', title: '', state: 'next', where: '', about: '', note: '', review: '', rate: 0, season: null, ep: 0, eps: null, air: null, crop: null, from: null, began: null, ended: null, ev: null, tone: '', scene: '', pic: null, seen: [], ahead: [], back: null, out: null, like: false, fav: false, at: Date.now(), ...v });
+export const newTitle = (id, v) => ({ id, kind: 'film', title: '', state: 'next', where: '', about: '', note: '', review: '', rate: 0, season: null, ep: 0, eps: null, air: null, crop: null, from: null, began: null, ended: null, ev: null, tone: '', scene: '', pic: null, named: false, seen: [], ahead: [], back: null, out: null, like: false, fav: false, at: Date.now(), ...v });
 const bare = s => s.toLowerCase().replace(/^(the|a|an) /, '').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
 export const findTitle = (S, t) => S.shows.find(x => bare(x.title) === bare(t)) || null;
 export function rowOf(S, state, { kind = 'all', q = '' } = {}, today) {
@@ -75,7 +75,7 @@ export function sync(S, today) {
   for (const e of S.events) {
     if (e.look !== 'ticket' || e.old || e.every || e.yearly || e.cal === 'work' || OTHER.test(`${e.title} ${e.note || ''}`)) continue; have.add(e.id); let x = linked.get(e.id); const past = !!e.seen || e.date < today;
     if (!x) { x = S.shows.find(y => !y.ev && y.state !== 'done' && bare(y.title) === bare(e.title)); if (x) x.prev = x.state; else S.shows.push(x = newTitle(`t-${e.id}`, { kind: /\banime\b/i.test(`${e.title} ${e.note || ''}`) ? 'anime' : 'film', auto: true, at: 0 })); x.ev = e.id; if (x.rate && !e.stars) e.stars = x.rate; }
-    if (e.pic && x.pic && e.pic !== x.pic) x.picTall = x.crop = x.focus = null; x.title = e.title; x.note = e.note || ''; x.rate = e.stars || 0; x.review = e.review || ''; x.pic = e.pic || (x.auto ? null : x.pic); if (past) { x.state = 'done'; x.ended = e.date; x.from = null; } else if (x.state !== 'now') { x.state = 'next'; x.from = e.date; x.ended = null; }
+    if (e.pic && x.pic && e.pic !== x.pic) { x.picTall = x.crop = x.focus = null; x.named = false; } x.title = e.title; x.note = e.note || ''; x.rate = e.stars || 0; x.review = e.review || ''; x.pic = e.pic || (x.auto ? null : x.pic); if (past) { x.state = 'done'; x.ended = e.date; x.from = null; } else if (x.state !== 'now') { x.state = 'next'; x.from = e.date; x.ended = null; }
   }
   S.shows = S.shows.filter(x => { if (!x.ev || have.has(x.ev)) return true; if (x.auto) return false; x.ev = null; if (x.prev) { x.state = x.prev; x.ended = null; } if (x.state === 'next') x.from = null; delete x.prev; return true; });
   return JSON.stringify(S.shows) !== was;
