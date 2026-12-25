@@ -1,4 +1,4 @@
-// TV and Movies: one title across the top of a dark page, rows of cards to slide through, and a page of its own for each title.
+// Cinephile: one title across the top of a dark page, rows of cards to slide through, and a page of its own for each title.
 import { store, commit, today, uid } from './store.js';
 import { KINDS, ROWS, TINTS, SCENES, tintOf, sceneOf, serial, newTitle, findTitle, rowOf, waiting, airs, nextAir, airText, placeText, planFor, finish, start, shelve, drop, watched, nextSeason, push, featured, soon, topTen, playAt, seenText, seenFrom, loved, anime, love, liked, like, flag, seasons, score, ratable, rateIt } from './screen.js';
 import { near as soonDay, short, diff, weekday } from './dates.js';
@@ -187,7 +187,7 @@ function choose() {
 }
 
 export const page = {
-  html: bar => `<div class="nf-top"><h1>TV and Movies</h1>${seg('tvkind', [['all', 'All'], ['show', 'Series'], ['film', 'Films'], ['anime', 'Anime']], 'all')}<label class="nb-find">${icon('search')}<input type="search" placeholder="Find a title" aria-label="Find a title" autocomplete="off"></label><button class="btn main" data-add>${icon('add')}<span>Add a title</span></button><div class="side">${bar}</div></div>
+  html: bar => `<div class="nf-top"><h1>Cinephile</h1>${seg('tvkind', [['all', 'All'], ['show', 'Series'], ['film', 'Films'], ['anime', 'Anime']], 'all')}<label class="nb-find">${icon('search')}<input type="search" placeholder="Find a title" aria-label="Find a title" autocomplete="off"></label><button class="btn main" data-add>${icon('add')}<span>Add a title</span></button><div class="side">${bar}</div></div>
     <section class="nf-bill" aria-label="On now"><div class="nf-art" aria-hidden="true"></div><div class="nf-say" aria-live="polite"></div></section>
     <div class="nf-rows">${LINES.map(([k, n]) => BANDS[k] ? collection(k, n) : `<section class="nf-row" data-row="${k}" aria-labelledby="nf-${k}"><header><h2 id="nf-${k}"><button data-all aria-expanded="false">${n}<span>See all</span>${icon('on')}</button></h2>${k === 'next' ? '<button class="btn" data-luck>Pick one for me</button>' : ''}<div class="nf-dots" aria-hidden="true"></div></header>${slide(n)}</section>`).join('')}</div>
     <section class="nf-found" aria-label="Found" hidden><ul></ul><p class="none"></p></section><div class="nf-pop" hidden></div>`,
@@ -217,7 +217,7 @@ export const page = {
 /* Continue watching, at the end of Today: a tap on a card opens it, a tick counts the next episode. */
 export const watchBox = {
   id: 'watching', name: 'Continue watching', cls: 'night', when: S => S.shows.some(x => x.state === 'now'),
-  html: () => '<header><h2>Continue watching</h2><a class="link" href="#watch">TV and Movies</a></header><ul></ul>',
+  html: () => '<header><h2>Continue watching</h2><a class="link" href="#watch">Cinephile</a></header><ul></ul>',
   mount(el) { on(el, 'click', '.nf-card', b => openShow(b.closest('li').dataset.k)); on(el, 'click', '[data-next]', b => { cur = b.closest('li').dataset.k; const x = get(cur); serial(x) ? upTo(x.ep + 1) : done(T()); }); },
   update(el) {
     const t = T(); keyed($('ul', el), rowOf(S_(), 'now', {}, t), x => x.id, x => tile(x).replace('</li>', `<p><span></span><button class="round" data-next>${icon('tick')}</button></p></li>`), (li, x) => {

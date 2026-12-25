@@ -168,7 +168,7 @@ export function coming(S, today) {
   for (const p of S.projects) if (p.due > today && !p.done && !off(S, p)) out.push({ kind: 'project', id: p.id, date: p.due, title: p.name, sub: 'Project due', at: 1441, cal: 'work' });
   for (const b of S.books || []) for (const x of datesOf(b)) if (x.date > today && !x.done) out.push({ kind: 'book', id: b.id, date: x.date, title: x.title, sub: 'Bibliophile', at: 1442, cal: 'home' });
   if (S.learn) for (const a of studyDates(S)) if (a.date > today && !a.done) out.push({ kind: 'study', id: a.s ? a.id : a.topic.id, page: !a.s, date: a.date, title: a.title, sub: a.s ? [a.s.start != null && clock(a.s.start), studySub(S, a.s)].filter(Boolean).join(', ') : 'Learning', at: a.s?.start ?? 1442, cal: 'home' });
-  for (const x of S.shows || []) { const a = nextAir(x, today); if (a) out.push({ kind: 'show', id: x.id, date: a.date, title: x.title, sub: `Episode ${a.ep}`, at: 1443, cal: 'home' }); for (const d of showDates(x)) if (typeof d.which === 'string' && d.date > today) out.push({ kind: 'show', id: x.id, date: d.date, title: d.title, sub: d.sub || 'TV and Movies', at: 1443, cal: 'home' }); }
+  for (const x of S.shows || []) { const a = nextAir(x, today); if (a) out.push({ kind: 'show', id: x.id, date: a.date, title: x.title, sub: `Episode ${a.ep}`, at: 1443, cal: 'home' }); for (const d of showDates(x)) if (typeof d.which === 'string' && d.date > today) out.push({ kind: 'show', id: x.id, date: d.date, title: d.title, sub: d.sub || 'Cinephile', at: 1443, cal: 'home' }); }
   return out.sort((a, b) => n(a.date) - n(b.date) || a.at - b.at);
 }
 export const nextBill = (S) => S.money.bills.filter(b => !b.paid).sort((a, b) => n(a.date) - n(b.date))[0];

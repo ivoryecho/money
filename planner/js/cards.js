@@ -18,7 +18,7 @@ export function viewing(how, s, { a, b, season, eps, rate = 0, review = '', note
 
 /* Something new is out: the kind of notice a phone shows */
 export function arrival(x, today) {
-  const at = x.show.where || 'TV and Movies', k = diff(today, x.day), film = x.show.kind === 'film';
+  const at = x.show.where || 'Cinephile', k = diff(today, x.day), film = x.show.kind === 'film';
   return `<header><i>${x.show.where ? esc(at[0].toUpperCase()) : icon('watch')}</i><span>${esc(at)}</span><time datetime="${x.day}">${k ? near(x.day, today) : 'now'}</time></header><div><p><strong>New Arrival</strong><span>${esc(x.title)}${k > 0 ? `, ${film ? 'out' : 'coming'} ${near(x.day, today)}` : film ? ' is out' : ' is here'}</span></p><i class="k-thumb c-${tintOf(x.show)}">${poster(x.show)}</i></div>`;
 }
 

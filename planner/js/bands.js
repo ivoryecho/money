@@ -1,4 +1,4 @@
-// The two wide scenes behind the collections on TV and Movies. Lettering sits on the left, cards on the right, so the drawing lives along the top and the bottom.
+// The two wide scenes behind the collections on Cinephile. Lettering sits on the left, cards on the right, so the drawing lives along the top and the bottom.
 const at = (x, y, s, r, inner) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})">${inner}</g>`;
 
 // A hanging lantern on its cord. y is where the lantern itself starts.

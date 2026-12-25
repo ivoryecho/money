@@ -17,7 +17,7 @@ export const row = () => `<li class="task"><button class="tick" aria-pressed="fa
 export const paint = (li, t) => { const T = today(); li.classList.toggle('done', !!t.done); $('.tick', li).setAttribute('aria-pressed', t.done ? true : t.made ? 'mixed' : false); $('.tick', li).setAttribute('aria-label', `Done: ${t.text}`); setText($('.txt span', li), t.text); li.classList.toggle('late', !!t.note || !t.done && !!t.date && t.date < T); setText($('.txt small', li), t.note ?? [!t.done && t.date && t.date < T ? `From ${near(t.date, T)}` : !t.done && t.from && t.date > T ? `Until ${long(t.date)}` : '', taskNote(t)].filter(Boolean).join(', ')); const p = $('.pri', li); p.hidden = !t.pri; p.dataset.p = t.pri || 0; p.setAttribute('aria-label', `${PRI[t.pri || 0]} priority`); const c = !t.cal ? '' : t.cal !== 'work' ? 'Personal' : live(store.S).length > 1 ? jobOf(store.S, t).name : 'Work', k = `${t.cal || ''}:${c}`; if (li.dataset.cal !== k) { li.dataset.cal = k; $('.cal', li).innerHTML = c ? `${mark(t.cal)}<span>${esc(c)}</span>` : ''; } };
 
 // Under the tasks: what the other pages have for today. Each group shows only when it has something.
-const ALSO = [['eat', 'Food', 'food'], ['buy', 'Groceries', 'food'], ['shop', 'Shopping', 'shopping'], ['learn', 'Learning', 'learn'], ['tv', 'TV and Movies', 'watch']];
+const ALSO = [['eat', 'Food', 'food'], ['buy', 'Groceries', 'food'], ['shop', 'Shopping', 'shopping'], ['learn', 'Learning', 'learn'], ['tv', 'Cinephile', 'watch']];
 const FLIP = {
   learn: id => tickStudy(id),
   buy: id => commit(S => { const t = S.buy.find(x => x.id === id); t.done = t.done ? null : today(); }),

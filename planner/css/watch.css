@@ -1,4 +1,4 @@
-/* TV and Movies: a dark page, one title across the top, rows of cards underneath. The one page that turns the colours round. */
+/* Cinephile: a dark page, one title across the top, rows of cards underneath. The one page that turns the colours round. */
 html:has(#v-watch:not([hidden])), body:has(#v-watch:not([hidden])) { background: var(--night); }
 #v-watch, #sheet.nf { --ink: var(--on-night); --quiet: var(--night-quiet); --line: var(--night-line); --box: var(--night-box); --raised: var(--night-raised); --desk: var(--night-deep); --lift: var(--night-lift); --press: 0 2px 5px rgba(0, 0, 0, .5) inset; color: var(--on-night); color-scheme: dark; } #sheet.nf .err { color: var(--night-bled); } :is(#v-watch, #sheet.nf) :focus-visible { outline-color: var(--on-night); }
 body:has(#v-watch:not([hidden])) #toast { background: var(--on-night); color: var(--night); } body:has(#v-watch:not([hidden])) #toast .link { color: inherit; } #sheet.nf .seg :checked + span { background: var(--on-night); color: var(--night); }

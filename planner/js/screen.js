@@ -1,4 +1,4 @@
-// The rules for TV and Movies, with no drawing in them. Titles sit in S.shows.
+// The rules for Cinephile, with no drawing in them. Titles sit in S.shows.
 // A film with a day is also a ticket on the Calendar. The ticket is the one that holds the day, the stars and the review, so nothing is typed twice.
 import { add, diff, near, clock } from './dates.js';
 import { seedOf } from './shelf.js';
