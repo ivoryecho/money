@@ -49,3 +49,6 @@
 .lb-slide { position: absolute; right: 24px; bottom: 11px; display: flex; gap: 8px; padding-left: 44px; background: linear-gradient(90deg, transparent, var(--night) 36px); } .lb-slide .round { background: var(--on-night); color: var(--night); } .lb-slide .round:disabled { background: var(--night-raised); color: var(--night-quiet); box-shadow: none; cursor: default; opacity: .6; } @media (max-width: 699px) { .lb-slide { right: 18px; } }
 .lb-shelf > h2 { font-size: 22px; letter-spacing: -.02em; margin: 26px 0 6px; } .lb-shelf + .lb-shelf { margin-top: 44px; }
 @media (max-width: 859px) { .lb-bar { flex-wrap: wrap; } }
+/* On Today */
+#reading { container-type: inline-size; } #reading .lb-bars ul { gap: 14px; margin-top: 12px; } #reading .lb-bars header strong { font-size: 24px; } #reading .lb-bars header b { font-size: 17px; } #reading .lb-bar-line { margin: 5px 0 9px; } #reading .rest { display: grid; gap: 14px; justify-items: start; margin-top: 14px; color: var(--quiet); } #reading .rest .btn { color: var(--ink); text-decoration: none; }
+@container (max-width: 330px) { #reading .lb-bars li { grid-template-columns: minmax(0, 1fr); } #reading .lb-bars .lb-cover { display: none; } #reading .lb-bars p input { width: 58px; } }

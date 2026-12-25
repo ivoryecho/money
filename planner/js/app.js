@@ -13,7 +13,7 @@ import { work, page as workPage } from './work.js';
 import { care, page as carePage } from './care.js';
 import { page as fitPage } from './fitness.js';
 import { page as bookPage } from './notebook.js';
-import { page as libPage } from './library.js';
+import { page as libPage, readingBox } from './library.js';
 import { period } from './cycle.js';
 import { month } from './month.js';
 import { page as calPage } from './calendar.js';
@@ -22,7 +22,7 @@ import { feast, wedding, isBig } from './feast.js';
 import { bar, mountBar, empty } from './quick.js';
 import { icon, compass, ring } from './ink.js';
 import { $, $$, on, calm, sheet, closeSheet, wireSheet, toast, hideToast, sortable, setText, field } from './ui.js';
-const BOX = Object.fromEntries([sleep, water, pills, mood, money, coming, trip, list, mine, work, habits, month, care, period].map(b => [b.id, b]));
+const BOX = Object.fromEntries([sleep, water, pills, mood, money, coming, trip, list, mine, work, habits, readingBox, month, care, period].map(b => [b.id, b]));
 let day = null; const live = new Map();
 
 const railBtn = (act, name, cls = '') => `<button data-act="${act}" class="${cls}" >${icon(act)}<span>${name}</span></button>`;
