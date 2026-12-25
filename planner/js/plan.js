@@ -53,7 +53,7 @@ export const mine = {
   },
   update(el) {
     const T = today(), all = myList(store.S, T), n = all.filter(t => !t.done).length, done = all.length - n;
-    const say = t => t.done ? `Done ${near(t.done, T)}${t.done < T ? `, ${short(t.done)}` : ''}` : !t.date ? '' : t.date < T ? `Was for ${near(t.date, T)}, ${short(t.date)}` : t.from && t.from <= T && t.date > T ? `Working on it until ${long(t.date)}` : t.date === T ? 'Today' : `By ${near(t.date, T)}, ${short(t.date)}`;
+    const told = d => { const w = near(d, T), s = short(d); return w === s ? s : `${w}, ${s}`; }, say = t => t.done ? `Done ${t.done < T ? told(t.done) : 'today'}` : !t.date ? '' : t.date < T ? `Was for ${told(t.date)}` : t.from && t.from <= T && t.date > T ? `Working on it until ${long(t.date)}` : t.date === T ? 'Today' : `By ${told(t.date)}`;
     keyed($('.tasks', el), all, t => t.id, () => row().replace('</li>', '<button class="btn" data-now>Do today</button></li>'), (li, t) => { paint(li, { ...t, cal: '', note: [say(t), taskNote(t)].filter(Boolean).join('. ') }); li.classList.toggle('late', !t.done && !!t.date && t.date < T); $('.grip', li).hidden = true; $('[data-now]', li).hidden = !!t.done || !!t.date; });
     setText($('.left', el), !all.length ? 'Nothing here yet.' : `${n ? `${n} to go` : 'All done'}${n && done ? `, ${done} done` : ''}`);
   },
