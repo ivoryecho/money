@@ -42,3 +42,16 @@ test('work: today, carried over, the week ahead, projects', () => {
   assert.deepEqual(progress(S, 'j1'), { done: 3, all: 6 });
   const q = p('send proof fri #tea'); assert.deepEqual([q.to, q.title, q.project, q.cal, q.date], ['task', 'Send proof', 'j1', 'work', '2027-01-01']); assert.equal(p('buy ink #work').cal, 'work');
 });
+import { workdayOf, datesIn, fill, replan, nextDate, rule } from '../js/repeat.js'; import { real } from '../js/sample.js';
+test('what repeats', () => {
+  assert.deepEqual([workdayOf('2027-01', 16), workdayOf('2027-02', 30), workdayOf('2027-01', 31), workdayOf('2027-05', 1), workdayOf('2027-08', 1)], ['2027-01-15', '2027-02-26', '2027-01-29', '2027-05-03', '2027-08-02']);
+  const s = blank(T), letter = { id: 'n', name: 'Letter', kind: 'month', since: T, steps: [{ id: 'a', text: 'Ask', day: 16 }, { id: 'b', text: 'Write', day: 25 }] }, mail = { id: 'm', name: 'Mail', kind: 'week', since: T, days: [2, 4], every: 2, from: '2026-12-29' }; s.repeats = [letter, mail];
+  assert.equal(rule(mail), 'Tuesday and Thursday, every other week'); assert.equal(rule(letter), '16th and 25th, every month'); assert.deepEqual(datesIn(mail, '2027-01').map(x => x.date), ['2027-01-12', '2027-01-14', '2027-01-26', '2027-01-28']);
+  assert.equal(fill(s, T), true); assert.deepEqual(s.tasks.map(t => t.date).sort(), ['2026-12-25', '2026-12-29', '2026-12-31', '2027-01-12', '2027-01-14', '2027-01-15', '2027-01-25', '2027-01-26', '2027-01-28']);
+  assert.equal(fill(s, T), false); s.tasks = s.tasks.filter(t => t.id !== 'm:2027-01-12'); fill(s, '2027-01-02'); assert.ok(!s.tasks.some(t => t.id === 'm:2027-01-12')); // deleted stays deleted
+  s.tasks.find(t => t.id === 'm:2026-12-29').done = '2026-12-29'; mail.days = [3]; mail.name = 'Post'; replan(s, 'm', '2026-12-30');
+  assert.deepEqual(s.tasks.filter(t => t.rep === 'm').map(t => t.date).sort(), ['2026-12-29', '2026-12-30', '2027-01-13', '2027-01-27']); assert.ok(s.projects.some(p => p.name === 'Post, January')); assert.equal(nextDate(mail, '2027-01-14'), '2027-01-27');
+  const y = blank('2027-01-01'); y.repeats = [{ ...letter, since: T }, { ...mail, days: [2, 4] }]; for (let i = 0; i < 365; i++) fill(y, new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10));
+  assert.equal(new Set(y.tasks.map(t => t.id)).size, y.tasks.length); assert.ok(y.tasks.every(t => { const w = new Date(t.date).getUTCDay(); return w > 0 && w < 6; })); assert.equal(y.projects.filter(p => p.rep === 'n').length, 13);
+});
+test('clearing made-up days keeps what is real', () => { const s = sample(T); s.tasks.push({ id: 'abc', text: 'Mine', project: 'j1', date: T }); const r = real(s); assert.deepEqual(r.tasks.map(t => [t.id, t.project]), [['abc', null]]); assert.equal(r.projects.length, 0); });

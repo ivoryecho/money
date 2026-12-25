@@ -5,5 +5,5 @@ A personal planner. Plain web files, nothing to build, nothing to pay for. So fa
 **No personal data is in these files.** What you type stays in the browser on your own device. `js/sample.js` is made up.
 
 - Colours: `css/theme.css`, one block per look.
-- Rules (head shower, streaks, what's next): `js/logic.js`. Quick add: `js/parse.js`. Tests: `npm test`.
+- Rules (head shower, streaks, what's next): `js/logic.js`. Work that comes back every month: `js/repeat.js`. Quick add: `js/parse.js`. Tests: `npm test`.
 - Each box on Today is one object with `html`, `mount` and `update`: `js/body.js`, `js/life.js`, `js/work.js`, `js/plan.js`, `js/month.js`.

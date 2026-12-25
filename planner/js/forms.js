@@ -3,6 +3,7 @@ import { store, commit, today, uid } from './store.js';
 import { hhmm, fromHhmm, near } from './dates.js';
 import { $, $$, esc, sheet, closeSheet, seg, field, toggle, toast, on } from './ui.js';
 import { icon } from './ink.js';
+import { nth, replan } from './repeat.js';
 const CAL = [['home', 'Personal'], ['work', 'Work']];
 const foot = (del, save = 'Save') => `<footer>${del ? `<button type="button" class="btn quiet" data-del>${del}</button>` : '<span></span>'}<button class="btn main">${save}</button></footer>`;
 
@@ -21,12 +22,12 @@ export function editEvent(id, seed = {}) {
 }
 export function editTask(id) {
   const t = store.S.tasks.find(x => x.id === id); if (!t) return;
-  sheet('Edit task', `<form>${field('What', `<input name="text" value="${esc(t.text)}" autocomplete="off" required>`)}${field('Day', `<input type="date" name="date" value="${t.date || ''}">`)}${seg('cal', CAL, t.cal)}${store.S.projects.length ? `<div data-proj ${t.cal === 'work' ? '' : 'hidden'}>${field('Project', `<select name="project"><option value="">None</option>${store.S.projects.map(p => `<option value="${p.id}" ${p.id === t.project ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>`)}</div>` : ''}
+  sheet('Edit task', `<form>${field('What', `<input name="text" value="${esc(t.text)}" autocomplete="off" required>`)}${field('Day', `<input type="date" name="date" value="${t.date || ''}">`)}${field('Note', `<input name="memo" value="${esc(t.memo || '')}" autocomplete="off">`)}${seg('cal', CAL, t.cal)}${store.S.projects.length ? `<div data-proj ${t.cal === 'work' ? '' : 'hidden'}>${field('Project', `<select name="project"><option value="">None</option>${store.S.projects.map(p => `<option value="${p.id}" ${p.id === t.project ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>`)}</div>` : ''}
     <fieldset><legend>Priority</legend>${seg('pri', [[0, 'None'], [1, 'Low'], [2, 'Medium'], [3, 'High']], t.pri)}</fieldset>${toggle('top', 'In my top 3', t.top)}${foot('Delete')}</form>`, el => {
     const f = $('form', el), pj = $('[data-proj]', f); if (pj) f.addEventListener('change', () => pj.hidden = f.cal.value !== 'work');
     f.onsubmit = ev => { ev.preventDefault(); const text = f.elements.text.value.trim(); if (!text) return; const top = f.top.checked; if (top && !t.top && topFull()) return toast('Your top 3 is full. Move one out first.');
       if (!f.date.value && (top || !(f.cal.value === 'work' && f.project?.value))) return toast('Pick a day. Only project steps can wait without one.');
-      const v = { text, date: f.date.value || null, project: f.cal.value === 'work' && f.project?.value || null, cal: f.cal.value, pri: +f.pri.value, top }; const back = commit(S => Object.assign(S.tasks.find(x => x.id === id), v)); closeSheet(); if (v.date && v.date > today()) toast(`Moved to ${near(v.date, today())}.`, back); };
+      const v = { text, memo: f.memo.value.trim(), date: f.date.value || null, project: f.cal.value === 'work' && f.project?.value || null, cal: f.cal.value, pri: +f.pri.value, top }; const back = commit(S => Object.assign(S.tasks.find(x => x.id === id), v)); closeSheet(); if (v.date && v.date > today()) toast(`Moved to ${near(v.date, today())}.`, back); };
     $('[data-del]', f).onclick = () => { const back = commit(S => S.tasks = S.tasks.filter(x => x.id !== id)); closeSheet(); toast('Task deleted.', back); };
   });
 }
@@ -36,6 +37,24 @@ export function editProject(id, then) {
     const f = $('form', el); if (!id) f.pname.focus();
     f.onsubmit = ev => { ev.preventDefault(); const name = f.pname.value.trim(), nid = id || uid(); if (!name) return; const v = { name, due: f.due.value || null, done: !!f.fin?.checked }; then?.(nid); const back = commit(S => { const x = S.projects.find(x => x.id === id); x ? Object.assign(x, v) : S.projects.push({ id: nid, note: '', ...v }); }); closeSheet(); toast(id ? 'Saved.' : `${name} started.`, back); };
     const d = $('[data-del]', f); if (d) d.onclick = () => { const back = commit(S => { S.projects = S.projects.filter(x => x.id !== id); S.tasks = S.tasks.filter(t => t.project !== id || t.date); S.tasks.forEach(t => { if (t.project === id) t.project = null; }); }); closeSheet(); toast(`${p.name} deleted. Its dated tasks stay in your list.`, back); };
+  });
+}
+// Something that comes back: the same days each month, or certain weekdays.
+export function editRepeat(id) {
+  const r = store.S.repeats.find(x => x.id === id) || { name: '', kind: 'month', steps: [{ id: uid(), text: '', day: 1 }], days: [], every: 1, from: today() };
+  const row = s => `<li data-id="${s.id}"><input aria-label="Step" name="n" value="${esc(s.text)}" placeholder="What to do" autocomplete="off"><select aria-label="Day of the month" name="d">${Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}" ${i + 1 === s.day ? 'selected' : ''}>${i < 30 ? nth(i + 1) : 'Last day'}</option>`).join('')}</select><button type="button" class="round" data-rm aria-label="Remove">${icon('close')}</button></li>`;
+  sheet(id ? 'Edit what repeats' : 'Something that repeats', `<form>${field('Name', `<input name="rname" value="${esc(r.name)}" autocomplete="off" required>`)}${seg('kind', [['month', 'Days of the month'], ['week', 'Weekdays']], r.kind)}
+    <div data-k="month"><ul class="edit steps">${(r.steps || [{ id: uid(), text: '', day: 1 }]).map(row).join('')}</ul><button type="button" class="btn quiet" data-more>${icon('add')}Add a step</button><p class="note">A day that falls on a weekend moves to the nearest weekday.</p></div>
+    <div data-k="week"><div class="wd" role="group" aria-label="Days">${[1, 2, 3, 4, 5, 6, 0].map((d, i) => `<label><input type="checkbox" name="wd" value="${d}" ${r.days?.includes(d) ? 'checked' : ''}><span>${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][i]}</span></label>`).join('')}</div><div class="two">${field('How often', `<select name="every">${['Every week', 'Every other week', 'Every 3 weeks', 'Every 4 weeks'].map((l, i) => `<option value="${i + 1}" ${i + 1 === r.every ? 'selected' : ''}>${l}</option>`).join('')}</select>`)}${field('Counting from', `<input type="date" name="from" value="${r.from || today()}">`)}</div></div>
+    <p class="err" role="alert"></p>${foot(id && 'Stop repeating')}</form>`, el => {
+    const f = $('form', el), ul = $('.steps', f), show = () => $$('[data-k]', f).forEach(x => x.hidden = x.dataset.k !== f.kind.value); show(); f.addEventListener('change', show); if (!id) f.rname.focus();
+    on(ul, 'click', '[data-rm]', b => b.closest('li').remove()); $('[data-more]', f).onclick = () => { ul.insertAdjacentHTML('beforeend', row({ id: uid(), text: '', day: 1 })); $('input', ul.lastElementChild).focus(); };
+    f.onsubmit = ev => { ev.preventDefault(); const name = f.rname.value.trim(), kind = f.kind.value, err = s => $('.err', f).textContent = s; if (!name) return;
+      const steps = $$('li', ul).map(li => ({ id: li.dataset.id, text: $('[name=n]', li).value.trim(), day: +$('[name=d]', li).value })).filter(s => s.text), days = $$('[name=wd]:checked', f).map(x => +x.value);
+      if (kind === 'month' && !steps.length) return err('Add at least one step.'); if (kind === 'week' && !days.length) return err('Pick at least one day.');
+      const nid = id || uid(), v = { name, kind, ...(kind === 'month' ? { steps } : { days, every: +f.every.value, from: f.from.value || today() }) };
+      const back = commit(S => { const x = S.repeats.find(x => x.id === nid); x ? Object.assign(x, v) : S.repeats.push({ id: nid, ...v }); replan(S, nid, today()); }); closeSheet(); toast(id ? 'Saved. The days ahead have moved to match.' : `${name} will come back by itself.`, back); };
+    const d = $('[data-del]', f); if (d) d.onclick = () => { const back = commit(S => S.repeats = S.repeats.filter(x => x.id !== id)); closeSheet(); toast(`${r.name} won’t come back. What is already planned stays.`, back); };
   });
 }
 export const topFull = () => store.S.tasks.filter(t => t.top && (t.done ? t.done === today() : t.date <= today())).length >= 3;

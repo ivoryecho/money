@@ -1,6 +1,7 @@
 // Saving. Everything stays on this device, in the browser's own database. Nothing here goes to GitHub.
 import { sample, blank } from './sample.js';
 import { deviceToday } from './dates.js';
+import patches from './patches.js';
 const DB = 'planner-2027', KEY = 'state'; let db = null, where = 'device', last = Promise.resolve();
 const openDb = () => new Promise((ok, no) => { const r = indexedDB.open(DB, 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); setTimeout(() => no(new Error('slow')), 2500); });
 const read = () => new Promise((ok, no) => { const q = db.transaction('kv').objectStore('kv').get(KEY); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
@@ -19,6 +20,7 @@ export async function load() {
   const d = blank(today()); for (const k in d) if (store.S[k] === undefined) store.S[k] = d[k];
   d.boxes.forEach((b, i) => { if (!store.S.boxes.some(x => x.id === b.id)) store.S.boxes.splice(store.S.boxes.findIndex(x => x.id === d.boxes[i - 1]?.id) + 1, 0, b); });
   store.S.settings = { ...d.settings, ...store.S.settings };
+  const ran = store.S.patches ||= []; for (const p of patches) if (!ran.includes(p.id)) { p.run(store.S, today()); ran.push(p.id); save(); }
   navigator.storage?.persist?.().catch(() => {});
 }
 function save() {
@@ -26,6 +28,8 @@ function save() {
   last = last.catch(() => {}).then(async () => { if (db) { await write(s); ch?.postMessage(1); } else if (where === 'local') localStorage.setItem(DB, s); else throw new Error('nowhere to save'); });
   last.catch(() => store.onfail());
 }
+// A quiet change the planner makes by itself, such as laying out a new month.
+export const tidy = fn => { if (fn(store.S)) save(); };
 // Every change goes through here: change, save, redraw. It hands back a function that puts things as they were.
 export function commit(fn) {
   const before = JSON.stringify(store.S);

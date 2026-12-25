@@ -3,9 +3,12 @@ import { add, ym, nowMin } from './dates.js';
 const BOXES = ['sleep', 'water', 'pills', 'mood', 'money', 'coming', 'list', 'work', 'habits', 'month'];
 export const blank = today => ({
   v: 1, sample: false, settings: { glass: 250, goal: 8, start: 6, end: 24, hair: 3 },
-  boxes: BOXES.map(id => ({ id, on: true })), events: [], tasks: [], projects: [], buy: [], pills: [], habits: [{ id: 'read', name: 'I read today' }], days: {},
+  boxes: BOXES.map(id => ({ id, on: true })), events: [], tasks: [], projects: [], repeats: [], made: [], buy: [], pills: [], habits: [{ id: 'read', name: 'I read today' }], days: {},
   hair: { log: [] }, money: { safe: null, spends: [], bills: [] }, pad: ym(today), covers: {},
 });
+// Made-up things have these short ids. Anything else was added for real, and stays when the made-up days go.
+const MADE_UP = /^[tejr]\d+$/;
+export const real = S => { const own = k => S[k].filter(x => !MADE_UP.test(x.id)); return { tasks: own('tasks').map(t => MADE_UP.test(t.project) ? { ...t, project: null, date: t.date || S.pad + '-01' } : t), events: own('events'), projects: own('projects'), repeats: own('repeats'), made: S.made, patches: S.patches }; };
 export function sample(today) {
   const S = blank(today), D = k => add(today, k); S.sample = true;
   const now = nowMin(), soon = now > 540 && now < 1200 ? Math.ceil((now + 38) / 5) * 5 : 960;

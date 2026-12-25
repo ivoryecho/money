@@ -1,23 +1,27 @@
 // Work: a box on Today, and a page of its own with what's due, what slipped, the week ahead and projects.
 import { store, commit, today } from './store.js';
-import { workDay, workAhead, progress } from './logic.js';
-import { clock, nowMin, near, diff, weekday } from './dates.js';
+import { workDay, workAhead, progress, nextStep, finished } from './logic.js';
+import { rule, nextDate } from './repeat.js';
+import { clock, nowMin, near, diff, weekday, short, ym } from './dates.js';
 import { icon, track } from './ink.js';
 import { $, esc, on, toast, keyed, setText } from './ui.js';
-import { editEvent, editTask, editProject } from './forms.js';
+import { editEvent, editTask, editProject, editRepeat } from './forms.js';
 import { row, paint, addTask, flipTask } from './plan.js';
-let openId = null, noteT;
+let openId = null, noteT, allOf = null;
+const FEW = 8; // a long project shows this many steps until asked for the rest
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-const projects = () => [...store.S.projects].sort((a, b) => !!a.done - !!b.done || (a.due || '9').localeCompare(b.due || '9'));
+// By what needs doing first. A repeating month leaves the list once it is over and done.
+const projects = () => { const S = store.S, k = p => p.due || nextStep(S, p.id) || '9'; return S.projects.filter(p => !(p.rep && p.month < ym(today()) && finished(S, p))).sort((a, b) => finished(S, a) - finished(S, b) || k(a).localeCompare(k(b))); };
 const current = () => store.S.projects.find(p => p.id === openId) || projects()[0];
 export const openProject = id => { openId = id; };
 
 const summary = () => { const { events, tasks, carried } = workDay(store.S, today()), m = events.filter(e => e.end > nowMin()).length, n = tasks.filter(t => !t.done).length + carried.length;
   return !m && !n ? 'Nothing waiting at work.' : `${[m && `${count(m, 'meeting', 'meetings')} left`, n && `${count(n, 'thing', 'things')} to do`].filter(Boolean).join(', ')}.`; };
-const dueText = p => p.done ? 'Finished' : !p.due ? 'No end date' : diff(today(), p.due) < 0 ? `${count(-diff(today(), p.due), 'day', 'days')} late` : `Due ${near(p.due, today())}`;
+const stepText = d => !d ? 'No end date' : d < today() ? `Waiting since ${short(d)}` : `Next step ${near(d, today())}`;
+const dueText = p => finished(store.S, p) ? 'Finished' : !p.due ? stepText(nextStep(store.S, p.id)) : diff(today(), p.due) < 0 ? `${count(-diff(today(), p.due), 'day', 'days')} late` : `Due ${near(p.due, today())}`;
 const projRow = () => `<li><button class="proj"><span class="nm"><b></b><small></small></span>${track()}<em></em></button></li>`;
-const paintProj = (li, p) => { const { done, all } = progress(store.S, p.id), f = all ? done / all : 0; setText($('b', li), p.name); setText($('small', li), dueText(p)); $('small', li).classList.toggle('late', !p.done && !!p.due && p.due < today()); setText($('em', li), all ? `${done} of ${all}` : 'Empty');
-  $('.track', li).style.setProperty('--f', f); li.classList.toggle('done', !!p.done); };
+const paintProj = (li, p) => { const { done, all } = progress(store.S, p.id), f = all ? done / all : 0; setText($('b', li), p.name); setText($('small', li), dueText(p)); $('small', li).classList.toggle('late', !finished(store.S, p) && (p.due || nextStep(store.S, p.id) || '9') < today()); setText($('em', li), all ? `${done} of ${all}` : 'Empty');
+  $('.track', li).style.setProperty('--f', f); li.classList.toggle('done', finished(store.S, p)); };
 const aheadRow = x => `<li><button class="up" data-kind="${x.kind}" data-id="${x.id}"><time datetime="${x.date}"><b>${+x.date.slice(8)}</b><span>${diff(today(), x.date) === 1 ? 'Tomorrow' : weekday(x.date).slice(0, 3)}</span></time><span class="what"><b>${esc(x.title)}</b><span>${esc(x.sub)}</span></span></button></li>`;
 const openAhead = b => ({ event: editEvent, task: editTask, project: id => { openId = id; location.hash = 'work'; } })[b.dataset.kind](b.dataset.id);
 
@@ -28,7 +32,7 @@ export const work = {
   mount(el) { on(el, 'click', '.proj', b => { openId = b.closest('li').dataset.k; location.hash = 'work'; }); on(el, 'click', '.up', openAhead); },
   update(el) {
     const { carried } = workDay(store.S, today()); setText($('.sum', el), `${summary()}${carried.length ? ` ${carried.length === 1 ? 'One is' : `${carried.length} are`} carried over.` : ''}`);
-    keyed($('.projs', el), projects().filter(p => !p.done).slice(0, 4), p => p.id, projRow, paintProj);
+    keyed($('.projs', el), projects().filter(p => !finished(store.S, p)).slice(0, 4), p => p.id, projRow, paintProj);
     const a = workAhead(store.S, today()).slice(0, 3); $('.soon7', el).hidden = !a.length; $('.ahead', el).innerHTML = a.map(aheadRow).join('');
   },
 };
@@ -38,13 +42,15 @@ export const page = {
   html: bar => `<header class="head"><h1 class="title"><b>Work</b></h1><p class="sum big"></p><div class="side">${bar}</div></header>
     <div class="work-grid"><div class="col"><section class="box" id="w-today" aria-label="Today at work"><h2>Today</h2><ol class="meets"></ol><ol class="tasks due"></ol><p class="none free">Nothing due today.</p><form class="new"><button class="tick" aria-label="Add work task">${icon('add')}</button><input name="t" placeholder="Add a work task" autocomplete="off" enterkeyhint="done" aria-label="Add a work task"></form>
       <div class="slip"><header><h3>Carried over</h3><button class="link" data-all>Move all to today</button></header><ol class="tasks carried"></ol></div></section>
-      <section class="box flat" id="w-ahead" aria-label="Next 7 days"><header><h2>Next 7 days</h2><button class="link" data-meet>Add meeting</button></header><ol class="ahead"></ol><p class="none">A clear week ahead.</p></section></div>
+      <section class="box flat" id="w-ahead" aria-label="Next 7 days"><header><h2>Next 7 days</h2><button class="link" data-meet>Add meeting</button></header><ol class="ahead"></ol><p class="none">A clear week ahead.</p></section>
+      <section class="box flat" id="w-rep" aria-label="What repeats"><header><h2>What repeats</h2><button class="link" data-newr>Add</button></header><ul class="reps"></ul><p class="none">Nothing yet. Add a job that comes back, and its days fill in by themselves.</p></section></div>
     <div class="col"><section class="box flat" id="w-list" aria-label="Projects"><header><h2>Projects</h2><button class="link" data-newp>New project</button></header><ul class="projs"></ul><p class="none">No projects yet. Start one and its tasks and notes will live here.</p></section>
-      <section class="box night" id="w-proj" aria-label="Project"><header><h2></h2><button class="link" data-editp>Edit</button></header><p class="say"></p>${track()}<ol class="tasks ptasks"></ol><form class="new"><button class="tick" aria-label="Add to project">${icon('add')}</button><input name="t" placeholder="Add a step" autocomplete="off" enterkeyhint="done" aria-label="Add a step to this project"></form><label class="notes"><span>Notes</span><textarea rows="4" placeholder="Anything worth keeping"></textarea></label></section></div></div>`,
+      <section class="box night" id="w-proj" aria-label="Project"><header><h2></h2><button class="link" data-editp>Edit</button></header><p class="say"></p>${track()}<ol class="tasks ptasks"></ol><button class="link more" data-more></button><form class="new"><button class="tick" aria-label="Add to project">${icon('add')}</button><input name="t" placeholder="Add a step" autocomplete="off" enterkeyhint="done" aria-label="Add a step to this project"></form><label class="notes"><span>Notes</span><textarea rows="4" placeholder="Anything worth keeping"></textarea></label></section></div></div>`,
   mount(el) {
     const add = (sel, more) => $(sel, el).addEventListener('submit', e => { e.preventDefault(); const i = e.target.t, v = i.value.trim(); if (!v) return i.focus(); addTask({ text: v, cal: 'work', ...more() }); i.value = ''; });
     add('#w-today .new', () => ({})); add('#w-proj .new', () => ({ date: null, project: current().id }));
     on(el, 'click', '.tasks .tick', b => flipTask(b.closest('li').dataset.k)); on(el, 'click', '.tasks .txt', b => editTask(b.closest('li').dataset.k)); on(el, 'click', '.up', openAhead); on(el, 'click', '.meet', b => editEvent(b.dataset.id));
+    on(el, 'click', '.rep', b => editRepeat(b.dataset.id)); $('[data-newr]', el).onclick = () => editRepeat(); $('[data-more]', el).onclick = () => { allOf = allOf === current().id ? null : current().id; this.update(el); };
     on(el, 'click', '.proj', b => { this.flush(el); openId = b.closest('li').dataset.k; this.update(el); if (matchMedia('(max-width: 899px)').matches) $('#w-proj', el).scrollIntoView({ block: 'start', behavior: 'smooth' }); });
     on(el, 'click', '[data-now]', b => { const id = b.closest('li').dataset.k, back = commit(S => S.tasks.find(t => t.id === id).date = today()); toast('Moved to today.', back); });
     on(el, 'click', '[data-all]', () => { const ids = workDay(store.S, today()).carried.map(t => t.id), back = commit(S => S.tasks.forEach(t => { if (ids.includes(t.id)) t.date = today(); })); toast('All on today now.', back); });
@@ -57,12 +63,14 @@ export const page = {
     const S = store.S, T = today(), { events, tasks, carried } = workDay(S, T), now = nowMin(), name = t => S.projects.find(p => p.id === t.project)?.name || '';
     setText($('.sum', el), summary());
     $('.meets', el).innerHTML = events.map(e => `<li><button class="meet ${e.end <= now ? 'past' : ''}" data-id="${e.id}"><b>${clock(e.start)}</b><span>${esc(e.title)}</span><small>${e.end <= now ? 'Over' : e.start <= now ? 'On now' : esc(e.place)}</small></button></li>`).join('');
-    keyed($('.due', el), tasks, t => t.id, row, (li, t) => paint(li, { ...t, cal: '', note: name(t) })); $('.free', el).hidden = events.length + tasks.length > 0;
+    keyed($('.due', el), tasks, t => t.id, row, (li, t) => paint(li, { ...t, cal: '', note: [name(t), t.memo].filter(Boolean).join(', ') })); $('.free', el).hidden = events.length + tasks.length > 0;
     $('.slip', el).hidden = !carried.length; $('[data-all]', el).hidden = carried.length < 2; keyed($('.carried', el), carried, t => t.id, () => row().replace('</li>', '<button class="btn" data-now>Do today</button></li>'), (li, t) => paint(li, { ...t, cal: '', note: `From ${near(t.date, T)}` }));
     const a = workAhead(S, T); $('#w-ahead .ahead', el).innerHTML = a.map(aheadRow).join(''); $('#w-ahead .none', el).hidden = a.length > 0;
+    const R = [...S.repeats].map(r => [r, nextDate(r, T)]).sort((a, b) => (a[1] || '9').localeCompare(b[1] || '9')); $('#w-rep .none', el).hidden = R.length > 0; $('.reps', el).innerHTML = R.map(([r, d]) => `<li><button class="rep" data-id="${esc(r.id)}"><span><b>${esc(r.name)}</b><small>${rule(r)}</small></span><em>${d ? `Next ${near(d, T)}` : ''}</em></button></li>`).join('');
     const P = projects(), p = current(); $('#w-list .none', el).hidden = P.length > 0; keyed($('#w-list .projs', el), P, x => x.id, projRow, (li, x) => { paintProj(li, x); $('.proj', li).setAttribute('aria-pressed', x.id === p?.id); });
     const box = $('#w-proj', el); box.hidden = !p; if (!p) return; const { done, all } = progress(S, p.id); setText($('h2', box), p.name); setText($('.say', box), `${dueText(p)}. ${!all ? 'Add the first step.' : done === all ? 'Every step is done.' : `${count(all - done, 'step', 'steps')} to go.`}`); $('.track', box).style.setProperty('--f', all ? done / all : 0);
-    keyed($('.ptasks', box), S.tasks.filter(t => t.project === p.id).sort((x, y) => !!x.done - !!y.done || (x.date || '9').localeCompare(y.date || '9') || x.ord - y.ord), t => t.id, row, (li, t) => paint(li, { ...t, cal: '', note: t.done ? '' : t.date ? (t.date < T ? `From ${near(t.date, T)}` : near(t.date, T).replace(/^t/, 'T')) : '' }));
+    const steps = S.tasks.filter(t => t.project === p.id).sort((x, y) => !!x.done - !!y.done || (x.date || '9').localeCompare(y.date || '9') || x.ord - y.ord), long = steps.length > FEW + 2, more = $('.more', box); more.hidden = !long; setText(more, allOf === p.id ? 'Show fewer' : `Show all ${steps.length} steps`);
+    keyed($('.ptasks', box), long && allOf !== p.id ? steps.slice(0, FEW) : steps, t => t.id, row, (li, t) => paint(li, { ...t, cal: '', note: [t.done || !t.date ? '' : t.date < T ? `From ${near(t.date, T)}` : near(t.date, T).replace(/^t/, 'T'), t.memo].filter(Boolean).join(', ') }));
     const n = $('.notes textarea', box); if (n.dataset.p !== p.id || !n.dataset.dirty && document.activeElement !== n) { n.dataset.p = p.id; if (n.value !== (p.note || '')) n.value = p.note || ''; }
   },
 };

@@ -33,10 +33,13 @@ export function workDay(S, d) {
 export function workAhead(S, d) {
   const end = add(d, 7), inWeek = x => x.date > d && x.date <= end, name = id => S.projects.find(p => p.id === id)?.name;
   return [...S.events.filter(e => e.cal === 'work').map(e => ({ kind: 'event', id: e.id, date: dateOf(e, d), title: e.title, sub: e.start != null ? clock(e.start) : 'All day', at: e.start ?? -1 })),
-    ...S.tasks.filter(t => t.cal === 'work' && t.date && !t.done).map(t => ({ kind: 'task', id: t.id, date: t.date, title: t.text, sub: name(t.project) || 'Task', at: 1440 })),
+    ...S.tasks.filter(t => t.cal === 'work' && t.date && !t.done).map(t => ({ kind: 'task', id: t.id, date: t.date, title: t.text, sub: [name(t.project) || 'Task', t.memo].filter(Boolean).join(', '), at: 1440 })),
     ...S.projects.filter(p => p.due && !p.done).map(p => ({ kind: 'project', id: p.id, date: p.due, title: p.name, sub: 'Project due', at: 1441 }))].filter(inWeek).sort((a, b) => n(a.date) - n(b.date) || a.at - b.at);
 }
 export const progress = (S, id) => { const t = S.tasks.filter(t => t.project === id); return { done: t.filter(t => t.done).length, all: t.length }; };
+
+export const nextStep = (S, id) => S.tasks.filter(t => t.project === id && !t.done && t.date).map(t => t.date).sort()[0] || null;
+export const finished = (S, p) => { if (p.done || !p.rep) return !!p.done; const { done, all } = progress(S, p.id); return done === all; };
 
 export function streak(S, id, today) {
   const has = d => S.days[d]?.habits.includes(id);
