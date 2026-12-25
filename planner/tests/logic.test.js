@@ -2,6 +2,7 @@ import test from 'node:test'; import assert from 'node:assert/strict';
 import { setMakeup, again, timesOf, cycle, bleeds, wash, care, setCare, flipDay, hair, hairNext, headline, yearlyNext, streak, rupees, padState, coming } from '../js/logic.js';
 import { findNotes, headOf, restOf, setSecs, board, arrange } from '../js/notes.js'; import { parse } from '../js/parse.js'; import { blank, sample } from '../js/sample.js';
 import { sync, newTitle, airs, waiting, nextAir, watched, finish, planFor, shelve, showDates, moveShow } from '../js/screen.js';
+import { soon, topTen, playAt } from '../js/screen.js';
 import { planOut, syncOuts, moveMeal, mealsOn, buyToday } from '../js/food.js';
 const T = '2026-12-25'; // a Friday
 const S = sample(T), p = s => parse(s, S, T);
@@ -258,4 +259,10 @@ test('eating out goes on the calendar, and today only shows its own shopping', (
 test('quick add for eating out and dated groceries', () => {
   const o = x => (({ to, out, place, date, start, who }) => [to, out, place, date, start, who])(p(x)); assert.deepEqual(o('dinner out at Olive on saturday at 8 with Tara'), ['out', 'dine', 'Olive', '2026-12-26', 1200, 'With Tara']); assert.deepEqual(o('order in pizza tonight').slice(0, 5), ['out', 'order', 'Pizza', T, 1200]); assert.equal(p('party planning meeting tue 4pm').to, 'event'); assert.equal(o('party at Meera’s on 31 dec 9pm')[4], 1260);
   assert.deepEqual([p('milk on sunday').to, p('milk on sunday').date], ['buy', '2026-12-27']); assert.equal(p('milk').date, undefined); assert.equal(p('lunch with Tara saturday 1pm').to, 'event');
+});
+
+test('coming soon, my top ten and where to play it', () => {
+  const x = (id, v) => ({ id, kind: 'film', title: id, state: 'done', rate: 0, ep: 0, ...v }), S = { shows: [x('a', { rate: 3 }), x('b', { rate: 5 }), x('c'), x('d', { state: 'next', from: '2026-12-30' }), x('e', { kind: 'show', state: 'now', ep: 2, air: { date: '2026-12-20', ep: 2, gap: 7 } }), x('f', { state: 'next' })] };
+  assert.deepEqual(soon(S, T).map(y => y.id), ['e', 'd']); assert.deepEqual(soon(S, T, 'film').map(y => y.id), ['d']); assert.deepEqual(topTen(S).map(y => y.id), ['b', 'a']);
+  assert.equal(playAt({ title: 'Salt & Road', where: 'On Netflix' }), 'https://www.netflix.com/search?q=Salt%20%26%20Road'); assert.equal(playAt({ title: 'x', where: 'Cinema' }), '');
 });

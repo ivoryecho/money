@@ -37,6 +37,8 @@
 
   --night: #2A2420;       /* the one bold panel */
   --night-raised: #463C34;
+  --night-box: #342C27;   /* a page that opens over the dark one */
+  --night-deep: #1F1A17;
   --on-night: #FAF3E8;
   --night-quiet: #CDBFA9;
   --night-line: #6B5E52;

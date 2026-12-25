@@ -16,7 +16,7 @@ export function toast(text, undo) {
 export const hideToast = () => { clearTimeout(toastT); $('#toast').classList.remove('show'); };
 
 export function sheet(title, body, wire) {
-  const d = $('#sheet'); if ($('#toast').parentNode === d) document.body.append($('#toast'));
+  const d = $('#sheet'); if ($('#toast').parentNode === d) document.body.append($('#toast')); d.className = '';
   d.innerHTML = `<div class="sheet"><header><h2>${title}</h2><button class="round" data-close aria-label="Close">${icon('close')}</button></header>${body}</div>`;
   if (!d.open) d.showModal(); d.scrollTop = 0; wire?.(d.firstElementChild);
 }

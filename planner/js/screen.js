@@ -63,3 +63,10 @@ export function sync(S, today) {
 export const featured = (S, today) => S.shows.find(x => x.state === 'now' && waiting(x, today)) || rowOf(S, 'now', {}, today)[0] || rowOf(S, 'next', {}, today)[0] || rowOf(S, 'done', {}, today)[0] || null;
 export const placeText = x => serial(x) ? [x.season && `season ${x.season}`, x.state === 'now' && (x.ep ? `${x.ep}${x.eps ? ` of ${x.eps}` : ''} watched` : x.eps ? `${x.eps} episodes` : '')].filter(Boolean).join(', ') : '';
 export const airText = (x, today) => { const w = waiting(x, today), a = nextAir(x, today); return w ? (w === 1 ? `Episode ${x.ep + 1} is out` : `${w} new episodes are out`) : a ? `Episode ${a.ep} ${/^\d/.test(near(a.date, today)) ? 'on ' : ''}${near(a.date, today)}` : ''; };
+
+// Everything with a day still to come, soonest first: the next episode of a series, or a film with a ticket.
+export const soon = (S, today, kind = 'all') => S.shows.filter(x => kind === 'all' || x.kind === kind).map(x => [nextAir(x, today)?.date || (x.state === 'next' && x.from >= today ? x.from : null), x]).filter(a => a[0]).sort((a, b) => a[0].localeCompare(b[0])).map(a => a[1]);
+export const topTen = (S, kind = 'all') => S.shows.filter(x => x.state === 'done' && x.rate && (kind === 'all' || x.kind === kind)).sort((a, b) => b.rate - a.rate || (b.ended || '').localeCompare(a.ended || '')).slice(0, 10);
+// Where I watch it, if that place has a page I can open at this title.
+const PLACES = [[/netflix/i, 'https://www.netflix.com/search?q='], [/prime/i, 'https://www.primevideo.com/search/?phrase='], [/crunchyroll/i, 'https://www.crunchyroll.com/search?q='], [/apple ?tv/i, 'https://tv.apple.com/search?term='], [/youtube/i, 'https://www.youtube.com/results?search_query=']];
+export const playAt = x => { const p = PLACES.find(([r]) => r.test(x.where || '')); return p ? p[1] + encodeURIComponent(x.title) : ''; };
