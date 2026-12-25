@@ -2,7 +2,7 @@
 import { store, commit, today } from './store.js';
 import { workDay, workAhead, progress, nextStep, finished } from './logic.js';
 import { rule, nextDate } from './repeat.js';
-import { clock, nowMin, near, diff, weekday, short, ym } from './dates.js';
+import { clock, nowMin, near, diff, weekday, short, long, ym } from './dates.js';
 import { icon, track } from './ink.js';
 import { $, esc, on, toast, keyed, setText } from './ui.js';
 import { editEvent, editTask, editProject, editRepeat } from './forms.js';
@@ -25,13 +25,27 @@ const paintProj = (li, p) => { const { done, all } = progress(store.S, p.id), f 
 const aheadRow = x => `<li><button class="up" data-kind="${x.kind}" data-id="${x.id}"><time datetime="${x.date}"><b>${+x.date.slice(8)}</b><span>${diff(today(), x.date) === 1 ? 'Tomorrow' : weekday(x.date).slice(0, 3)}</span></time><span class="what"><b>${esc(x.title)}</b><span>${esc(x.sub)}</span></span></button></li>`;
 const openAhead = b => ({ event: editEvent, task: editTask, project: id => { openId = id; location.hash = 'work'; } })[b.dataset.kind](b.dataset.id);
 
+// Today's work and what slipped, drawn the same way in the box and on the page.
+const CARRY = 4;
+const named = t => [store.S.projects.find(p => p.id === t.project)?.name, t.memo].filter(Boolean).join(', ');
+function paintToday(el, tasks, carried, most = Infinity) {
+  setText($('.when span', el), long(today())); keyed($('.due', el), tasks, t => t.id, row, (li, t) => paint(li, { ...t, cal: '', note: named(t) }));
+  $('.slip', el).hidden = !carried.length; $('[data-all]', el).hidden = carried.length < 2; keyed($('.carried', el), carried.slice(0, most), t => t.id, () => row().replace('</li>', '<button class="btn" data-now>Do today</button></li>'), (li, t) => paint(li, { ...t, cal: '', note: `From ${weekday(t.date)} ${short(t.date)}` }));
+}
+function wireTasks(el) {
+  on(el, 'click', '.tasks .tick', b => flipTask(b.closest('li').dataset.k)); on(el, 'click', '.tasks .txt', b => editTask(b.closest('li').dataset.k)); on(el, 'click', '.up', openAhead);
+  on(el, 'click', '[data-now]', b => { const id = b.closest('li').dataset.k, back = commit(S => S.tasks.find(t => t.id === id).date = today()); toast('Moved to today.', back); });
+  on(el, 'click', '[data-all]', () => { const ids = workDay(store.S, today()).carried.map(t => t.id), back = commit(S => S.tasks.forEach(t => { if (ids.includes(t.id)) t.date = today(); })); toast('All on today now.', back); });
+}
+
 /* The box on Today */
 export const work = {
   id: 'work', name: 'Work',
-  html: () => `<header><h2>Work</h2><a class="link" href="#work">Open</a></header><p class="sum"></p><ul class="projs"></ul><div class="soon7"><h3>Next 7 days</h3><ol class="ahead"></ol></div>`,
-  mount(el) { on(el, 'click', '.proj', b => { openId = b.closest('li').dataset.k; location.hash = 'work'; }); on(el, 'click', '.up', openAhead); },
+  html: () => `<header><h2>Work</h2><a class="link" href="#work">Open</a></header><p class="sum"></p><h3 class="when">Today, <span></span></h3><ol class="tasks due"></ol><p class="none free">Nothing due today.</p><div class="slip"><header><h3>Carried over</h3><button class="link" data-all>Move all to today</button></header><ol class="tasks carried"></ol><a class="link rest-of" href="#work"></a></div><h3 class="when">Projects</h3><ul class="projs"></ul><div class="soon7"><h3>Next 7 days</h3><ol class="ahead"></ol></div>`,
+  mount(el) { on(el, 'click', '.proj', b => { openId = b.closest('li').dataset.k; location.hash = 'work'; }); wireTasks(el); },
   update(el) {
-    const { carried } = workDay(store.S, today()); setText($('.sum', el), `${summary()}${carried.length ? ` ${carried.length === 1 ? 'One is' : `${carried.length} are`} carried over.` : ''}`);
+    const T = today(), { tasks, carried } = workDay(store.S, T); paintToday(el, tasks, carried, CARRY); $('.free', el).hidden = tasks.length > 0; const extra = carried.length - CARRY; $('.rest-of', el).hidden = extra < 1; setText($('.rest-of', el), `${extra} more on the Work page`);
+    setText($('.sum', el), `${summary()}${carried.length ? ` ${carried.length === 1 ? 'One is' : `${carried.length} are`} carried over.` : ''}`);
     keyed($('.projs', el), projects().filter(p => !finished(store.S, p)).slice(0, 4), p => p.id, projRow, paintProj);
     const a = workAhead(store.S, today()).slice(0, 3); $('.soon7', el).hidden = !a.length; $('.ahead', el).innerHTML = a.map(aheadRow).join('');
   },
@@ -40,7 +54,7 @@ export const work = {
 /* The page */
 export const page = {
   html: bar => `<header class="head"><h1 class="title"><b>Work</b></h1><p class="sum big"></p><div class="side">${bar}</div></header>
-    <div class="work-grid"><div class="col"><section class="box" id="w-today" aria-label="Today at work"><h2>Today</h2><ol class="meets"></ol><ol class="tasks due"></ol><p class="none free">Nothing due today.</p><form class="new"><button class="tick" aria-label="Add work task">${icon('add')}</button><input name="t" placeholder="Add a work task" autocomplete="off" enterkeyhint="done" aria-label="Add a work task"></form>
+    <div class="work-grid"><div class="col"><section class="box" id="w-today" aria-label="Today at work"><h2 class="when">Today, <span></span></h2><ol class="meets"></ol><ol class="tasks due"></ol><p class="none free">Nothing due today.</p><form class="new"><button class="tick" aria-label="Add work task">${icon('add')}</button><input name="t" placeholder="Add a work task" autocomplete="off" enterkeyhint="done" aria-label="Add a work task"></form>
       <div class="slip"><header><h3>Carried over</h3><button class="link" data-all>Move all to today</button></header><ol class="tasks carried"></ol></div></section>
       <section class="box flat" id="w-ahead" aria-label="Next 7 days"><header><h2>Next 7 days</h2><button class="link" data-meet>Add meeting</button></header><ol class="ahead"></ol><p class="none">A clear week ahead.</p></section>
       <section class="box flat" id="w-rep" aria-label="What repeats"><header><h2>What repeats</h2><button class="link" data-newr>Add</button></header><ul class="reps"></ul><p class="none">Nothing yet. Add a job that comes back, and its days fill in by themselves.</p></section></div>
@@ -49,22 +63,19 @@ export const page = {
   mount(el) {
     const add = (sel, more) => $(sel, el).addEventListener('submit', e => { e.preventDefault(); const i = e.target.t, v = i.value.trim(); if (!v) return i.focus(); addTask({ text: v, cal: 'work', ...more() }); i.value = ''; });
     add('#w-today .new', () => ({})); add('#w-proj .new', () => ({ date: null, project: current().id }));
-    on(el, 'click', '.tasks .tick', b => flipTask(b.closest('li').dataset.k)); on(el, 'click', '.tasks .txt', b => editTask(b.closest('li').dataset.k)); on(el, 'click', '.up', openAhead); on(el, 'click', '.meet', b => editEvent(b.dataset.id));
+    wireTasks(el); on(el, 'click', '.meet', b => editEvent(b.dataset.id));
     on(el, 'click', '.rep', b => editRepeat(b.dataset.id)); $('[data-newr]', el).onclick = () => editRepeat(); $('[data-more]', el).onclick = () => { allOf = allOf === current().id ? null : current().id; this.update(el); };
     on(el, 'click', '.proj', b => { this.flush(el); openId = b.closest('li').dataset.k; this.update(el); if (matchMedia('(max-width: 899px)').matches) $('#w-proj', el).scrollIntoView({ block: 'start', behavior: 'smooth' }); });
-    on(el, 'click', '[data-now]', b => { const id = b.closest('li').dataset.k, back = commit(S => S.tasks.find(t => t.id === id).date = today()); toast('Moved to today.', back); });
-    on(el, 'click', '[data-all]', () => { const ids = workDay(store.S, today()).carried.map(t => t.id), back = commit(S => S.tasks.forEach(t => { if (ids.includes(t.id)) t.date = today(); })); toast('All on today now.', back); });
     $('[data-meet]', el).onclick = () => editEvent(null, { cal: 'work', start: 600, end: 660 }); $('[data-newp]', el).onclick = () => editProject(null, id => { openId = id; }); $('[data-editp]', el).onclick = () => editProject(current().id);
     const n = $('.notes textarea', el); n.addEventListener('input', () => { n.dataset.dirty = 1; clearTimeout(noteT); noteT = setTimeout(() => this.flush(el), 600); }); n.addEventListener('blur', () => this.flush(el)); addEventListener('pagehide', () => this.flush(el));
   },
   // A note saves a moment after the typing stops, on the project it was typed for.
   flush(el) { clearTimeout(noteT); const n = $('.notes textarea', el); if (!n.dataset.dirty) return; delete n.dataset.dirty; const id = n.dataset.p, v = n.value; if (store.S.projects.some(p => p.id === id)) commit(S => S.projects.find(p => p.id === id).note = v); },
   update(el) {
-    const S = store.S, T = today(), { events, tasks, carried } = workDay(S, T), now = nowMin(), name = t => S.projects.find(p => p.id === t.project)?.name || '';
+    const S = store.S, T = today(), { events, tasks, carried } = workDay(S, T), now = nowMin();
     setText($('.sum', el), summary());
     $('.meets', el).innerHTML = events.map(e => `<li><button class="meet ${e.end <= now ? 'past' : ''}" data-id="${e.id}"><b>${clock(e.start)}</b><span>${esc(e.title)}</span><small>${e.end <= now ? 'Over' : e.start <= now ? 'On now' : esc(e.place)}</small></button></li>`).join('');
-    keyed($('.due', el), tasks, t => t.id, row, (li, t) => paint(li, { ...t, cal: '', note: [name(t), t.memo].filter(Boolean).join(', ') })); $('.free', el).hidden = events.length + tasks.length > 0;
-    $('.slip', el).hidden = !carried.length; $('[data-all]', el).hidden = carried.length < 2; keyed($('.carried', el), carried, t => t.id, () => row().replace('</li>', '<button class="btn" data-now>Do today</button></li>'), (li, t) => paint(li, { ...t, cal: '', note: `From ${near(t.date, T)}` }));
+    paintToday(el, tasks, carried); $('.free', el).hidden = events.length + tasks.length > 0;
     const a = workAhead(S, T); $('#w-ahead .ahead', el).innerHTML = a.map(aheadRow).join(''); $('#w-ahead .none', el).hidden = a.length > 0;
     const R = [...S.repeats].map(r => [r, nextDate(r, T)]).sort((a, b) => (a[1] || '9').localeCompare(b[1] || '9')); $('#w-rep .none', el).hidden = R.length > 0; $('.reps', el).innerHTML = R.map(([r, d]) => `<li><button class="rep" data-id="${esc(r.id)}"><span><b>${esc(r.name)}</b><small>${rule(r)}</small></span><em>${d ? `Next ${near(d, T)}` : ''}</em></button></li>`).join('');
     const P = projects(), p = current(); $('#w-list .none', el).hidden = P.length > 0; keyed($('#w-list .projs', el), P, x => x.id, projRow, (li, x) => { paintProj(li, x); $('.proj', li).setAttribute('aria-pressed', x.id === p?.id); });
