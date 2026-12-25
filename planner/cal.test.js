@@ -102,3 +102,7 @@ test('my list keeps personal things without a date, and done ones for two weeks'
   const t = (id, more) => ({ id, text: id, cal: 'home', date: null, done: null, ord: 1, ...more }), S = make({ pills: [], habits: [], tasks: [t('a'), t('b', { mine: true, date: add(T, 1), ord: 2 }), t('c', { date: T }), t('d', { cal: 'work' }), t('e', { mine: true, date: T, done: add(T, -1) }), t('f', { mine: true, date: T, done: add(T, -20) })] });
   assert.deepEqual(myList(S, T).map(x => x.id), ['a', 'b', 'e']); const p = parse('Learn pottery someday', S, T); assert.deepEqual([p.to, p.mine, p.date, p.text], ['task', true, null, 'Learn pottery']);
 });
+test('wedding days: the day leads its leave, and the leave is not counted as an event', () => {
+  const S = make({ events: [{ id: 'l', title: 'Leave', cal: 'work', look: 'wedding', date: T, until: add(T, 2), start: null }, { id: 'w', title: 'The day', cal: 'home', look: 'wedding', date: add(T, 1), start: null }] });
+  assert.deepEqual(spread(S, T, add(T, 2), T).get(add(T, 1)).filter(x => x.kind === 'event').map(x => x.id), ['w', 'l']); assert.deepEqual(tally(S, T.slice(0, 7), T, 0, { work: true, home: true }).next.map(x => x.id), ['w']);
+});

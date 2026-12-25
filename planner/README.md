@@ -8,6 +8,6 @@ A personal planner. Plain web files, nothing to build, nothing to pay for. So fa
 - Rules (head shower, streaks, what's next): `js/logic.js`. Work that comes back every month: `js/repeat.js`. Quick add: `js/parse.js`. Tests: `npm test`.
 - `js/jobs.js` holds the jobs under Work: one main job and any freelance. Finishing a job hides its open work without deleting it.
 - The Calendar page: `js/cal.js` decides what falls on which day, `js/calendar.js` draws the day, week, month and year, `css/calendar.css` styles them.
-- Holidays: `js/feast.js` knows them by name and holds a drawing for each. An all-day event called “Holi” or “Diwali” gets one by itself; any other can be given one under “On the pinned week it is”.
+- Holidays: `js/feast.js` knows them by name and holds a drawing for each. An all-day event called “Holi” or “Diwali” gets one by itself; any other can be given one under “On the pinned week it is”. The look “My wedding, with garlands” dresses the wedding day and its leave.
 - My list on Today: personal tasks kept in sight, dated or not (`mine`). A task with `from` runs over several days. When it follows Today’s list, the two share a column (`layout()` in `js/app.js`).
 - Each box on Today is one object with `html`, `mount` and `update`: `js/body.js`, `js/life.js`, `js/work.js`, `js/plan.js`, `js/month.js`.

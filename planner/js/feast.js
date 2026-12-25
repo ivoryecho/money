@@ -7,7 +7,16 @@ const petals = (n, r, w, cls = 'fire') => turn(n, a => `<path class="${cls}" tra
 const burst = (x, y, n, a, b) => `<g transform="translate(${x} ${y})">${turn(n, (d, i) => `<path transform="rotate(${d})" d="M0 ${-a}V${i % 2 ? -b * .72 : -b}"/>${i % 2 ? '' : `<circle class="fire" transform="rotate(${d})" cx="0" cy="${-b - 3.5}" r="1.900"/>`}`)}</g>`;
 const flag = body => `<path d="M14 6v54M9 60h10"/><circle class="solid" cx="14" cy="5" r="1.500"/>${body}`;
 const crescent = (x, y, r, fill) => `<path class="${fill}" transform="translate(${x} ${y}) rotate(-28)" d="M${r * .35} ${-r * .94}A${r} ${r} 0 1 0 ${r * .35} ${r * .94}A${r * .78} ${r * .78} 0 1 1 ${r * .35} ${-r * .94}z"/>`;
+const marigold = (x, y, s, cls) => `<g transform="translate(${x} ${y}) scale(${s})">${petals(11, 17, 7, cls)}<g transform="scale(.5)">${petals(8, 17, 8, cls === 'gold' ? 'fire' : 'gold')}</g></g>`;
 const PIC = {
+  // a canopy with drapes and garlands, and the fire in the middle
+  mandap: `<path class="paper" d="M3 59h58v3H3zM8 55h48v4H8z"/><path class="paper" d="M11 55V25h4.500v30zM48.500 55V25H53v30z"/><path class="fire" d="M7 25Q14 11 32 8q18 3 25 17z"/><path class="hair" d="M32 8q-9 7-10 17M32 8q9 7 10 17"/><path class="gold" d="M32 1l2.500 4-2.500 3-2.500-3z"/><path class="paper" d="M15.500 25h8q0 14-8 20zM48.500 25h-8q0 14 8 20z"/><path class="hair" d="M7 25h50"/>${[[8, 27], [14, 30.5], [20, 32.6], [26, 33.6], [32, 34], [38, 33.6], [44, 32.6], [50, 30.5], [56, 27]].map(([x, y], i) => `<circle class="${i % 2 ? 'fire' : 'gold'}" cx="${x}" cy="${y}" r="2.700"/>`).join('')}<path class="paper" d="M25 49h14l-2 6H27z"/><g transform="translate(32 44) scale(.8)">${FLAME}</g>`,
+  // three marigolds and their leaves
+  flowers: `<path class="leaf" d="M32 40Q14 38 6 52q16 6 26-12zM32 40q18-2 26 12-16 6-26-12zM32 38Q22 20 32 5q10 15 0 33z"/>${marigold(18, 28, .85, 'gold')}${marigold(46, 28, .85, 'fire')}${marigold(32, 42, 1, 'gold')}`,
+  // two rings
+  rings: '<circle class="gold" cx="23" cy="38" r="18"/><circle class="gold" cx="42" cy="38" r="18"/><circle class="open" cx="23" cy="38" r="12.500"/><circle class="open" cx="42" cy="38" r="12.500"/><path d="M34.200 23.500a18 18 0 0 1 0 29M30.800 23.500"/><path class="fire" d="M23 19l-8-7 3.500-6h9L31 12z"/><path class="hair" d="M15 12h16M20 12l3 7 3-7"/>',
+  // a lotus on the water
+  lotus: '<path class="paper" d="M32 48Q10 48 4 28q14 0 28 20zM32 48q22 0 28-20-14 0-28 20z"/><path class="fire" d="M32 48Q14 38 16 17q14 8 16 31zM32 48q18-10 16-31-14 8-16 31z"/><path class="gold" d="M32 48Q20 28 32 8q12 20 0 40z"/><path class="hair" d="M8 55q6-4 12 0t12 0 12 0 12 0M20 60q6-3 12 0t12 0"/>',
   // fireworks
   newyear: burst(25, 25, 12, 5, 16) + burst(48, 43, 8, 3, 8.500) + '<path class="hair" d="M25 47q0 8-3 13M48 57q0 3-1 5"/>',
   // a kite with bows on its tail
@@ -57,3 +66,8 @@ const flat = s => s.toLowerCase().trim();
 // Only a title that is the day itself counts, so “New Year’s with friends” stays a plan.
 export const isFeast = title => DAYS.some(([, r]) => new RegExp(`^(?:${r.source})$`).test(flat(title)));
 export const feast = title => svg(64, 64, PIC[(DAYS.find(([, r]) => r.test(flat(title))) || ['flags'])[0]], 'feast');
+// The wedding: the canopy on the day itself, and a different picture for each day of leave around it.
+const WED = ['flowers', 'rings', 'lotus', 'lamp', 'marigold'];
+export const wedding = x => svg(64, 64, PIC[x.len ? WED[x.part % WED.length] : 'mandap'], 'feast');
+// A garland that hangs across a day. It is highest at both edges, so neighbouring days join into one long string.
+export const garland = (n = 15, swags = 1) => { const y = f => { f = f * swags % 1; return 3 + 56 * f * (1 - f); }; return `<svg class="garland feast" aria-hidden="true">${Array.from({ length: n * swags }, (_, i) => { const f = (i + .5) / (n * swags); return `<svg x="${(f * 100).toFixed(2)}%" y="${y(f).toFixed(1)}" overflow="visible">${i % 3 === 1 ? '<path class="leaf" d="M0 4q-6 8 0 17 6-9 0-17z"/>' : ''}${marigold(0, 0, .52, i % 2 ? 'fire' : 'gold')}</svg>`; }).join('')}</svg>`; };
