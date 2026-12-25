@@ -9,7 +9,7 @@ import { band } from './bands.js';
 import { icon, STAR } from './ink.js';
 import { $, $$, esc, on, calm, keyed, setText, seg, sheet, closeSheet, toast, field } from './ui.js';
 const S_ = () => store.S, T = today, get = (id, S = S_()) => S.shows.find(x => x.id === id), cap = s => s.replace(/^./, c => c.toUpperCase());
-let root = null, cur = null, lead = null, kind = 'all', q = '', pend = null, wide = null, every = false, look = null, popT, popFor = null;
+let root = null, cur = null, lead = null, kind = 'all', q = '', pend = null, wide = null, every = false, look = null, popT, showT, popFor = null;
 const face = x => x.pic ? picture(x) : scene(sceneOf(x)), faceKey = x => x.pic ? `${x.pic.slice(-40)}${(x.picTall || '').slice(-40)}${x.focus ?? ''}${JSON.stringify(x.crop || '')}` : sceneOf(x), pics = x => x.pic ? x.wide ? 'pic wide' : 'pic' : '';
 // Far enough ahead that the year needs saying.
 const near = (d, t) => diff(t, d) > 150 ? `${short(d)} ${d.slice(0, 4)}` : soonDay(d, t);
@@ -92,19 +92,21 @@ function acts(x) {
 function bill(el) {
   const S = S_(), t = T(), pool = { shows: S.shows.filter(x => kind === 'all' || x.kind === kind) }, x = pool.shows.find(y => y.id === lead) || featured(pool, t), b = $('.nf-bill', el); b.hidden = !!q.trim(); lead = x?.id || null; el.classList.toggle('nf-find', !!q.trim()); b.classList.toggle('none', !x);
   const key = x ? JSON.stringify([x, t]) : `none${kind}`; if (b.dataset.key === key) return; b.dataset.key = key; b.dataset.id = x?.id || '';
-  const art = $('.nf-art', b), k = x ? `${x.id}${faceKey(x)}${tintOf(x)}` : ''; if (art.dataset.k !== k) { art.dataset.k = k; art.className = `nf-art ${x ? `c-${tintOf(x)} ${pics(x)}` : ''}`; art.innerHTML = x ? `<div>${face(x)}</div>` : ''; if (!calm()) art.firstChild?.animate([{ opacity: 0, transform: 'scale(1.05)' }, { opacity: 1, transform: 'none' }], { duration: 600, easing: 'cubic-bezier(.2,.8,.25,1)' }); }
+  const art = $('.nf-art:not(.was)', b), k = x ? `${x.id}${faceKey(x)}${tintOf(x)}` : ''; if (art.dataset.k !== k) { $$('.was', b).forEach(o => o.remove()); if (!calm() && art.firstChild) { const old = art.cloneNode(true); old.classList.add('was'); art.before(old); art.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: 'ease-out' }).finished.catch(() => {}).then(() => old.remove()); } art.dataset.k = k; art.className = `nf-art ${x ? `c-${tintOf(x)} ${pics(x)}` : ''}`; art.innerHTML = x ? `<div>${face(x)}</div>` : ''; if (!calm()) art.firstChild?.animate([{ transform: 'scale(1.05)' }, { transform: 'none' }], { duration: 600, easing: 'cubic-bezier(.2,.8,.25,1)' }); }
   $('.nf-say', b).innerHTML = x ? `<p class="nf-status ${waiting(x, t) ? 'fresh' : ''}">${esc(cap(status(x, t)))}</p><h2 class="${size(x.title)}">${esc(x.title)}</h2><p class="nf-facts">${facts(x)}</p>${x.about || x.review ? `<p class="nf-about">${esc(x.state === 'done' && x.review || x.about)}</p>` : ''}<div class="nf-acts">${acts(x).slice(0, 2).join('')}<button class="btn" data-more>${icon('info')}More</button></div>`
     : `<h2 class="m">What shall we watch?</h2><p class="nf-about">Add something you’re watching, something you mean to, or something you loved.</p><div class="nf-acts"><button class="btn" data-add>${icon('add')}Add a title</button></div>`;
 }
+// The banner shows whichever title I rest on in Continue watching, and stays with the last one.
+function show(id) { if (id === lead || D().open || !get(id)) return; lead = id; bill(root); if (!calm()) $('.nf-say', root).animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.25,1)' }); }
 // Leave it to chance: a few flicks through what is up next, and it stops on one.
 async function surprise() {
-  const l = rowOf(S_(), 'next', { kind }, T()), rest = l.filter(x => x.id !== $('.nf-bill', root).dataset.id); if (!rest.length) return; const x = rest[Math.floor(Math.random() * rest.length)], art = $('.nf-art', root); scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' });
+  const l = rowOf(S_(), 'next', { kind }, T()), rest = l.filter(x => x.id !== $('.nf-bill', root).dataset.id); if (!rest.length) return; const x = rest[Math.floor(Math.random() * rest.length)], art = $('.nf-art:not(.was)', root); scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' });
   if (!calm()) for (let i = 0; i < 6; i++) { const y = l[i % l.length]; art.className = `nf-art c-${tintOf(y)} ${pics(y)}`; art.innerHTML = `<div>${face(y)}</div>`; setText($('.nf-say h2', root), y.title); art.dataset.k = ''; await new Promise(r => setTimeout(r, 90 + i * 28)); }
   lead = x.id; $('.nf-bill', root).dataset.key = ''; bill(root); toast(`${x.title}, then?`);
 }
 
 /* Resting on a card makes it grow, with the quick things underneath */
-function unpop() { clearTimeout(popT); popFor = null; const p = root && $('.nf-pop', root); if (p) { p.hidden = true; p.innerHTML = ''; } }
+function unpop() { clearTimeout(popT); clearTimeout(showT); popFor = null; const p = root && $('.nf-pop', root); if (p) { p.hidden = true; p.innerHTML = ''; } }
 function grow(card, x) {
   const p = $('.nf-pop', root), t = T(), c = card.getBoundingClientRect(), v = root.getBoundingClientRect(), w = Math.max(320, c.width * 1.32), left = Math.max(8 + 84, Math.min(innerWidth - w - 24, c.left + c.width / 2 - w / 2)); popFor = x.id; p.dataset.id = x.id;
   const quick = x.state === 'now' ? (serial(x) ? `<button class="round" data-one aria-label="Watched episode ${x.ep + 1}" title="Watched episode ${x.ep + 1}">${icon('tick')}</button>` : `<button class="round" data-fin aria-label="Finished it" title="Finished it">${icon('tick')}</button>`) : x.state === 'next' ? `${serial(x) ? `<button class="round" data-start aria-label="Start watching" title="Start watching">${icon('add')}</button>` : x.out > t ? '' : `<button class="round" data-fin aria-label="Watched it" title="Watched it">${icon('tick')}</button>`}<button class="round" data-day aria-label="Pick a day" title="Pick a day">${icon('calendar')}</button>` : '', url = playAt(x);
@@ -194,7 +196,8 @@ export const page = {
     on(el, 'click', '.nf-card', b => more(b.closest('li').dataset.k, b.getBoundingClientRect())); on(el, 'click', '[data-more]', b => more(b.closest('[data-id]').dataset.id, b.closest('.nf-pop')?.getBoundingClientRect())); on(el, 'click', '[data-add]', () => { cur = null; edit(null); }); on(el, 'click', '[data-luck]', surprise); on(el, 'click', '[data-choose]', choose); on(el, 'click', '[data-only]', () => { $('[name=tvkind][value=anime]', el).click(); scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); });
     on(el, 'change', '[name=tvkind]', i => { kind = i.value; lead = null; page.update(el); }); $('input[type=search]', el).oninput = e => { q = e.target.value; page.update(el); };
     if (matchMedia('(hover: hover) and (min-width: 700px)').matches) {
-      el.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const c = e.target.closest('.nf-card'); if (!c) { if (!e.target.closest('.nf-pop')) clearTimeout(popT); return; } if (c.closest('[data-row=top]')) return; clearTimeout(popT); const id = c.closest('li').dataset.k; popT = setTimeout(() => { const x = get(id); if (x && c.isConnected && !D().open) grow(c, x); }, 380); });
+      el.addEventListener('focusin', e => { const c = e.target.closest('[data-row=now] .nf-card'); if (c && c.matches(':focus-visible')) show(c.closest('li').dataset.k); });
+      el.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const c = e.target.closest('.nf-card'); if (!c) { if (!e.target.closest('.nf-pop')) { clearTimeout(popT); clearTimeout(showT); } return; } if (c.closest('[data-row=top]')) return; clearTimeout(popT); clearTimeout(showT); const id = c.closest('li').dataset.k; if (c.closest('[data-row=now]')) showT = setTimeout(() => show(id), 140); popT = setTimeout(() => { const x = get(id); if (x && c.isConnected && !D().open) grow(c, x); }, 380); });
       $('.nf-pop', el).addEventListener('pointerleave', unpop); addEventListener('wheel', () => { if (popFor) unpop(); }, { passive: true }); addEventListener('keydown', e => { if (e.key === 'Escape' && popFor) unpop(); });
     }
   },

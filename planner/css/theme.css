@@ -49,9 +49,9 @@
   --dusk-mid: #6A3520;
   --dusk-low: #8E3D18;
   --dusk-far: #54291A;
-  --wind-high: #25323A;   /* the sky behind Home of anime */
-  --wind-mid: #2D434B;
-  --wind-low: #375860;
+  --wind-high: #E9DFCD;   /* the sky behind Home of anime */
+  --wind-mid: #F1E8D8;
+  --wind-low: #DCCDB4;
 
   --lift: 0 1px 0 #fff inset, 0 1px 2px rgba(92, 66, 36, .22), 0 5px 12px -3px rgba(92, 66, 36, .26);
   --press: 0 2px 5px rgba(92, 66, 36, .28) inset;
