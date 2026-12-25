@@ -120,7 +120,7 @@ export const pills = {
 };
 
 /* Mood and energy: two taps, morning and again at night. */
-const MOOD = ['Rough', 'Low', 'Okay', 'Good', 'Lovely'], ENERGY = ['Empty', 'Low', 'Steady', 'Bright', 'Buzzing'];
+export const MOOD = ['Rough', 'Low', 'Okay', 'Good', 'Lovely']; const ENERGY = ['Empty', 'Low', 'Steady', 'Bright', 'Buzzing'];
 export const mood = {
   id: 'mood', name: 'Mood', part: null,
   html: () => `<header><h2>Mood</h2>${seg('part', [['am', 'Morning'], ['pm', 'Night']], nowMin() >= 1080 ? 'pm' : 'am')}</header><p class="said" data-said="0"></p><div class="pick" data-set="0" role="group" aria-label="Mood">${MOOD.map((n, i) => `<button data-i="${i}" aria-label="${n}">${face(i)}</button>`).join('')}</div><p class="said" data-said="1"></p><div class="pick en" data-set="1" role="group" aria-label="Energy">${ENERGY.map((n, i) => `<button data-i="${i}" aria-label="${n} energy">${energy(i)}</button>`).join('')}</div><ol class="moods"></ol>`,

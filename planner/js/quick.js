@@ -1,7 +1,7 @@
 // Quick add: type normally, one thought per line. It says where each went, with an undo.
 import { store, commit, today, uid, openDay } from './store.js';
 import { parse, describe } from './parse.js';
-import { flipDay, setCare } from './logic.js';
+import { flipDay, setCare, needed, again, cycle } from './logic.js';
 import { nowMin } from './dates.js';
 import { icon } from './ink.js';
 import { $, $$, esc, on, sheet } from './ui.js';
@@ -17,7 +17,9 @@ function put(p) {
   if (p.to === 'hair') { const d = p.date || T, had = store.S.hair.log.includes(d); commit(S => { if (!had) S.hair.log = [...S.hair.log, d].sort(); }); return S => { if (!had) S.hair.log = S.hair.log.filter(x => x !== d); }; }
   if (p.to === 'iron' || p.to === 'serum') { const k = p.to, d = p.date || T, had = store.S.hair[k].includes(d); if (!had) commit(S => S.hair[k] = flipDay(S.hair[k], d)); return S => { if (!had) S.hair[k] = S.hair[k].filter(x => x !== d); }; }
   if (p.to === 'parlour') { const d = p.date || T, fresh = p.kinds.filter(k => !store.S.parlour[k].includes(d)); commit(S => fresh.forEach(k => S.parlour[k] = flipDay(S.parlour[k], d))); return S => fresh.forEach(k => S.parlour[k] = S.parlour[k].filter(x => x !== d)); }
-  if (p.to === 'care') { const was = store.S.days[T]?.care?.[p.part]?.ids || []; commit(S => setCare(D(S), S.care[p.part], p.part, [...new Set([...was, ...S.care[p.part].filter(s => !s.loose).map(s => s.id)])])); return S => setCare(D(S), S.care[p.part], p.part, was); }
+  if (p.to === 'again') { const s = store.S.care[p.part].find(x => x.id === p.id); commit(S => again(S, D(S), s, 1, p.part)); return S => again(S, D(S), s, -1, p.part); }
+  if (p.to === 'period') { const d = p.date || T, id = uid(), was = JSON.stringify(store.S.period); commit(S => { const c = cycle(S, d); if (p.end) { if (c.last && !c.last.end) c.last.end = d; } else if (!c.on && !S.period.some(x => x.start <= d && (x.end || x.start) >= d)) S.period.push({ id, start: d, end: null }); }); return S => S.period = JSON.parse(was); }
+  if (p.to === 'care') { const was = store.S.days[T]?.care?.[p.part]?.ids || []; commit(S => setCare(D(S), S.care[p.part], p.part, [...new Set([...was, ...needed(S.care[p.part], D(S)).map(s => s.id)])])); return S => setCare(D(S), S.care[p.part], p.part, was); }
   if (p.to === 'buy') { const add = p.items.map(text => ({ id: uid(), text, done: null })); commit(S => S.buy.push(...add)); return without('buy', add.map(x => x.id)); }
   const id = uid();
   if (p.to === 'money') { commit(S => { S.money.spends.push({ id, title: p.title, amt: p.amt, date: T }); if (S.money.safe != null) S.money.safe -= p.amt; }); return S => { const i = S.money.spends.findIndex(x => x.id === id); if (i < 0) return; S.money.spends.splice(i, 1); if (S.money.safe != null) S.money.safe += p.amt; }; }

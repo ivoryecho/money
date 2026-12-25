@@ -9,6 +9,7 @@ import { money, coming, trip } from './life.js';
 import { list, mine, habits, listCount } from './plan.js';
 import { work, page as workPage } from './work.js';
 import { care, page as carePage } from './care.js';
+import { period } from './cycle.js';
 import { month } from './month.js';
 import { page as calPage } from './calendar.js';
 import { spread } from './cal.js';
@@ -16,7 +17,7 @@ import { feast, wedding, isBig } from './feast.js';
 import { bar, mountBar, empty } from './quick.js';
 import { icon, compass, ring } from './ink.js';
 import { $, $$, on, calm, sheet, closeSheet, wireSheet, toast, hideToast, sortable, setText, field } from './ui.js';
-const BOX = Object.fromEntries([sleep, water, pills, mood, money, coming, trip, list, mine, work, habits, month, care].map(b => [b.id, b]));
+const BOX = Object.fromEntries([sleep, water, pills, mood, money, coming, trip, list, mine, work, habits, month, care, period].map(b => [b.id, b]));
 let day = null; const live = new Map();
 
 const railBtn = (act, name, cls = '') => `<button data-act="${act}" class="${cls}" >${icon(act)}<span>${name}</span></button>`;
@@ -35,6 +36,7 @@ function build() {
   line.mount($('#v-today')); mountBar($('#v-today')); mountBar($('#v-work')); workPage.mount($('#v-work')); mountBar($('#v-care')); carePage.mount($('#v-care')); mountBar($('#v-calendar')); calPage.mount($('#v-calendar')); layout(); show(); update();
   $('.foot').addEventListener('click', e => { if (e.target.closest('button')) clearAll(); });
 }
+function make(id, into) { const b = BOX[id], el = document.createElement('section'); el.className = `box ${b.cls || ''}`; el.id = id; el.setAttribute('aria-label', b.name); el.innerHTML = b.html(); live.set(id, el); into.append(el); b.mount(el); b.update(el); return el; }
 function layout() {
   const wrap = $('.boxes'), want = store.S.boxes.filter(b => b.on && BOX[b.id]).map(b => b.id);
   for (const [id, el] of live) if (!want.includes(id)) { el.remove(); live.delete(id); }
@@ -42,7 +44,7 @@ function layout() {
   const at = want.indexOf('list'), pair = at >= 0 && [want[at + 1], want[at + 1] === 'work' && want[at + 2]].includes('mine'); let stack = $('.stack', wrap);
   if (pair && !stack) { stack = document.createElement('div'); stack.className = 'stack'; wrap.append(stack); }
   const rows = pair ? want.filter(id => id !== 'mine') : want; if (pair) stack.style.order = at;
-  want.forEach((id, i) => { let el = live.get(id); const b = BOX[id]; if (!el) { el = document.createElement('section'); el.className = `box ${b.cls || ''}`; el.id = id; el.setAttribute('aria-label', b.name); el.innerHTML = b.html(); live.set(id, el); wrap.append(el); b.mount(el); b.update(el); } el.style.order = i; });
+  want.forEach((id, i) => { let el = live.get(id); if (!el) el = make(id, wrap); el.style.order = i; });
   if (pair) for (const [k, id] of ['list', 'mine'].entries()) if (stack.children[k] !== live.get(id)) stack.insertBefore(live.get(id), stack.children[k] || null);
   rows.forEach((id, i) => { const el = pair && id === 'list' ? stack : live.get(id); if (wrap.children[i] !== el) wrap.insertBefore(el, wrap.children[i] || null); }); if (!pair) stack?.remove();
 }
@@ -50,7 +52,7 @@ const view = () => ({ '#work': 'work', '#calendar': 'calendar', '#care': 'care' 
 const go = v => view() === v ? scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }) : location.hash = v;
 function show() { const v = view(); line.hidePeek(); calPage.hide(); for (const x of ['today', 'calendar', 'work', 'care']) $(`#v-${x}`).hidden = x !== v; $$('[data-act]').forEach(b => b.dataset.act === v || b.dataset.act === 'more' && v === 'care' ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); }
 function update() {
-  if (day !== today()) return build(); if (view() === 'work') return workPage.update($('#v-work')); if (view() === 'calendar') return calPage.update($('#v-calendar')); if (view() === 'care') return carePage.update($('#v-care')); layout(); for (const [id, el] of live) BOX[id].update(el); line.update(); rings(); const now = spread(store.S, day, day, day).get(day), h = now.find(isBig) || now.find(x => x.look === 'holiday' || x.look === 'wedding'), was = $('.h-name').textContent; if (was !== (h?.title || '')) { $('.h-name').textContent = h?.title || ''; $('.h-feast').innerHTML = !h ? '' : h.look === 'wedding' ? wedding(h) : feast(h.title); }
+  if (day !== today()) return build(); if (view() === 'work') return workPage.update($('#v-work')); if (view() === 'calendar') return calPage.update($('#v-calendar')); if (view() === 'care') { const el = $('#v-care'), mine = ['sleep', 'water', 'mood', 'cycle']; carePage.borrow(el, id => live.get(id) || make(id, el)); for (const id of mine) BOX[id].update(live.get(id)); return carePage.update(el); } layout(); for (const [id, el] of live) BOX[id].update(el); line.update(); rings(); const now = spread(store.S, day, day, day).get(day), h = now.find(isBig) || now.find(x => x.look === 'holiday' || x.look === 'wedding'), was = $('.h-name').textContent; if (was !== (h?.title || '')) { $('.h-name').textContent = h?.title || ''; $('.h-feast').innerHTML = !h ? '' : h.look === 'wedding' ? wedding(h) : feast(h.title); }
   $('.foot').innerHTML = store.S.sample ? '<p>The days here are made up, so you can feel the page.</p><button class="btn">Clear the made-up days</button>' : '';
 }
 function rings() {

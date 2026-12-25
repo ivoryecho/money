@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { wash, care, setCare, flipDay, hair, hairNext, headline, yearlyNext, streak, rupees, padState, coming } from '../js/logic.js';
+import { setMakeup, again, timesOf, cycle, bleeds, wash, care, setCare, flipDay, hair, hairNext, headline, yearlyNext, streak, rupees, padState, coming } from '../js/logic.js';
 import { parse } from '../js/parse.js'; import { blank, sample } from '../js/sample.js';
 const T = '2026-12-25'; // a Friday
 const S = sample(T), p = s => parse(s, S, T);
@@ -90,4 +90,16 @@ test('quick add for self-care', () => {
 });
 test('taking a head shower back takes its serum too', () => {
   const s = blank(T); wash(s, T); s.hair.serum = [T]; assert.equal(hair(s, T).due, '2026-12-28'); wash(s, T); assert.deepEqual([s.hair.log, s.hair.serum], [[], []]);
+});
+test('make-up cleaner only counts on make-up days, and lip balm counts through the day', () => {
+  const s = blank(T), day = s.days[T] = {}; s.care.pm = [{ id: 'a', name: 'Face wash' }, { id: 'b', name: 'Make-up cleaner', how: 'makeup' }, { id: 'c', name: 'Lip balm', how: 'many' }]; s.care.am = [{ id: 'd', name: 'Lip balm', how: 'many' }];
+  setCare(day, s.care.pm, 'pm', ['a']); assert.equal(care(s, T, 'pm', T).of, 2); setMakeup(s, day, true); assert.equal(care(s, T, 'pm', T).of, 3); setCare(day, s.care.pm, 'pm', ['a', 'b']); setMakeup(s, day, false); assert.deepEqual(care(s, T, 'pm', T).ids, ['a']);
+  again(s, day, s.care.am[0], 1, 'am'); again(s, day, s.care.pm[2], 1, 'pm'); assert.equal(timesOf(day, s.care.am[0]), 2); assert.equal(care(s, T, 'pm', T).all, true); assert.equal(care(s, T, 'am', T).all, true);
+  again(s, day, s.care.am[0], -1, 'am'); again(s, day, s.care.am[0], -1, 'am'); assert.equal(care(s, T, 'am', T).n + care(s, T, 'pm', T).n, 1);
+});
+test('the period log guesses only from real gaps', () => {
+  const s = blank(T); assert.equal(cycle(s, T).last, null); s.period = [{ id: 'x', start: '2026-12-23', end: null }]; let c = cycle(s, T); assert.deepEqual([c.on, c.day, c.due], [true, 3, null]);
+  assert.equal(cycle(s, '2027-01-04').forgot, true); s.period.unshift({ id: 'w', start: '2026-11-24', end: '2026-11-28' }, { id: 'v', start: '2026-10-27', end: '2026-10-30' }); c = cycle(s, T); assert.deepEqual([c.len, c.due], [29, '2027-01-21']); // 28 and 29 days, so 28.5
+  assert.deepEqual(['2026-11-28', '2026-11-29', '2026-12-25', '2026-12-26'].map(d => bleeds(s, d, T)), [true, false, true, false]);
+  assert.deepEqual([p('period started').to, p('period started yesterday').date, p('period ended').end, p('my period').to], ['period', '2026-12-24', true, 'period']);
 });

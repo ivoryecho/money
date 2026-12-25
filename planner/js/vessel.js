@@ -1,6 +1,7 @@
 // What stands on the shelf: one ink drawing for each kind of thing. The name of a step picks its drawing, or it is chosen by hand.
 import { svg } from './ink.js';
 const DRAW = {
+  brush: ['M20 74H52L49 112Q48.500 117.500 43 117.500H29Q23.500 117.500 23 112z', '<path class="paper" d="M40 74L54 34L59 36L47 74z"/><path class="paper" d="M51.500 33L58 14Q59 11 62 12T64.500 16L58.500 35.500z"/><path d="M51.500 31L45 28.500L50.500 12.500L57.500 15"/><path class="hair" d="M48 28l5.500-15M50 30l5.500-16M27 82h18M28 87h10"/><path d="M20 74H52"/>'],
   pump: ['M22 58Q22 51 30 51H50Q58 51 58 58V112Q58 117.500 52 117.500H28Q22 117.500 22 112z', '<path class="paper" d="M34 51V43.500H46V51"/><path d="M40 43.500V32M46 25.500H31Q21.500 25.500 21.500 34M46 25.500Q50 25.500 50 29T46 32H31.500"/><path class="hair" d="M29 72h22M29 77h14M53 62v18"/>'],
   dropper: ['M26 72Q26 62 34 61H46Q54 62 54 72V112Q54 117.500 49 117.500H31Q26 117.500 26 112z', '<path class="paper" d="M32 61V50H48V61zM35 50V38Q35 29 40 29T45 38V50"/><path class="hair" d="M36 53v5M40 53v5M44 53v5M40 63V103M32 84h16M32 89h10"/>'],
   jar: ['M14 85H66V108Q66 117.500 56 117.500H24Q14 117.500 14 108z', '<path class="paper" d="M12 71.500Q40 69 68 71.500V85Q40 87.500 12 85z"/><path class="hair" d="M18 75v6M23 75v6.500M28 75v6.500M57 75v6.500M62 75v6M28 98h24M34 103h12"/>'],
@@ -18,10 +19,10 @@ export const PLACE = {
   pedi: '<path class="liq" d="M8 84H72L66 112Q65 117.500 59 117.500H21Q15 117.500 14 112z"/><path class="paper" d="M5 78H75V84H5z"/><path class="hair" d="M20 98q5-4 10 0t10 0 10 0 10 0M24 106q5-4 10 0t10 0 10 0"/><path class="paper" d="M46 78V58Q56 55 66 58V78z"/><path class="hair" d="M46 63Q56 60 66 63M46 67Q56 64 66 67"/><path class="dot" d="M20 68v.01M27 60v.01M33 69v.01"/>',
 };
 export const place = k => svg(80, 120, PLACE[k], 'vessel');
-const NAME = { pump: 'Pump', dropper: 'Dropper', jar: 'Jar', tube: 'Tube', sunny: 'Sunscreen', bottle: 'Bottle', spray: 'Spray', stick: 'Balm', sachet: 'Mask' };
+const NAME = { brush: 'Toothbrush', pump: 'Pump', dropper: 'Dropper', jar: 'Jar', tube: 'Tube', sunny: 'Sunscreen', bottle: 'Bottle', spray: 'Spray', stick: 'Balm', sachet: 'Mask' };
 export const KINDS = Object.keys(DRAW), kindName = k => NAME[k];
-const BY = [[/\b(spf|sun ?screen|sun ?block|sun)\b/, 'sunny'], [/\b(lip|balm|stick)\b/, 'stick'], [/\b(sheet mask|face mask|face pack|peel|sachet|patch(es)?)\b/, 'sachet'], [/\b(mist|spray|rose ?water)\b/, 'spray'], [/\b(serum|oil|drops|ampoule|vitamin|niacinamide|hyaluronic|retinol|retinal|acid|aha|bha|peptides?)\b/, 'dropper'],
-  [/\b(cleans\w*|face ?wash|wash|foam|lotion|shower gel)\b/, 'pump'], [/\b(eye|gel|ointment|spot|scrub|exfoliat\w*|tooth\w*)\b/, 'tube'], [/\b(cream|moisturi[sz]\w*|butter|mask|clay|night)\b/, 'jar']];
+const BY = [[/\b(brush|teeth|tooth\w*)\b/, 'brush'], [/\b(make ?-?up|micellar|toner)\b/, 'bottle'], [/\beye\b/, 'tube'], [/\b(spf|sun ?screen|sun ?block|sun)\b/, 'sunny'], [/\b(lip|balm|stick)\b/, 'stick'], [/\b(sheet mask|face mask|face pack|peel|sachet|patch(es)?)\b/, 'sachet'], [/\b(mist|spray|rose ?water)\b/, 'spray'], [/\b(serum|oil|drops|ampoule|vitamin|niacinamide|hyaluronic|retinol|retinal|acid|aha|bha|peptides?)\b/, 'dropper'],
+  [/\b(cleans\w*|face ?wash|wash|foam|lotion|shower gel)\b/, 'pump'], [/\b(gel|ointment|spot|scrub|exfoliat\w*)\b/, 'tube'], [/\b(cream|moisturi[sz]\w*|butter|mask|clay|night)\b/, 'jar']];
 export const kindOf = s => DRAW[s.draw] ? s.draw : BY.find(([r]) => r.test(String(s.name).toLowerCase()))?.[1] || 'bottle';
 export const vessel = kind => { const [body, rest] = DRAW[kind] || DRAW.bottle; return svg(80, 120, `<path class="liq" d="${body}"/>${rest}`, 'vessel'); };
 // The shower. The water runs when a head shower is ticked.

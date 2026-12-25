@@ -10,5 +10,6 @@ A personal planner. Plain web files, nothing to build, nothing to pay for. So fa
 - The Calendar page: `js/cal.js` decides what falls on which day, `js/calendar.js` draws the day, week, month and year, `css/calendar.css` styles them.
 - Holidays: `js/feast.js` knows them by name and holds a drawing for each. An all-day event called “Holi” or “Diwali” gets one by itself; any other can be given one under “On the pinned week it is”. The look “My wedding, with garlands” dresses the wedding day and its leave. Functions such as Mehendi or Reception find their drawing by name.
 - Self-care: `js/care.js` has the page and its box on Today, `js/vessel.js` draws a bottle, jar or tube for each step by its name, `css/care.css` styles them. The head shower rule is `hair()` in `js/logic.js`.
+- The period log: `js/cycle.js`, with the counting in `cycle()` in `js/logic.js`. It stays on Today and Self-care and never reaches the calendar. Sleep, water, mood and this box are the same boxes on both pages: they move to Self-care while it is open.
 - My list on Today: personal tasks kept in sight, dated or not (`mine`). A task with `from` runs over several days. When it follows Today’s list, the two share a column (`layout()` in `js/app.js`).
 - Each box on Today is one object with `html`, `mount` and `update`: `js/body.js`, `js/life.js`, `js/work.js`, `js/plan.js`, `js/month.js`.
