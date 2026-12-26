@@ -11,7 +11,7 @@ const DRINKS = [...[250, 500, 1000, 1200].map(ml => ({ id: `w${ml}`, name: 'Wate
 export const blank = today => ({
   v: 1, sample: false, settings: { ml: true, goal: 2000, start: 6, end: 24, hair: 3, steps: 8000, name: '', pic: null, hello: true, order: 2, calView: 'week', cals: { work: true, home: true } },
   boxes: BOXES.map(id => ({ id, on: true })), events: [], tasks: [], jobs: [{ id: 'main', name: 'Main job', main: true, done: null }], projects: [], repeats: [], made: [], buy: [], pills: [], drinks: DRINKS.map(d => ({ ...d })), habits: [{ id: 'read', name: 'I read today' }], days: {}, fit: {}, moves: [], secs: [['personal', 'Personal'], ['work', 'Work'], ['relations', 'Relations'], ['ideas', 'Ideas']].map(([id, name]) => ({ id, name })), notes: [], stickies: [], board: [], books: [], shows: [], dishes: [], meals: [], usual: [...USUAL], pantry: [...PANTRY], shop: [], learn: [], study: [], goals: [], wishes: [],
-  period: [], hair: { log: [], serum: [], iron: [] }, care: steps(), parlour: { facial: [], mani: [], pedi: [], hair: [] }, money: { safe: null, spends: [], bills: [] }, pad: ym(today), covers: {}, pins: [], weeks: {}, months: {},
+  period: [], hair: { log: [], serum: [], iron: [] }, care: steps(), parlour: { facial: [], mani: [], pedi: [], hair: [] }, money: { safe: null, spends: [], bills: [] }, pad: ym(today), covers: {}, pins: [], weeks: {}, months: {}, looks: {},
 });
 // Made-up things have these short ids. Anything else was added for real, and stays when the made-up days go.
 const MADE_UP = /^[tejrwsmbfgqvludi]\d+$/;

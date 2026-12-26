@@ -120,14 +120,17 @@ function planTrip(id) {
 }
 
 // Today: the medals I have won, small, newest first. Before the first one, the nearest ones on their way.
+// Small medals, for Today and for Looking back
+export const tiles = l => l.map(m => `<li><button data-medal="${esc(m.id)}" class="dr-${toneOf('medals', m)}" aria-label="${esc(m.name)}, ${m.soon ? figure('medals', m) : `${esc(m.say)}, ${stretch(m)}`}"><i>${scene('medals', m)}</i><b>${esc(m.name)}</b><small>${m.wait ? `From ${short(m.from)}` : m.soon ? figure('medals', m) : m.tier === 'week' ? short(m.at) : TIERS[m.tier][0]}</small></button></li>`).join('');
+export function openMedal(id) { pick.medals = id; turned = false; q = ''; if (root) $('.dr-find input', root).value = ''; location.hash = hashOf('medals'); }
 export const medalBox = {
   id: 'medals', name: 'Medals',
   html: () => `<header><h2>Medals</h2><a class="link" href="#dream/medals">See all</a></header><p class="none"></p><ul class="md"></ul>`,
-  mount(el) { on(el, 'click', '[data-medal]', b => { pick.medals = b.dataset.medal; turned = false; q = ''; if (root) $('.dr-find input', root).value = ''; location.hash = hashOf('medals'); }); },
+  mount(el) { on(el, 'click', '[data-medal]', b => openMedal(b.dataset.medal)); },
   update(el) {
     const S = S_(), won = medals(S, today()), l = (won.length ? won : reach(S, today()).filter(m => m.can && (m.count || m.wait))).slice(0, 5), p = $('.none', el), ul = $('.md', el), key = l.map(m => m.id + m.count).join('|');
     setText(p, won.length ? `${many(won.length, 'medal')} won.` : l.length ? `None won yet. ${l.length > 1 ? 'These are on their way' : 'This one is on its way'}.` : 'None won yet. Five complete days in a week earn the first.');
-    if (ul.dataset.key === key) return; ul.dataset.key = key; ul.innerHTML = l.map(m => `<li><button data-medal="${esc(m.id)}" class="dr-${toneOf('medals', m)}" aria-label="${esc(m.name)}, ${m.soon ? figure('medals', m) : `${esc(m.say)}, ${stretch(m)}`}"><i>${scene('medals', m)}</i><b>${esc(m.name)}</b><small>${m.wait ? `From ${short(m.from)}` : m.soon ? figure('medals', m) : m.tier === 'week' ? short(m.at) : TIERS[m.tier][0]}</small></button></li>`).join('');
+    if (ul.dataset.key === key) return; ul.dataset.key = key; ul.innerHTML = tiles(l);
   },
 };
 

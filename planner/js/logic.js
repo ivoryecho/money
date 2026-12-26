@@ -179,18 +179,6 @@ export const countdowns = (S, today) => S.events.filter(e => e.count).map(e => (
 export const rupees = x => (x < 0 ? '−' : '') + '₹' + Math.abs(Math.round(x)).toLocaleString('en-IN');
 export const sleepWord = m => m < 300 ? 'poor' : m < 390 ? 'fair' : m < 480 ? 'good' : 'great';
 
-// What the month reset shows once a page is torn off.
-export function lookBack(S, month, today) {
-  const days = []; for (let i = 1; i <= dim(month); i++) { const d = `${month}-${String(i).padStart(2, '0')}`; days.push([d, S.days[d]]); }
-  const logged = days.filter(([, x]) => x), sl = logged.map(([, x]) => x.sleep).filter(x => x != null);
-  return {
-    sleep: sl.length ? Math.round(sl.reduce((a, b) => a + b, 0) / sl.length) : null,
-    full: logged.filter(([, x]) => x.water >= S.settings.goal).length,
-    tasks: S.tasks.filter(t => t.done && ym(t.done) === month).length,
-    habits: S.habits.map(h => ({ name: h.name, n: logged.filter(([, x]) => x.habits.includes(h.id)).length })),
-    left: S.tasks.filter(t => !t.done && t.date && ym(t.date) <= month && !off(S, t)),
-    days, any: logged.length > 0,
-  };
-}
+// The tear-off month
 export const padState = (S, today) => ({ month: S.pad, ended: S.pad < ym(today), left: S.pad === ym(today) ? dim(S.pad) - +today.slice(8) : 0, next: addM(S.pad, 1) });
 export { near };

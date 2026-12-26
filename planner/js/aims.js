@@ -35,7 +35,9 @@ export const aimsToday = (S, d) => aimDates(S).filter(a => a.step && !by(S, 'goa
 
 /* Medals */
 const stepsLike = (S, is) => ['am', 'pm'].map(p => [p, S.care[p].filter(is)]).filter(([, l]) => l.length), ticked = (S, d, [p, l]) => l.some(s => S.days[d]?.care?.[p]?.ids.includes(s.id));
-const brushed = (S, d) => stepsLike(S, isBrush).every(x => ticked(S, d, x)), bathed = (S, d) => stepsLike(S, isBath).some(x => ticked(S, d, x));
+export const brushes = S => stepsLike(S, isBrush).length > 0;
+export const brushed = (S, d) => stepsLike(S, isBrush).every(x => ticked(S, d, x));
+const bathed = (S, d) => stepsLike(S, isBath).some(x => ticked(S, d, x));
 export const TIERS = { week: ['Week', 5, 'clay'], month: ['Month', 20, 'mist'], year: ['Year', 240, 'straw'], goal: ['Goal', 1, 'straw'], wish: ['Bucket list', 1, 'sage'] };
 // Five days earn a week, and each of them has to be complete: all the water, both brushings, every planned meal. Nearly there doesn't count.
 // kind, name, drawing, what is counted, was it done that day, what one of them is called
