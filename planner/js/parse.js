@@ -31,6 +31,11 @@ function findDate(t, today, past = false) {
     || take(/\b(next |this |on )?(sun(?:day)?|mon(?:day)?|tue(?:s|sday)?|wed(?:s|nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?)\b/i, m => { if (/^(sun|sat)$/i.test(m[2]) && !m[1] && !/^\s*($|\d|at |from )/i.test(t.slice(m.index + m[0].length))) return null; const w = DAYS.indexOf(m[2].slice(0, 3).toLowerCase()); let k = (w - dow + 7) % 7; if (!k) k = 7; if (/next/i.test(m[1] || '') && k + (dow + 6) % 7 < 7) k += 7; return add(today, past ? (k % 7) - 7 : k); })
     || take(/\b(?:on |by )?(?:the )?(\d{1,2})(?:st|nd|rd|th)\b(?! (?:birthday|anniversary|floor|standard|std|class|birth))/i, m => day(+m[1]));
 }
+// A day still to come, said in a line about money: "rent 9000 5 jan", "gift 500 on friday". A month most of a year away means the one just gone.
+export function soon(line, today) {
+  if (/\b(spent|paid)\b/i.test(line)) return null; const d = findDate(line, today); if (!d || d.date <= today || n(d.date) - n(today) > 183 && !/20\d\d/.test(line)) return null;
+  return { date: d.date, rest: d.rest.replace(/\b(on|by|due|for)\s*$/i, '').replace(/\s+/g, ' ').trim() };
+}
 export function findTime(t) {
   const to24 = (h, ap) => ap === 'p' ? h % 12 + 12 : ap === 'a' ? h % 12 : h >= 1 && h <= 7 ? h + 12 : h;
   const min = (h, m, ap) => { h = +h; m = +(m || 0); return h > 23 || m > 59 || ap && h > 12 ? null : to24(h, ap?.[0]?.toLowerCase()) * 60 + m; };
@@ -137,8 +142,9 @@ export function parse(line, S, today) {
 
   const d = findDate(t, today); if (d) t = d.rest; const tm = findTime(t); if (tm) t = tm.rest;
   if (!tm && !(d && EVENTISH.test(low))) { // an amount with a name, or a name with an amount
+    if (d) t = t.replace(/\b(on|by|due|for)\s*$/i, ' ');
     m = t.match(/(?:₹|\brs\.? ?)\s*([\d,]+(?:\.\d+)?)/i) || t.match(/\b(?:spent |paid )([\d,]+)\b/i) || t.match(/^\s*[a-z][a-z' ]* ([\d,]{2,})\s*$/i) || t.match(/^\s*([\d,]{2,}) (?:on |for )?[a-z][a-z' ]*$/i);
-    if (m) { const amt = +m[1].replace(/,/g, ''), what = tidy(t.replace(m[0].includes('₹') || /rs|spent|paid/i.test(m[0]) ? m[0] : m[1], ' ').replace(/\b(spent|paid|rupees|rs)\b/gi, ' ')); if (amt) return { to: 'money', sure: !VERB.test(what.toLowerCase()) && !(amt < 100 && !/₹|rs|spent|paid/i.test(raw)), amt, title: cap(what) || 'Something', cal, date: today, start: null, end: null, pri: 0, text: cap(raw) }; }
+    if (m) { const amt = +m[1].replace(/,/g, ''), what = tidy(t.replace(m[0].includes('₹') || /rs|spent|paid/i.test(m[0]) ? m[0] : m[1], ' ').replace(/\b(spent|paid|rupees|rs)\b/gi, ' ')); if (amt) return { to: 'money', sure: !VERB.test(what.toLowerCase()) && !(amt < 100 && !/₹|rs|spent|paid/i.test(raw)), amt, title: cap(what) || 'Something', cal, date: soon(raw, today)?.date || findDate(raw, today, true)?.date || today, start: null, end: null, pri: 0, text: cap(raw) }; }
   }
   const title = cap(tidy(t)) || cap(raw), base = { title, text: title, cal, job, project, date: d?.date || null, start: tm?.start ?? null, end: tm ? tm.end ?? Math.min(1439, tm.start + 60) : null, pri }, verb = VERB.test(title.toLowerCase());
   if (tm) return { ...base, to: 'event', sure: true, date: base.date || today };
@@ -166,7 +172,7 @@ export function describe(p, S, today) {
   if (p.to === 'card') return p.type === 'parcel' ? `Calendar, a parcel for ${near(p.date, today)}` : `Calendar, a list of ${p.items.length} for ${near(p.date, today)}`;
   if (p.to === 'pill') return `Medicine, ${p.title} taken`;
   if (p.to === 'habit') return `Habits, ${p.title}`;
-  if (p.to === 'money') return `Money, ₹${p.amt.toLocaleString('en-IN')} for ${p.title}`;
+  if (p.to === 'money') return `Money, ₹${p.amt.toLocaleString('en-IN')} for ${p.title}${p.date && p.date !== today ? `, ${near(p.date, today)}` : ''}`;
   if (p.to === 'buy') return `Groceries, ${p.items.join(', ')}${p.date && p.date !== today ? `, ${near(p.date, today)}` : ''}`;
   if (p.to === 'pack') return `Travel, in the bag, ${p.items.join(', ')}`; if (p.to === 'goal') return `Dream, a goal, ${p.title}${p.date ? `, by ${near(p.date, today)}` : ''}`; if (p.to === 'wish') return `Dream, bucket list, ${p.title}${p.cost ? `, ₹${p.cost.toLocaleString('en-IN')}` : ''}`;
   if (p.to === 'learn') return `Learning, ${{ course: 'courses', work: 'work skills', history: 'history' }[p.shelf]}, ${p.title}${p.date ? `, ${near(p.date, today)}` : ''}`; if (p.to === 'study') return `Learning and Calendar, ${p.title}, ${near(p.date, today)}${p.start != null ? `, ${clock(p.start)}` : ''}`;

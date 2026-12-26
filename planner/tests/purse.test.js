@@ -40,3 +40,12 @@ test('income still to come, and income that came in, are on the Calendar and nev
 test('a card bill that is still growing is shown, but is not the next bill to pay', () => {
   put(real()); const S = blank('2027-01-04'); mirror(S); assert.ok(S.money.bills.some(b => b.open)); assert.ok(!nextBill(S)?.open);
 });
+test('an expense written down for a later day is on the Calendar, wherever it was added', () => {
+  const day = S => spread(S, '2027-04-07', '2027-04-07', '2027-03-18').get('2027-04-07').filter(x => x.kind === 'bill' && x.plan).map(x => [x.title, x.amt]), entry = { id: 'mine1', kind: 'spend', date: '2027-04-07', desc: 'New glasses', amt: 2400, cat: 'eyes', acct: 'kotak', splits: [{ who: 'me', amt: 2400 }] };
+  const a = blank('2027-01-04'); a.money.spends.push({ id: 'x', title: 'New glasses', amt: 2400, date: '2027-04-07' }); assert.deepEqual(day(a), [['New glasses', 2400]]);
+  put(real()); commit(s => s.txns.push(entry)); const b = blank('2027-01-04'); mirror(b); assert.deepEqual(day(b), [['New glasses', 2400]]); assert.ok(!nextBill(b)?.plan);
+  // Added while Money is still made up: it shows, the made-up things don’t, and it is offered once the real numbers are in.
+  put(sample()); commit(s => { s.txns.push(entry); s.bills.push({ id: 'mine2', name: 'Rent', amt: 9000, every: 'month', day: 7, cat: 'other-bill', acct: 'kotak' }); }); const c = blank('2027-01-04'); assert.equal(mirror(c), true); assert.equal(mirror(c), false); assert.equal(c.money.safe, null);
+  assert.deepEqual(day(c), [['New glasses', 2400], ['Rent', 9000]]); assert.ok(c.money.mine.every(x => /mine/.test(x.id)));
+  put(real()); mirror(c); assert.deepEqual(heldBack(c).map(x => x.title), ['New glasses', 'Rent']); assert.deepEqual(day(c), []);
+});

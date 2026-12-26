@@ -215,3 +215,4 @@ input[type=range]::-webkit-slider-thumb { background: var(--raised); box-shadow:
 @container (min-width: 450px) { .bm { grid-template-columns: 176px minmax(0, 1fr); align-items: center; gap: 26px; } .bm .ring { width: 176px; } }
 
 #source:empty { display: none; } #source { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 20px; margin-top: 22px; padding: 14px 4px 0; border-top: 1px solid var(--line); color: var(--quiet); font-size: 15.5px; }
+.cr { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 4px 14px; text-align: right; }

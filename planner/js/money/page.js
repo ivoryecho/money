@@ -8,7 +8,8 @@ import { parse } from './parse.js';
 import { short } from './dates.js';
 import * as Y from './sync.js';
 import * as YF from './syncform.js';
-import { store as P, commit as saveP } from '../store.js';
+import { store as P, commit as saveP, today as realDay } from '../store.js';
+import { soon } from '../parse.js';
 import { heldBack, joined, writeDown } from '../purse.js';
 
 const ui = V.ui, tell = []; let root = null, stale = true;
@@ -47,7 +48,7 @@ store.onfail = () => { banner(); toast('I could not save that on this device. Wr
 let draft = null, fixed = {};
 function preview(form) {
   const v = $('input', form).value, box = $('[data-qprev]', form); if (!v.trim()) { box.hidden = true; draft = null; fixed = {}; return; }
-  draft = parse(v, store.S, store.E, entryDay(), fixed.way); const S = store.S, came = draft.kind === 'income' || draft.kind === 'back';
+  const at = soon(v, realDay()); draft = parse(at ? at.rest : v, store.S, store.E, entryDay(), fixed.way); if (at) draft.date = at.date; const S = store.S, came = draft.kind === 'income' || draft.kind === 'back';
   if (came && fixed.intype) F.setIn(draft, fixed.intype); if (draft.kind === 'income' && draft.auto) draft.desc = F.inName(draft); if (draft.kind === 'back') draft.desc = `${S.people.find(p => p.id === draft.who).name} paid back`;
   if (fixed.cat && draft.kind === 'spend') draft.cat = fixed.cat; if (fixed.src && draft.kind !== 'move') { F.setSrc(draft, draft.kind === 'spend' || fixed.src[0] === 'a' ? fixed.src : F.srcVal(draft)); if (draft.payer) draft.splits = [{ who: 'me', amt: draft.amt }]; } if (fixed.date) draft.date = fixed.date;
   if (fixed.who !== undefined && draft.kind === 'spend' && !draft.payer) draft.splits = fixed.who === 'me' ? [{ who: 'me', amt: draft.amt }] : [{ who: fixed.who, amt: draft.amt, tag: draft.splits.find(s => s.who === fixed.who)?.tag || 'back' }]; if (fixed.tag) draft.splits.forEach(s => { if (s.who !== 'me') s.tag = fixed.tag; });

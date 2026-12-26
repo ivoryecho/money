@@ -10,7 +10,7 @@ import { newGoal, newWish } from './aims.js';
 import { ahead, open, usual } from './trips.js';
 import { newTopic, newStudy } from './study.js';
 import { plan, unplan, planOut, newThing } from './food.js';
-import { nowMin } from './dates.js';
+import { near, nowMin } from './dates.js';
 import { icon } from './ink.js';
 import { $, $$, esc, on, sheet } from './ui.js';
 const read = line => { const p = parse(line, store.S, today()); return p?.to === 'task' && !p.sure && guess(line) || p; };
@@ -51,7 +51,7 @@ function put(p) {
   if (p.to === 'out') { let id; commit(S => { id = planOut(S, p, T, nowMin(), uid).id; }); return S => unplan(S, id); }
   if (p.to === 'shop') { const id = uid(); commit(S => S.shop.push(newThing(id, { text: p.text, kind: p.kind || 'home', price: p.price || null, by: p.by || null }, T))); return without('shop', [id]); }
   const id = uid();
-  if (p.to === 'money') { const back = writeDown({ title: p.title, amt: p.amt, date: T }); return Object.assign(() => {}, { back }); }
+  if (p.to === 'money') { const back = writeDown({ title: p.title, amt: p.amt, date: p.date || T }); return Object.assign(() => {}, { back }); }
   if (p.to === 'card') { commit(S => S.pins.push({ id, type: p.type, date: p.date, text: p.title, ...(p.type === 'parcel' ? { from: p.from, courier: p.courier || '', state: 0 } : { items: p.items.map(t => ({ t, done: false })) }) })); return without('pins', [id]); }
   if (p.to === 'event') { commit(S => S.events.push({ id, title: p.title, date: p.date || T, until: p.until || null, start: p.start, end: p.end, cal: p.cal, job: p.job, place: '', note: p.note || '', look: p.look || '', seen: !!p.seen, travel: 0, count: !!p.count, yearly: !!p.yearly, made: T })); return without('events', [id]); }
   commit(S => S.tasks.push({ id, text: p.text, cal: p.cal, job: p.job, project: p.project || null, date: p.date, mine: !!p.mine, done: null, top: false, pri: p.pri || 0, ord: Math.max(0, ...S.tasks.map(t => t.ord)) + 1 })); return without('tasks', [id]);
@@ -62,7 +62,7 @@ function results(ul, text) {
   const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
   for (const line of lines) {
     const p = read(line); if (!p) continue; let back = put(p), cur = p; const li = document.createElement('li'); ul.prepend(li);
-    const draw = ask => { const opts = [...(p.amt ? [['money', 'Money']] : []), ...CHOICE]; li.innerHTML = `<div><b>${esc(line)}</b><span>${esc(cur.to === 'money' && joined() ? `Money, ₹${cur.amt.toLocaleString('en-IN')}. ${last()}` : describe(cur, store.S, today()))}</span></div><button class="link" data-undo>Undo</button>${ask ? `<p>Not sure about this one. Is it right?</p><div class="chips">${opts.map(([k, l]) => `<button class="btn" data-to="${k}" aria-pressed="${k === cur.to}">${l}</button>`).join('')}</div>` : ''}`; };
+    const draw = ask => { const opts = [...(p.amt ? [['money', 'Money']] : []), ...CHOICE]; li.innerHTML = `<div><b>${esc(line)}</b><span>${esc(cur.to === 'money' && joined() ? `Money, ₹${cur.amt.toLocaleString('en-IN')}. ${last()}${cur.date > today() ? `. On the Calendar for ${near(cur.date, today())}` : ''}` : describe(cur, store.S, today()))}</span></div><button class="link" data-undo>Undo</button>${ask ? `<p>Not sure about this one. Is it right?</p><div class="chips">${opts.map(([k, l]) => `<button class="btn" data-to="${k}" aria-pressed="${k === cur.to}">${l}</button>`).join('')}</div>` : ''}`; };
     draw(!p.sure);
     li.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
       if ('undo' in b.dataset) { undoIt(back); li.innerHTML = `<div><b class="off">${esc(line)}</b><span>Taken back</span></div>`; }
