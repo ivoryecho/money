@@ -4,7 +4,7 @@ import { hair, wentFor, falls, single, yearsText, yearsOf, taskNote } from './lo
 import { off } from './jobs.js';
 import { datesIn, daysOff } from './repeat.js';
 import { datesOf } from './shelf.js';
-import { showDates, watchDays, inHand, moveShow } from './screen.js';
+import { showDates, watchDay, place, passed, moveShow } from './screen.js';
 import { aimDates, moveAim } from './aims.js';
 import { studyDates, moveStudy, studySub, kindOf } from './study.js';
 import { isFeast } from './feast.js';
@@ -38,7 +38,7 @@ export function spread(S, from, to, today, show = { work: true, home: true }) {
   const days = new Map(), shows = e => show[e.cal] || look(e) === 'holiday'; // holidays belong to everyone, so no filter hides them
    for (let d = from; d <= to; d = add(d, 1)) days.set(d, []);
   const put = (d, x) => days.get(d)?.push({ ...x, day: d });
-  for (const e of S.events) if (shows(e)) for (const s of starts(e, from, to)) {
+  for (const e of S.events) if (shows(e) && !passed(S, e)) for (const s of starts(e, from, to)) {
     const len = e.start == null && e.until > e.date ? n(e.until) - n(e.date) : 0;
     for (let i = 0; i <= len; i++) put(add(s, i), { kind: 'event', id: e.id, title: e.title, cal: e.cal, start: e.start ?? null, end: e.end ?? null, place: e.place, note: e.note, stars: e.stars, review: e.review, pic: e.pic, count: e.count, look: look(e), part: i, len, e, seen: !!e.seen, every: e.every, gone: !!e.offs?.includes(add(s, i)), years: yearsOf(e, s), turns: yearsText(e, s) });
   }
@@ -59,9 +59,8 @@ export function spread(S, from, to, today, show = { work: true, home: true }) {
     for (const a of S.goals ? aimDates(S) : []) put(a.date, { kind: 'dream', id: a.id, title: a.title, cal: 'home', done: a.done, sub: a.sub, step: !!a.step });
     for (const a of S.trips ? tripDates(S) : []) put(a.date, { ...a, kind: 'trip', cal: 'home', start: null, end: null, at: a.start });
     for (const x of S.shows || []) for (const a of showDates(x)) if (!(a.done && x.log?.some(l => l.date === a.date && l.a <= a.which && a.which <= l.b))) put(a.date, { kind: 'show', id: `${x.id}:${a.which}`, title: a.title, cal: 'home', done: a.done, sub: [typeof a.which === 'string' ? a.sub : 'New episode', a.which !== 'out' && x.where].filter(Boolean).join(', '), fresh: a.fresh, show: x });
-    // What I watched, on the day I did, and the one I am in the middle of on today.
-    for (const x of S.shows || []) for (const a of watchDays(x)) put(a.date, { kind: 'show', id: `${x.id}:${a.which}`, title: x.title, cal: 'home', sub: a.how === 'began' ? 'Started watching' : a.a < a.b ? `Watched episodes ${a.a} to ${a.b}` : `Watched episode ${a.b}`, show: x, how: a.how, a: a.a, b: a.b, season: a.season, eps: a.eps });
-    { const x = S.shows && inHand(S, today); if (x) put(today, { kind: 'show', id: `${x.id}:now`, title: x.title, cal: 'home', sub: `Episode ${(x.ep || 0) + 1} is next`, show: x, how: 'now', b: (x.ep || 0) + 1, season: x.season, eps: x.eps }); }
+    // The series I am watching: one card each, on the day I last changed where I am.
+    for (const x of S.shows || []) { const d = watchDay(x); if (d) put(d, { kind: 'show', id: `${x.id}:now`, title: x.title, cal: 'home', sub: `Watching, ${place(x)}`, show: x, how: 'now' }); }
     for (const p of S.pins) if (p.type) put(p.date, { kind: 'card', type: p.type, id: p.id, title: p.text, cal: 'home', from: p.from, courier: p.courier, state: p.state || 0, items: p.items, done: p.type === 'parcel' ? p.state === 2 : p.items.length > 0 && p.items.every(i => i.done) }); else put(p.date, { kind: 'pin', id: p.id, title: p.text || 'Picture', cal: 'home', src: p.src });
     // Done days are facts. The ones ahead count from the last real one, and wait on today if it is late.
     for (const d of S.hair.log) put(d, { kind: 'hair', id: 'hair', title: 'Head shower', cal: 'home', done: true, sub: S.hair.serum?.includes(d) ? 'Done, with serum' : '' });

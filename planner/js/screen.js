@@ -29,7 +29,7 @@ export const showDates = x => [...(x.out && x.state === 'next' && x.from !== x.o
 // An episode that comes out today, and is still to be watched, leads Coming up on Today.
 export const outToday = (S, today) => S.shows.flatMap(x => x.state === 'next' && x.out === today ? [{ kind: 'show', id: x.id, date: today, title: x.title, sub: 'Out in cinemas' }] : x.back?.date === today || x.season > 1 && x.state === 'next' && x.from === today ? [{ kind: 'show', id: x.id, date: today, title: x.title, sub: `${x.back?.date === today ? x.back.what : `Season ${x.season}`} is out` }] : airs(x).filter(a => a.date === today && a.ep > (x.ep || 0)).map(a => ({ kind: 'show', id: x.id, date: today, title: x.title, sub: `Episode ${a.ep} is out` })));
 // Moving one episode moves the ones after it too, as when a channel skips a week.
-export function moveShow(x, which, to) { if (which === 'from') x.from = to; else if (which === 'out') x.out = to; else if (which === 'back') x.back = { ...x.back, date: to }; else if (which === 'began') x.began = to; else if (/^log-/.test(which)) moveLog(x, which.slice(4), to); else { const k = +which - x.air.ep; x.air = x.air.gap ? { ...x.air, date: add(to, -x.air.gap * k) } : { ...x.air, date: to }; } }
+export function moveShow(x, which, to) { if (which === 'from') x.from = to; else if (which === 'out') x.out = to; else if (which === 'back') x.back = { ...x.back, date: to }; else if (which === 'now') { moveLog(x, watchDay(x), to); x.on = to; } else { const k = +which - x.air.ep; x.air = x.air.gap ? { ...x.air, date: add(to, -x.air.gap * k) } : { ...x.air, date: to }; } }
 
 /* The ticket on the Calendar */
 const ticket = (S, x) => x.ev ? S.events.find(e => e.id === x.ev) : null;
@@ -42,18 +42,20 @@ function issue(S, x, date, seen, uid) {
 export const push = (S, x) => { const e = ticket(S, x); if (e) issue(S, x, e.date, !!e.seen, () => ''); };
 export function planFor(S, x, date, uid) { x.from = date || null; if (serial(x)) return; if (date) issue(S, x, date, false, uid); else tear(S, x); }
 export function finish(S, x, date, uid) { x.state = 'done'; x.ended = date || null; x.from = null; x.air = null; if (serial(x) && x.eps) x.ep = x.eps; if (date) issue(S, x, date, true, uid); else tear(S, x); }
-export function start(S, x, today) { tear(S, x); x.state = 'now'; x.began = today; x.from = x.ended = null; delete x.auto; }
+export function start(S, x, today) { tear(S, x); x.state = 'now'; x.began = x.on = today; x.from = x.ended = null; delete x.auto; }
 export function shelve(S, x) { tear(S, x); x.state = 'next'; x.began = x.ended = x.from = null; delete x.auto; }
 export const drop = (S, x) => { tear(S, x); S.shows = S.shows.filter(y => y.id !== x.id); };
-// What I watched on which day, so the Calendar can show it. Ticks taken back the same day come off again.
+// What I watched on which day, for Looking back. Ticks taken back the same day come off again.
 function note(x, was, k, day) {
   x.log ||= []; const s = x.season || 1, l = x.log.find(e => e.date === day && e.s === s);
   if (k > was) l ? l.b = k : x.log.push({ date: day, a: was + 1, b: k, s }); else if (l) { l.b = k; if (l.b < l.a) x.log = x.log.filter(e => e !== l); }
 }
-function moveLog(x, from, to) { for (const l of x.log.filter(e => e.date === from)) { const o = x.log.find(e => e !== l && e.date === to && e.s === l.s); if (o) { o.a = Math.min(o.a, l.a); o.b = Math.max(o.b, l.b); x.log = x.log.filter(e => e !== l); } else l.date = to; } }
-export const watchDays = x => { const log = serial(x) ? x.log || [] : []; return [...(serial(x) && x.began && x.began !== x.ended && !log.some(l => l.date === x.began) ? [{ which: 'began', date: x.began, how: 'began', season: x.season }] : []), ...log.filter(l => !(x.state === 'done' && l.date === x.ended && l.s === (x.season || 1))).map(l => ({ which: `log-${l.date}`, date: l.date, how: 'log', a: l.a, b: l.b, season: l.s, eps: l.s === (x.season || 1) ? x.eps : null }))]; };
-// The series I am in the middle of, which stands on today until I watch something. One that waits for its next episode steps aside.
-export const inHand = (S, today) => { const at = x => x.log?.at(-1)?.date || x.touched || x.began || ''; return S.shows.filter(x => x.state === 'now' && serial(x) && !(x.log || []).some(l => l.date === today) && !(airs(x).length && !waiting(x, today)) && !(x.back && x.eps && x.ep >= x.eps)).sort((a, b) => at(b).localeCompare(at(a)) || b.at - a.at)[0] || null; };
+function moveLog(x, from, to) { for (const l of (x.log || []).filter(e => e.date === from)) { const o = x.log.find(e => e !== l && e.date === to && e.s === l.s); if (o) { o.a = Math.min(o.a, l.a); o.b = Math.max(o.b, l.b); x.log = x.log.filter(e => e !== l); } else l.date = to; } }
+// One card for a series I am watching. It stands on the day I last changed where I am, and moves when I change it again. Finishing it leaves the Finished ticket instead.
+export const watchDay = x => serial(x) && x.state === 'now' && (x.on || [x.began, x.log?.at(-1)?.date].filter(Boolean).sort().at(-1)) || null;
+export const place = x => `S${String(x.season || 1).padStart(2, '0')} E${String(x.ep || 1).padStart(2, '0')}`;
+// A finished season's ticket steps aside once its next season has begun, so there is never a second card.
+export const passed = (S, e) => !!e.old && S.shows.some(x => serial(x) && x.state !== 'next' && (e.of ? e.of === x.id : bare(x.title) === bare(e.title)));
 // Films I go out for. Anything with a place such as Netflix or home is watched at home.
 export const cinema = x => x.kind === 'film' && !/netflix|prime|crunchyroll|hotstar|apple|youtube|zee|sony|jio|mubi|\b(tv|home|laptop|ipad|sofa)\b/i.test(x.where || '');
 // The things to watch that belong to today: an episode out today, a season back today, a series to start, a film with a ticket.
@@ -64,9 +66,9 @@ export function toWatch(S, today) {
     return (x.air ? airs(x) : []).filter(a => a.date === today).map(a => row('ep', `Episode ${a.ep}`, a.ep <= (x.ep || 0), a.ep)); });
 }
 // Up to and including episode k. The last one of the season finishes it.
-export function watched(S, x, k, today, uid) { const was = x.ep || 0; x.ep = Math.max(0, k); note(x, was, x.ep, today); if (x.eps && x.ep >= x.eps) { finish(S, x, today, uid); return true; } if (x.state !== 'now') start(S, x, today); return false; }
-export function nextSeason(S, x, today) { const e = ticket(S, x); if (e) e.old = true; x.ev = null; const part = /\bpart\s*(\d+)/i.exec(x.back?.what || '');
-  x.seen = [...(x.seen || []), { name: `Season ${x.season || 1}${part ? `, part ${part[1] - 1}` : ''}`, eps: x.eps || x.ep || null, began: x.began, ended: x.ended, ...(x.rate ? { rate: x.rate } : {}), ...(x.review ? { say: x.review } : {}) }]; if (!part) x.season = (x.season || 1) + 1; x.back = null; x.ep = 0; x.eps = part ? null : x.ahead?.[0]?.eps || null; if (!part) x.ahead = (x.ahead || []).slice(1); x.air = null; x.rate = 0; x.review = ''; x.ended = null; x.state = 'now'; x.began = today; delete x.auto; }
+export function watched(S, x, k, today, uid) { const was = x.ep || 0; x.ep = Math.max(0, k); x.on = today; note(x, was, x.ep, today); if (x.eps && x.ep >= x.eps) { finish(S, x, today, uid); return true; } if (x.state !== 'now') start(S, x, today); return false; }
+export function nextSeason(S, x, today) { const e = ticket(S, x); if (e) { e.old = true; e.of = x.id; } x.ev = null; const part = /\bpart\s*(\d+)/i.exec(x.back?.what || '');
+  x.seen = [...(x.seen || []), { name: `Season ${x.season || 1}${part ? `, part ${part[1] - 1}` : ''}`, eps: x.eps || x.ep || null, began: x.began, ended: x.ended, ...(x.rate ? { rate: x.rate } : {}), ...(x.review ? { say: x.review } : {}) }]; if (!part) x.season = (x.season || 1) + 1; x.back = null; x.ep = 0; x.eps = part ? null : x.ahead?.[0]?.eps || null; if (!part) x.ahead = (x.ahead || []).slice(1); x.air = null; x.rate = 0; x.review = ''; x.ended = null; x.state = 'now'; x.began = x.on = today; delete x.auto; }
 
 // Tickets made on the Calendar or by quick add join the page by themselves, and changes to them come across. Says whether anything changed.
 const OTHER = /\b(concert|gig|theatre|exhibition|museum|match|play)\b/i;

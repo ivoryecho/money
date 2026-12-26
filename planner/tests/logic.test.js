@@ -305,14 +305,23 @@ test('stars on a series, while watching and season by season', () => {
   assert.equal(seenFrom(seenText(w), w.seen)[0].rate, 5, 'editing keeps them');
 });
 
-import { watchDays, inHand, toWatch, cinema } from '../js/screen.js';
-test('what I watched is kept by day, and a tick taken back comes off again', () => {
-  const T = '2026-12-26', x = newTitle('w', { kind: 'show', title: 'Moss', state: 'now', season: 2, ep: 3, eps: 8, began: '2026-12-20', air: { date: T, ep: 4, gap: 7 } }), S = { shows: [x], events: [] };
-  assert.equal(inHand(S, T).id, 'w'); assert.equal(inHand(S, '2026-12-25'), null); // nothing new until the 26th
-  assert.deepEqual(toWatch(S, T).map(r => [r.how, r.sub, r.done]), [['ep', 'Episode 4', false]]);
-  watched(S, x, 5, T, () => 'z'); assert.deepEqual(x.log, [{ date: T, a: 4, b: 5, s: 2 }]); assert.equal(toWatch(S, T)[0].done, true); assert.equal(inHand(S, T), null);
-  watched(S, x, 4, T, () => 'z'); assert.equal(x.log[0].b, 4); assert.deepEqual(watchDays(x).map(d => [d.how, d.date]), [['began', '2026-12-20'], ['log', T]]);
-  moveShow(x, `log-${T}`, '2026-12-25'); assert.equal(x.log[0].date, '2026-12-25'); watched(S, x, 5, T, () => 'z'); watched(S, x, 4, T, () => 'z'); assert.equal(x.log.length, 1);
+import { spread } from '../js/cal.js';
+import { watchDay, place as spot, passed, toWatch, cinema } from '../js/screen.js';
+test('a series I am watching has one card, on the day I last changed it', () => {
+  const A = '2026-12-24', T = '2026-12-26', S = blank(T), uid = () => 'fin', x = newTitle('w', { kind: 'show', title: 'Moss', state: 'now', season: 2, ep: 1, eps: 3, began: '2026-12-20', ahead: [{ eps: 8 }] }); S.shows.push(x);
+  const cards = () => [...spread(S, '2026-12-14', '2027-01-10', T).values()].flat().filter(c => c.kind === 'show' && c.how || c.kind === 'event').map(c => [c.kind, c.day, c.kind === 'show' ? spot(c.show) : c.title]);
+  assert.deepEqual(cards(), [['show', '2026-12-20', 'S02 E01']]); watched(S, x, 2, A, uid); assert.deepEqual(cards(), [['show', A, 'S02 E02']]);
+  watched(S, x, 3, A, uid); assert.deepEqual(cards(), [['event', A, 'Moss']]);
+  nextSeason(S, x, T); assert.ok(passed(S, S.events[0])); assert.deepEqual(cards(), [['show', T, 'S03 E01']]); watched(S, x, 2, T, uid); assert.deepEqual(cards(), [['show', T, 'S03 E02']]);
+  moveShow(x, 'now', '2026-12-25'); assert.deepEqual(cards(), [['show', '2026-12-25', 'S03 E02']]); assert.equal(x.log.at(-1).date, '2026-12-25');
+  watched(S, x, 8, T, () => 'fin3'); assert.deepEqual(cards(), [['event', T, 'Moss']]); assert.equal(watchDay(x), null);
+});
+test('saved before the one card: it stands on the last day in the log', () => {
+  const x = newTitle('w', { kind: 'show', title: 'Moss', state: 'now', season: 3, ep: 2, began: '2026-12-24', log: [{ date: '2026-12-24', a: 2, b: 9, s: 2 }, { date: '2026-12-26', a: 1, b: 2, s: 3 }] }); assert.equal(watchDay(x), '2026-12-26');
+});
+test('an episode out today is something to watch until it is ticked, and a tick can be taken back', () => {
+  const T = '2026-12-26', x = newTitle('w', { kind: 'show', title: 'Moss', state: 'now', season: 2, ep: 3, eps: 8, air: { date: T, ep: 4, gap: 7 } }), S = { shows: [x], events: [] };
+  assert.deepEqual(toWatch(S, T).map(r => [r.how, r.sub, r.done]), [['ep', 'Episode 4', false]]); watched(S, x, 5, T, () => 'z'); assert.deepEqual(x.log, [{ date: T, a: 4, b: 5, s: 2 }]); assert.equal(toWatch(S, T)[0].done, true); watched(S, x, 4, T, () => 'z'); assert.equal(x.log[0].b, 4);
 });
 test('only films I go out for are posters', () => {
   const f = where => cinema(newTitle('f', { kind: 'film', where })); assert.deepEqual([f(''), f('Cinema'), f('Netflix'), f('At home'), f('PVR')], [true, true, false, false, true]); assert.equal(cinema(newTitle('s', { kind: 'show' })), false);

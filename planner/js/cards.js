@@ -1,6 +1,6 @@
 // The four picture cards on the Calendar: what I am watching, a new arrival, a film seen in the cinema, and a parcel.
 import { STAR, icon, svg } from './ink.js';
-import { tintOf } from './screen.js';
+import { tintOf, place } from './screen.js';
 import { poster } from './watch.js';
 import { diff, long, near, short } from './dates.js';
 import { esc } from './ui.js';
@@ -10,10 +10,10 @@ const tack = svg(30, 34, '<ellipse class="shade" cx="18" cy="29" rx="8" ry="3"/>
 const rows = list => `<dl>${list.filter(r => r[1]).map(([k, v, c = '']) => `<div class="${c}"><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
 
 /* A series, or a film at home: its poster on the left, and how far I am */
-const HEAD = { now: 'Currently watching', log: 'Watched', began: 'Started watching', from: 'Starting this one', end: 'Finished', film: 'Film at home', saw: 'Watched at home' };
-export function viewing(how, s, { a, b, season, eps, rate = 0, review = '', note = '' } = {}) {
-  const run = b && eps && how !== 'end', ep = !b ? '' : a && a < b ? `${a}<i> to </i>${b}` : `${b}`;
-  return `<i class="k-poster c-${tintOf(s)}">${poster(s)}</i><div><h4>${HEAD[how]}</h4>${rows([['Title', esc(s.title), 'big'], ['Season', season > 1 ? season : ''], [how === 'end' ? 'Episodes' : 'Episode', how === 'end' ? eps : ep, 'ep'], ['With', esc(note.replace(/^with /i, '')).replace(/^./, c => c.toUpperCase())]])}${run ? `<p class="k-reel" style="--f:${Math.min(1, b / eps)}"><u></u><span>${b} of ${eps}</span></p>` : ''}${how === 'end' || how === 'saw' ? stars(rate) : ''}${review ? `<p class="k-said">${esc(review)}</p>` : ''}</div>`;
+const HEAD = { now: 'Currently watching', from: 'Starting this one', end: 'Finished', film: 'Film at home', saw: 'Watched at home' };
+export function viewing(how, s, { b, season, eps, rate = 0, review = '', note = '' } = {}) {
+  const now = how === 'now', done = now ? s.ep || 0 : b, run = now ? s.eps : b && how !== 'end' ? eps : 0;
+  return `<i class="k-poster c-${tintOf(s)}">${poster(s)}</i><div><h4>${HEAD[how]}</h4>${rows([['Title', esc(s.title), 'big'], ['Season', !now && season > 1 ? season : ''], [how === 'end' ? 'Episodes' : 'Episode', now ? place(s) : how === 'end' ? eps : b, now ? 'big ep' : 'ep'], ['With', esc(note.replace(/^with /i, '')).replace(/^./, c => c.toUpperCase())]])}${run ? `<p class="k-reel" style="--f:${Math.min(1, done / run)}"><u></u><span>${done} of ${run}</span></p>` : ''}${how === 'end' || how === 'saw' ? stars(rate) : ''}${review ? `<p class="k-said">${esc(review)}</p>` : ''}</div>`;
 }
 
 /* Something new is out: the kind of notice a phone shows */
