@@ -36,7 +36,7 @@ function recent(e) {
 }
 export const top = (bold, line, act = '') => `<div class="top"><div><h1>${bold}</h1><p class="nudge">${line}</p></div>${act}</div>`;
 export function dashboard() {
-  const many = matchMedia('(min-width:1120px)').matches ? 10 : 7, e = E(), s = e.safe, h = headline(S(), e), due = e.upcoming(add(e.today, 45)), toPay = due.filter(o => o.type !== 'income' && o.date < e.nextSalary.date), list = ui.dueAll ? due : due.slice(0, many), F = e.forecast(ui.ahead), room = F.low.bal - e.locked - e.setAside;
+  const many = innerWidth < 1120 ? 7 : innerWidth < 1380 ? 14 : 10, e = E(), s = e.safe, h = headline(S(), e), due = e.upcoming(add(e.today, 45)), toPay = due.filter(o => o.type !== 'income' && o.date < e.nextSalary.date), list = ui.dueAll ? due : due.slice(0, many), F = e.forecast(ui.ahead), room = F.low.bal - e.locked - e.setAside;
   const eq = [['In accounts', s.accounts], [`Locked${e.pots.some(p => p.putBack) ? alertMark('Some locked money is used') : ''}`, -s.locked], ['Goals', -s.setAside], ['On cards', -s.cards], ['Bills', -s.bills], ['Savings', -s.savings]];
   const day = recent(e), promised = [['Locked', s.locked, 'lock'], ['Goals', s.setAside, 'goal'], ['On cards', s.cards, 'card'], ['Bills', s.bills, 'bill'], ['Savings', s.savings, 'sip']].filter(p => p[1] > 0), all = Math.max(s.accounts, promised.reduce((a, p) => a + p[1], 0)) || 1;
   return `<div class="dash">
