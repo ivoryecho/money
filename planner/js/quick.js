@@ -6,6 +6,7 @@ import { fitOf, setFit } from './fit.js';
 import { newBook, setState } from './shelf.js';
 import { newTitle, planFor, start, watched } from './screen.js';
 import { newGoal, newWish } from './aims.js';
+import { ahead, open, usual } from './trips.js';
 import { newTopic, newStudy } from './study.js';
 import { plan, unplan, planOut, newThing } from './food.js';
 import { nowMin } from './dates.js';
@@ -27,6 +28,7 @@ function put(p) {
     commit(S => { let x = S.shows.find(x => x.id === id); if (!x) S.shows.push(x = newTitle(id, { title: p.title, kind: p.kind })); if (p.do === 'start') start(S, x, T); else if (p.do === 'ep') watched(S, x, p.ep, T, uid); else if (p.date && p.rel && x.kind === 'film') x.out = p.date; else if (p.date) planFor(S, x, p.date, uid); }); const made = store.S.events.filter(e => !evs.has(e.id)).map(e => e.id);
     return S => { S.events = S.events.filter(e => !made.includes(e.id)); if (keep && !S.events.some(e => e.id === gone.id)) S.events.push(JSON.parse(keep)); const i = S.shows.findIndex(x => x.id === id); if (i >= 0) old ? S.shows[i] = JSON.parse(old) : S.shows.splice(i, 1); };
   }
+  if (p.to === 'pack') { const e = ahead(store.S, T)[0], ids = p.items.map(uid); if (e) { commit(S => { const t = open(S, e.id); t.from ||= e.date; t.pack.push(...p.items.map((t, i) => ({ id: ids[i], g: 'Bag', t, done: false }))); }); return S => { const t = S.trips.find(t => t.id === e.id); if (t) t.pack = t.pack.filter(x => !ids.includes(x.id)); }; } commit(S => S.packs = [...usual(S), ...p.items.map(t => ({ g: 'Bag', t }))]); return S => S.packs = S.packs.filter(x => !(x.g === 'Bag' && p.items.includes(x.t))); }
   if (p.to === 'goal') { const id = uid(); commit(S => S.goals.push(newGoal(id, { title: p.title, due: p.date }))); return without('goals', [id]); }
   if (p.to === 'wish') { const id = uid(); commit(S => S.wishes.push(newWish(id, { title: p.title, cost: p.cost }))); return without('wishes', [id]); }
   if (p.to === 'learn') { const id = uid(), sid = uid(); commit(S => { S.learn.push(newTopic(id, { title: p.title, shelf: p.shelf })); if (p.date) S.study.push(newStudy(sid, { topic: id, date: p.date })); }); return S => { without('learn', [id])(S); without('study', [sid])(S); }; }
@@ -49,7 +51,7 @@ function put(p) {
   const id = uid();
   if (p.to === 'money') { commit(S => { S.money.spends.push({ id, title: p.title, amt: p.amt, date: T }); if (S.money.safe != null) S.money.safe -= p.amt; }); return S => { const i = S.money.spends.findIndex(x => x.id === id); if (i < 0) return; S.money.spends.splice(i, 1); if (S.money.safe != null) S.money.safe += p.amt; }; }
   if (p.to === 'card') { commit(S => S.pins.push({ id, type: p.type, date: p.date, text: p.title, ...(p.type === 'parcel' ? { from: p.from, courier: p.courier || '', state: 0 } : { items: p.items.map(t => ({ t, done: false })) }) })); return without('pins', [id]); }
-  if (p.to === 'event') { commit(S => S.events.push({ id, title: p.title, date: p.date || T, start: p.start, end: p.end, cal: p.cal, job: p.job, place: '', note: p.note || '', look: p.look || '', seen: !!p.seen, travel: 0, count: !!p.count, yearly: !!p.yearly, made: T })); return without('events', [id]); }
+  if (p.to === 'event') { commit(S => S.events.push({ id, title: p.title, date: p.date || T, until: p.until || null, start: p.start, end: p.end, cal: p.cal, job: p.job, place: '', note: p.note || '', look: p.look || '', seen: !!p.seen, travel: 0, count: !!p.count, yearly: !!p.yearly, made: T })); return without('events', [id]); }
   commit(S => S.tasks.push({ id, text: p.text, cal: p.cal, job: p.job, project: p.project || null, date: p.date, mine: !!p.mine, done: null, top: false, pri: p.pri || 0, ord: Math.max(0, ...S.tasks.map(t => t.ord)) + 1 })); return without('tasks', [id]);
 }
 const CHOICE = [['task', 'Tasks'], ['buy', 'Groceries'], ['shop', 'Shopping'], ['event', 'Calendar'], ['note', 'Notebook']];

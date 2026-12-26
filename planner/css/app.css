@@ -28,9 +28,9 @@ h2 { font-size: 19px; line-height: 1.2; font-weight: 700; letter-spacing: -.01em
 
 /* Menu */
 #rail { position: fixed; z-index: 20; inset: 0 auto 0 0; width: var(--rail); padding: 16px 0 16px 16px; }
-.slab { height: 100%; width: 60px; background: var(--box); border-radius: 30px; padding: 6px; display: flex; flex-direction: column; gap: 8px; overflow: hidden; transition: width .26s var(--out), box-shadow .26s; }
-.slab .gap { flex: 1; } .slab button { flex: none; height: 48px; border-radius: 24px; display: flex; align-items: center; color: var(--quiet); font-weight: 600; width: 100%; } .slab .ico { flex: none; margin: 0 12px; } .slab span { white-space: nowrap; opacity: 0; transition: opacity .15s; }
-.slab [aria-current] { color: var(--ink); background: var(--desk); } .slab .plus { background: var(--accent); color: var(--on-accent); box-shadow: var(--lift); } .slab .plus:active { box-shadow: var(--press); }
+.slab { height: 100%; width: 60px; background: var(--box); border-radius: 30px; padding: 6px; display: flex; flex-direction: column; gap: clamp(1px, .9vh, 8px); overflow: hidden; transition: width .26s var(--out), box-shadow .26s; }
+.slab .gap { flex: 1; } .slab button { flex: 0 1 48px; min-height: 28px; height: 48px; border-radius: 24px; display: flex; align-items: center; color: var(--quiet); font-weight: 600; width: 100%; } .slab .ico { flex: none; margin: 0 12px; } .slab span { white-space: nowrap; opacity: 0; transition: opacity .15s; }
+.slab [aria-current] { color: var(--ink); background: var(--desk); } .slab .plus { flex: none; background: var(--accent); color: var(--on-accent); box-shadow: var(--lift); } .slab .plus:active { box-shadow: var(--press); }
 .names .ico { transition: transform .26s var(--out); } .open .names .ico { transform: scaleX(-1); }
 .open .slab { width: 190px; box-shadow: var(--float); } .open .slab span { opacity: 1; }
 @media (hover: hover) and (min-width: 700px) { #rail:hover .slab { width: 190px; box-shadow: var(--float); } #rail:hover .slab span { opacity: 1; } .names { display: none !important; } .slab button:not(.plus):hover { color: var(--ink); } }

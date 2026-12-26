@@ -8,6 +8,7 @@ import { showDates, watchDays, inHand, moveShow } from './screen.js';
 import { aimDates, moveAim } from './aims.js';
 import { studyDates, moveStudy, studySub, kindOf } from './study.js';
 import { isFeast } from './feast.js';
+import { tripDates, moveTripDay } from './trips.js';
 
 export const weekStart = d => add(d, -((n(d) + 3) % 7)); // weeks start on Monday
 export const week = d => Array.from({ length: 7 }, (_, i) => add(weekStart(d), i));
@@ -31,7 +32,7 @@ function starts(e, from, to) {
 }
 // Films, concerts and the like turn into something to rate once they are over.
 export const over = (x, today, now = 1440) => { if (x.seen) return true; const last = add(x.day, (x.len || 0) - (x.part || 0)); return last < today || last === today && x.start != null && x.end <= now; };
-const RANK = { event: 0, card: 1, show: 1.5, project: 2, bill: 3, hair: 4, task: 5, plan: 5, book: 5, study: 4.5, dream: 4.6, pin: 6 }, rank = x => x.run ? 0 : RANK[x.kind]; // what runs over days lies on top, so it can be one band
+const RANK = { event: 0, card: 1, show: 1.5, project: 2, bill: 3, hair: 4, task: 5, plan: 5, book: 5, study: 4.5, dream: 4.6, trip: 1.2, pin: 6 }, rank = x => x.run ? 0 : RANK[x.kind]; // what runs over days lies on top, so it can be one band
 // One list per day: events, tasks, bills, head showers, project ends and pinned pictures.
 export function spread(S, from, to, today, show = { work: true, home: true }) {
   const days = new Map(), shows = e => show[e.cal] || look(e) === 'holiday'; // holidays belong to everyone, so no filter hides them
@@ -54,6 +55,7 @@ export function spread(S, from, to, today, show = { work: true, home: true }) {
     for (const b of S.books || []) for (const x of datesOf(b)) put(x.date, { kind: 'book', id: `${b.id}:${x.which}`, title: x.title, cal: 'home', done: x.done, sub: b.by && `By ${b.by}` });
     for (const a of S.learn ? studyDates(S) : []) put(a.date, { kind: 'study', id: a.id, title: a.title, cal: 'home', done: a.done, s: a.s, at: a.s?.start ?? null, tone: a.s ? kindOf(a.s.kind)[2] : '', sub: a.s ? [a.s.start != null && clock(a.s.start), studySub(S, a.s)].filter(Boolean).join(', ') : 'Learning' });
     for (const a of S.goals ? aimDates(S) : []) put(a.date, { kind: 'dream', id: a.id, title: a.title, cal: 'home', done: a.done, sub: a.sub, step: !!a.step });
+    for (const a of S.trips ? tripDates(S) : []) put(a.date, { ...a, kind: 'trip', cal: 'home', start: null, end: null, at: a.start });
     for (const x of S.shows || []) for (const a of showDates(x)) if (!(a.done && x.log?.some(l => l.date === a.date && l.a <= a.which && a.which <= l.b))) put(a.date, { kind: 'show', id: `${x.id}:${a.which}`, title: a.title, cal: 'home', done: a.done, sub: [typeof a.which === 'string' ? a.sub : 'New episode', a.which !== 'out' && x.where].filter(Boolean).join(', '), fresh: a.fresh, show: x });
     // What I watched, on the day I did, and the one I am in the middle of on today.
     for (const x of S.shows || []) for (const a of watchDays(x)) put(a.date, { kind: 'show', id: `${x.id}:${a.which}`, title: x.title, cal: 'home', sub: a.how === 'began' ? 'Started watching' : a.a < a.b ? `Watched episodes ${a.a} to ${a.b}` : `Watched episode ${a.b}`, show: x, how: a.how, a: a.a, b: a.b, season: a.season, eps: a.eps });
@@ -83,7 +85,7 @@ export function lanes(list) {
 export function shift(S, kind, id, from, to, start = null) {
   const by = n(to) - n(from), find = k => S[k].find(x => x.id === id);
   if (kind === 'event') { const e = single(S, id, from); e.date = add(e.date, by); if (e.until) e.until = add(e.until, by); if (start != null && e.start != null) { const len = e.end - e.start; e.start = Math.max(0, Math.min(1439 - len, start)); e.end = e.start + len; } }
-  else if (kind === 'task') { const t = find('tasks'); if (t.from) { t.from = add(t.from, by); t.date = add(t.date, by); } else t.date = to; } else if (kind === 'book') { const [b, which] = id.split(':'); S.books.find(x => x.id === b)[which] = to; } else if (kind === 'study') moveStudy(S, id, to); else if (kind === 'dream') moveAim(S, id, to); else if (kind === 'show') { const [x, which] = id.split(':'); moveShow(S.shows.find(y => y.id === x), which, to); } else if (kind === 'project') find('projects').due = to; else if (kind === 'pin' || kind === 'card') find('pins').date = to; else if (kind === 'bill') S.money.bills.find(b => b.id === id).date = to;
+  else if (kind === 'task') { const t = find('tasks'); if (t.from) { t.from = add(t.from, by); t.date = add(t.date, by); } else t.date = to; } else if (kind === 'book') { const [b, which] = id.split(':'); S.books.find(x => x.id === b)[which] = to; } else if (kind === 'study') moveStudy(S, id, to); else if (kind === 'dream') moveAim(S, id, to); else if (kind === 'trip') moveTripDay(S, id, to); else if (kind === 'show') { const [x, which] = id.split(':'); moveShow(S.shows.find(y => y.id === x), which, to); } else if (kind === 'project') find('projects').due = to; else if (kind === 'pin' || kind === 'card') find('pins').date = to; else if (kind === 'bill') S.money.bills.find(b => b.id === id).date = to;
 }
 // The month in numbers: what is over, what got done, what it cost, and what is still to come.
 export function tally(S, m, today, now, show) {

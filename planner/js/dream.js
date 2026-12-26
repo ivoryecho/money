@@ -52,7 +52,7 @@ function big(t, x) {
       <form class="new"><button class="tick" aria-label="Add a step">${icon('add')}</button><input name="t" placeholder="Add a step" autocomplete="off" enterkeyhint="done" aria-label="Add a step"></form>${x.done ? '<button class="btn" data-again>Open it again</button>' : slide('Slide when I get there')}`;
   } else if (t === 'wishes') {
     const e = x.ev && S.events.find(e => e.id === x.ev), g = x.goal && get('goals', x.goal); lineA = x.done ? 'Done' : x.cost ? rupees(x.cost) : 'Someday'; lineB = x.done ? `on ${short(x.done)}` : e ? `Going ${short(e.date)}, ${left(e.date).toLowerCase()}` : wait(x);
-    front = x.done ? '' : `${g ? '<button class="dr-chip dr-press" data-goal>See the goal</button>' : '<button class="dr-chip dr-press" data-make>Make it a goal</button>'}${e ? '<a class="dr-chip dr-press" href="#calendar">On the Calendar</a>' : '<button class="dr-chip dr-press" data-trip>Make it a trip</button>'}`;
+    front = x.done ? '' : `${g ? '<button class="dr-chip dr-press" data-goal>See the goal</button>' : '<button class="dr-chip dr-press" data-make>Make it a goal</button>'}${e ? '<a class="dr-chip dr-press" href="#travel/' + esc(e.id) + '">See the trip</a>' : '<button class="dr-chip dr-press" data-trip>Make it a trip</button>'}`;
     back = `<p class="dr-why">${esc(x.why) || 'No note yet. Press the pencil to say why you want it.'}</p><dl><div><dt>For</dt><dd>${areaOf(x.area)[1]}</dd></div>${x.cost ? `<div><dt>About</dt><dd>${rupees(x.cost)}</dd></div>` : ''}${e ? `<div><dt>Going</dt><dd>${short(e.date)}${e.until ? ` to ${short(e.until)}` : ''}</dd></div>` : ''}</dl>${x.done ? '<button class="btn" data-again>Put it back on the list</button>' : slide('Slide when I’ve done it')}`;
   } else {
     const quote = quoteFor(S, x.id), short_ = x.soon ? x.need - x.count : 0; lineA = x.soon ? `${x.count}<em>/${x.need}</em>` : x.count || short(x.at); lineB = x.soon ? x.wait ? `Starts on ${short(x.from)}` : x.can ? x.tier === 'month' ? `${many(short_, 'day')} to go` : `${short_} more by Sunday` : `Not this ${x.tier}. The next one is a fresh start.` : x.say.replace(/^\d+ /, '');
@@ -112,10 +112,10 @@ function editStep(gid, sid) {
     $('[data-del]', f).onclick = () => { const back = commit(S => { const g = of(S); g.steps = g.steps.filter(x => x.id !== sid); }); closeSheet(); toast(`${s.text} is off the goal.`, back); };
   });
 }
-function planTrip(id) {
+export function planTrip(id, then) {
   const x = get('wishes', id);
   sheet('When are we going?', `<form><div class="two">${field('Leave', `<input type="date" name="from" min="${today()}" value="${add(today(), 30)}" required>`)}${field('Come back', '<input type="date" name="until">')}</div><p class="note">It goes on the Calendar as a boarding pass, and counts the days on Today.</p><p class="err" role="alert"></p><footer><span></span><button class="btn main">Plan it</button></footer></form>`, el => {
-    const f = $('form', el), E = f.elements; f.onsubmit = e => { e.preventDefault(); const a = E.from.value, b = E.until.value; if (b && b < a) return $('.err', f).textContent = 'You come back before you leave. Change one of them.'; const back = commit(S => toTrip(S, id, uid(), a, b, today())); closeSheet(); toast(`${x.title}, ${short(a)}. It’s on the Calendar.`, back); };
+    const f = $('form', el), E = f.elements; f.onsubmit = e => { e.preventDefault(); const a = E.from.value, b = E.until.value; if (b && b < a) return $('.err', f).textContent = 'You come back before you leave. Change one of them.'; const nid = uid(), back = commit(S => toTrip(S, id, nid, a, b, today())); closeSheet(); toast(`${x.title}, ${short(a)}. It’s on the Calendar.`, back); then?.(nid); };
   });
 }
 

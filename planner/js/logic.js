@@ -1,6 +1,7 @@
 // The rules, with no drawing in them, so they can be tested on their own.
 import { studyDates, studySub } from './study.js';
 import { aimDates } from './aims.js';
+import { tripDates } from './trips.js';
 import { nextAir, showDates } from './screen.js';
 import { datesOf } from './shelf.js';
 import { add, diff, n, ym, on, addM, dim, clock, near } from './dates.js';
@@ -170,6 +171,7 @@ export function coming(S, today) {
   for (const b of S.books || []) for (const x of datesOf(b)) if (x.date > today && !x.done) out.push({ kind: 'book', id: b.id, date: x.date, title: x.title, sub: 'Bibliophile', at: 1442, cal: 'home' });
   if (S.learn) for (const a of studyDates(S)) if (a.date > today && !a.done) out.push({ kind: 'study', id: a.s ? a.id : a.topic.id, page: !a.s, date: a.date, title: a.title, sub: a.s ? [a.s.start != null && clock(a.s.start), studySub(S, a.s)].filter(Boolean).join(', ') : 'Learning', at: a.s?.start ?? 1442, cal: 'home' });
   if (S.goals) for (const a of aimDates(S)) if (a.date > today && !a.done) out.push({ kind: 'dream', id: a.goal, date: a.date, title: a.title, sub: a.sub, at: 1442, cal: 'home' });
+  for (const a of S.trips ? tripDates(S) : []) if (a.date > today && !a.done) out.push({ kind: 'trip', id: a.trip, date: a.date, title: a.title, sub: a.sub, at: a.start ?? 1442, cal: 'home' });
   for (const x of S.shows || []) { const a = nextAir(x, today); if (a) out.push({ kind: 'show', id: x.id, date: a.date, title: x.title, sub: `Episode ${a.ep}`, at: 1443, cal: 'home' }); for (const d of showDates(x)) if (typeof d.which === 'string' && d.date > today) out.push({ kind: 'show', id: x.id, date: d.date, title: d.title, sub: d.sub || 'Cinephile', at: 1443, cal: 'home' }); }
   return out.sort((a, b) => n(a.date) - n(b.date) || a.at - b.at);
 }

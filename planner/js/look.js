@@ -83,6 +83,6 @@ export const won = (S, tier, a, today) => { const from = tier === 'week' ? a : `
 
 /* What is waiting on the other side */
 export function ahead(S, from, to, today, big = false) {
-  const h = hair(S, today); return [...spread(S, from, to, today)].map(([d, l]) => ({ d, list: l.filter(x => x.kind === 'event' ? !x.gone && (x.part === 0 || d === from) && (!big || x.look !== 'slip' && !x.every || x.count) : big ? x.kind === 'show' && x.fresh && x.show.kind === 'film' : x.kind === 'hair' ? x.id === 'hair' && !x.done && !!h.due : x.kind === 'bill' ? !x.done : ['task', 'project', 'study', 'dream'].includes(x.kind) ? !x.done && !x.again : x.kind === 'show' ? !!x.fresh : false)
+  const h = hair(S, today); return [...spread(S, from, to, today)].map(([d, l]) => ({ d, list: l.filter(x => x.kind === 'event' ? !x.gone && (x.part === 0 || d === from) && (!big || x.look !== 'slip' && !x.every || x.count) : big ? x.kind === 'show' && x.fresh && x.show.kind === 'film' : x.kind === 'hair' ? x.id === 'hair' && !x.done && !!h.due : x.kind === 'bill' ? !x.done : ['task', 'project', 'study', 'dream', 'trip'].includes(x.kind) ? !x.done && !x.again : x.kind === 'show' ? !!x.fresh : false)
     .map(x => ({ kind: x.kind, title: x.turns ? `${x.title}, ${x.turns.toLowerCase()}` : x.title, cal: x.cal, holiday: x.look === 'holiday', sub: x.start != null ? clock(x.start) : x.kind === 'show' ? x.sub : '' })) }));
 }

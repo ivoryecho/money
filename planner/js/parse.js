@@ -31,7 +31,7 @@ function findDate(t, today, past = false) {
     || take(/\b(next |this |on )?(sun(?:day)?|mon(?:day)?|tue(?:s|sday)?|wed(?:s|nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?)\b/i, m => { if (/^(sun|sat)$/i.test(m[2]) && !m[1] && !/^\s*($|\d|at |from )/i.test(t.slice(m.index + m[0].length))) return null; const w = DAYS.indexOf(m[2].slice(0, 3).toLowerCase()); let k = (w - dow + 7) % 7; if (!k) k = 7; if (/next/i.test(m[1] || '') && k + (dow + 6) % 7 < 7) k += 7; return add(today, past ? (k % 7) - 7 : k); })
     || take(/\b(?:on |by )?(?:the )?(\d{1,2})(?:st|nd|rd|th)\b(?! (?:birthday|anniversary|floor|standard|std|class|birth))/i, m => day(+m[1]));
 }
-function findTime(t) {
+export function findTime(t) {
   const to24 = (h, ap) => ap === 'p' ? h % 12 + 12 : ap === 'a' ? h % 12 : h >= 1 && h <= 7 ? h + 12 : h;
   const min = (h, m, ap) => { h = +h; m = +(m || 0); return h > 23 || m > 59 || ap && h > 12 ? null : to24(h, ap?.[0]?.toLowerCase()) * 60 + m; };
   let m = t.match(/\b(?:from |at )?(\d{1,2})(?:[:.](\d{2}))? ?(am|pm)? ?(?:-|–|to) ?(\d{1,2})(?:[:.](\d{2}))? ?(am|pm)\b/i);
@@ -68,6 +68,10 @@ export function parse(line, S, today) {
     m = raw.match(/^(?:want|wish ?list|i want|wish)\s*:\s*(.+)$/i) || raw.match(/^i want (?:to buy )?(?:a |an |the )?((?!to\b).+)$/i); if (m) { const v = priced(m[1]); return { to: 'shop', sure: true, kind: 'want', ...v, text: cap(v.text) }; }
     m = raw.match(/^(?:shopping|shop|for (?:the )?(?:home|house))\s*:\s*(.+)$/i); if (m) { const d = findDate(m[1], today), v = priced(tidy(d ? d.rest : m[1])); return { to: 'shop', sure: true, kind: 'home', ...v, text: cap(v.text), by: d?.date || null }; }
     m = raw.match(/^(?:grocery|groceries)\s*:\s*(.+)$/i); if (m) { const d = findDate(m[1], today); return { to: 'buy', sure: true, items: (d ? tidy(d.rest) : m[1]).split(/\s*,\s*/).map(cap).filter(Boolean), ...(d ? { date: d.date } : {}) }; }
+  }
+  { // Travel: "trip to goa 14 jan to 18 jan", "trip to goa 14-18 jan", "pack: sunscreen"
+    m = raw.match(/^pack\s*:\s*(.+)$/i); if (m) return { to: 'pack', sure: true, items: m[1].split(/\s*,\s*/).map(cap).filter(Boolean) };
+    m = raw.match(/^(?:trip|travel|travelling|holiday) (?:to|in) (.+)$/i); if (m) { const mons = MON.join('|'), t = m[1].replace(new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)? ?(?:-|–|to) ?(\\d{1,2}(?:st|nd|rd|th)?) (${mons})([a-z]*)`, 'i'), '$1 $3 to $2 $3'), a = findDate(t, today), b = a && findDate(a.rest, a.date); if (a && !findTime(a.rest)) return { to: 'event', sure: true, title: `Trip to ${cap(tidy((b || a).rest.replace(/\b(to|till|until|from)\s*$/i, '').replace(/\s+(from|to|till|until)(?=\s|$)/gi, ' ')))}`, date: a.date, until: b && b.date > a.date ? b.date : null, start: null, end: null, cal: 'home', look: 'pass', count: true, pri: 0 }; }
   }
   { // Dream: "goal: Learn to swim by 30 june", "bucket list: see Ladakh", "someday: hot air balloon"
     let m = raw.match(/^(?:new )?goal\s*:\s*(.+)$/i); if (m) { const d = findDate(m[1], today), title = cap((d ? d.rest : m[1]).replace(/\s+/g, ' ').replace(/\s+(?:on|by|before)\s*$/i, '').trim()); if (title) return { to: 'goal', sure: true, title, date: d?.date || null }; }
@@ -164,13 +168,14 @@ export function describe(p, S, today) {
   if (p.to === 'habit') return `Habits, ${p.title}`;
   if (p.to === 'money') return `Money, ₹${p.amt.toLocaleString('en-IN')} for ${p.title}`;
   if (p.to === 'buy') return `Groceries, ${p.items.join(', ')}${p.date && p.date !== today ? `, ${near(p.date, today)}` : ''}`;
-  if (p.to === 'goal') return `Dream, a goal, ${p.title}${p.date ? `, by ${near(p.date, today)}` : ''}`; if (p.to === 'wish') return `Dream, bucket list, ${p.title}${p.cost ? `, ₹${p.cost.toLocaleString('en-IN')}` : ''}`;
+  if (p.to === 'pack') return `Travel, in the bag, ${p.items.join(', ')}`; if (p.to === 'goal') return `Dream, a goal, ${p.title}${p.date ? `, by ${near(p.date, today)}` : ''}`; if (p.to === 'wish') return `Dream, bucket list, ${p.title}${p.cost ? `, ₹${p.cost.toLocaleString('en-IN')}` : ''}`;
   if (p.to === 'learn') return `Learning, ${{ course: 'courses', work: 'work skills', history: 'history' }[p.shelf]}, ${p.title}${p.date ? `, ${near(p.date, today)}` : ''}`; if (p.to === 'study') return `Learning and Calendar, ${p.title}, ${near(p.date, today)}${p.start != null ? `, ${clock(p.start)}` : ''}`;
   if (p.to === 'out') return `Food${p.date >= today ? ' and Calendar' : ''}, ${[outOf(p.out)[2].toLowerCase(), p.place].filter(Boolean).join(', ')}, ${near(p.date, today)}, ${clock(p.start)}`;
   if (p.to === 'meal') return `Food, ${p.text}, ${near(p.date, today)}, ${slotName(p.slot).toLowerCase()}`;
   if (p.to === 'shop') return `Shopping, ${p.kind === 'want' ? 'things I want' : 'for the house'}, ${p.text}${p.price ? `, ₹${p.price.toLocaleString('en-IN')}` : ''}${p.by ? `, ${near(p.by, today)}` : ''}`;
   if (p.mine) return `My list${p.date ? `, by ${near(p.date, today)}` : ''}`;
   const when = near(p.date, today); const jb = p.job && p.cal === 'work' ? `, ${S.jobs.find(j => j.id === p.job)?.name}` : '';
+  if (p.look === 'pass') return `Travel, ${short(p.date)}${p.until ? ` to ${short(p.until)}` : ''}`;
   if (p.to === 'event') return `Calendar, ${when}${diff(today, p.date) > 1 && diff(today, p.date) < 7 ? ` ${short(p.date)}` : ''}${p.start != null ? `, ${clock(p.start)}` : ''}${jb}`;
   const pr = S.projects.find(x => x.id === p.project); return `Tasks, ${when}${jb}${pr ? `, ${pr.name}` : ''}`;
 }
