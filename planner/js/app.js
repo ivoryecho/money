@@ -36,18 +36,18 @@ import { feast, wedding, isBig } from './feast.js';
 import { bar, mountBar, empty } from './quick.js';
 import * as hello from './hello.js';
 import { icon, ring } from './ink.js';
+import { mountDock } from './dock.js';
 import { $, $$, on, calm, sheet, closeSheet, wireSheet, toast, hideToast, sortable, setText, field } from './ui.js';
 const BOX = Object.fromEntries([sleep, water, pills, mood, money, coming, trip, list, mealBox, medalBox, habits, readingBox, month, care, period, learnBox, watchBox].map(b => [b.id, b]));
 let day = null; const live = new Map(), roomy = matchMedia('(min-width: 1000px)');
 
 const railBtn = (act, name, cls = '') => `<button data-act="${act}" class="${cls}" >${icon(act)}<span>${name}</span></button>`;
 function shell() {
-  $('#rail').innerHTML = `<div class="slab">${railBtn('add', 'Add anything', 'plus')}${railBtn('today', 'Today')}${railBtn('calendar', 'Calendar')}${railBtn('work', 'Work')}${railBtn('money', 'Money')}${railBtn('care', 'Self-care')}${railBtn('fitness', 'Fitness')}${railBtn('travel', 'Travel')}${railBtn('learn', 'Learning')}${railBtn('food', 'Food')}${railBtn('shopping', 'Shopping')}${railBtn('library', 'Bibliophile')}${railBtn('watch', 'Cinephile')}${railBtn('notebook', 'Notebook')}${railBtn('dream', 'Dream')}${railBtn('look', 'Looking back')}<span class="gap"></span>${railBtn('settings', 'Settings')}<button data-act="names" class="names" aria-label="Show names" aria-expanded="false">${icon('names')}</button></div>`;
+  $('#rail').innerHTML = `<div class="slab">${railBtn('add', 'Add anything', 'plus')}${railBtn('today', 'Today')}${railBtn('calendar', 'Calendar')}${railBtn('work', 'Work')}${railBtn('money', 'Money')}${railBtn('care', 'Self-care')}${railBtn('fitness', 'Fitness')}${railBtn('travel', 'Travel')}${railBtn('learn', 'Learning')}${railBtn('food', 'Food')}${railBtn('shopping', 'Shopping')}${railBtn('library', 'Bibliophile')}${railBtn('watch', 'Cinephile')}${railBtn('notebook', 'Notebook')}${railBtn('dream', 'Dream')}${railBtn('look', 'Looking back')}<span class="gap"></span>${railBtn('settings', 'Settings')}</div>`; mountDock($('#rail'));
   $('#bar').innerHTML = `${railBtn('today', 'Today')}${railBtn('calendar', 'Calendar')}<button data-act="add" class="plus" aria-label="Add anything">${icon('add')}</button>${railBtn('notebook', 'Notebook')}${railBtn('more', 'More')}`;
-  const act = b => ({ add: () => empty(), today: () => go('today'), work: () => go('work'), care: () => go('care'), fitness: () => go('fitness'), notebook: () => go('notebook'), dream: () => go('dream'), money: () => go('money'), travel: () => go('travel'), look: () => go('look'), learn: () => go('learn'), library: () => go('library'), watch: () => go('watch'), food: () => go('food'), shopping: () => go('shopping'), more, calendar: () => { if (view() === 'calendar') calPage.home($('#v-calendar')); go('calendar'); }, settings, names: () => b.setAttribute('aria-expanded', $('#rail').classList.toggle('open')) })[b.dataset.act]();
+  const act = b => ({ add: () => empty(), today: () => go('today'), work: () => go('work'), care: () => go('care'), fitness: () => go('fitness'), notebook: () => go('notebook'), dream: () => go('dream'), money: () => go('money'), travel: () => go('travel'), look: () => go('look'), learn: () => go('learn'), library: () => go('library'), watch: () => go('watch'), food: () => go('food'), shopping: () => go('shopping'), more, calendar: () => { if (view() === 'calendar') calPage.home($('#v-calendar')); go('calendar'); }, settings })[b.dataset.act]();
   for (const n of ['#rail', '#bar']) on($(n), 'click', '[data-act]', act);
   addEventListener('keydown', e => { if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(e.composedPath()[0].tagName) && !$('#sheet').open) { e.preventDefault(); const q = $$('.quick textarea').find(x => x.offsetParent); q ? q.focus() : empty(); } });
-  addEventListener('pointerdown', e => { if (!e.target.closest('#rail')) { $('#rail').classList.remove('open'); $('.names')?.setAttribute('aria-expanded', false); } });
 }
 function build() {
   day = today(); tidy(S => fill(S, day)); live.clear(); line.hidePeek();

@@ -7,6 +7,7 @@ A personal planner. Plain web files, nothing to build, nothing to pay for. So fa
 - Colours: `css/theme.css`, one block per look.
 - Rules (head shower, streaks, what's next): `js/logic.js`. Work that comes back every month: `js/repeat.js`. Quick add: `js/parse.js`. Tests: `npm test`.
 - `js/jobs.js` holds the jobs under Work: one main job and any freelance. Finishing a job hides its open work without deleting it.
+- The menu on the left: `js/dock.js`, an upright dock after "Dock" by @ibelick on 21st.dev, written without React. Icons near the pointer grow. Phones keep the bar at the bottom.
 - The Calendar page: `js/cal.js` decides what falls on which day, `js/calendar.js` draws the day, week, month and year, `css/calendar.css` styles them.
 - Holidays: `js/feast.js` knows them by name and holds a drawing for each. An all-day event called “Holi” or “Diwali” gets one by itself; any other can be given one under “On the pinned week it is”. The look “My wedding, with garlands” dresses the wedding day and its leave. Functions such as Mehendi or Reception find their drawing by name.
 - Self-care: `js/care.js` has the page and its box on Today, `js/vessel.js` draws a bottle, jar or tube for each step by its name, `css/care.css` styles them. The head shower rule is `hair()` in `js/logic.js`.

@@ -80,7 +80,7 @@ body:has(#v-watch:not([hidden])) #toast { background: var(--on-night); color: va
   .nf-body { padding: 4px 20px calc(32px + env(safe-area-inset-bottom)); } .nf-two { grid-template-columns: 1fr; gap: 20px; } .nf-two .nf-facts { justify-content: flex-start; } .nf-two dl { grid-template-columns: 1fr 1fr; } .nf-eps li button, .nf-eps li > div { grid-template-columns: 24px 104px 1fr; gap: 12px; padding: 10px 8px; } .nf-eps li b { font-size: 21px; } .nf-like ul { grid-template-columns: 1fr 1fr; }
 }
 /* Eleven pages in the menu still fit a short window */
-@media (max-height: 830px) { .slab { gap: 2px; } } @media (max-height: 740px) { .slab button { height: 42px; } }
+
 
 /* A wide picture, on the banner and the title page */
 .nf-art.wide, .nf-hero.wide { background: var(--night); }
