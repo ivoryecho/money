@@ -10,25 +10,31 @@ const read = (k = KEY) => new Promise((ok, no) => { const q = db.transaction('kv
 const write = (s, k = KEY) => new Promise((ok, no) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(s, k); t.oncomplete = ok; t.onerror = () => no(t.error); });
 // Small notes about this device that never go into the money data, such as the sync address and key.
 export const kv = { get: k => db ? read(k) : store.where === 'local' ? localStorage.getItem(`${DB}:${k}`) : null, set: (k, v) => db ? write(v, k) : store.where === 'local' ? localStorage.setItem(`${DB}:${k}`, v) : null };
-let ch; try { ch = new BroadcastChannel(DB); ch.onmessage = async () => { if (!db) return; const s = await read(); if (s) { store.S = JSON.parse(s); store.undo = []; refresh(); store.onchange(); } }; } catch { /* one tab only */ }
+let ch; try { ch = new BroadcastChannel(DB); ch.onmessage = () => recheck(); } catch { /* one tab only */ }
 
 // Before tracking starts, every number is shown as it will stand on the first morning. New entries still get the real date.
 export const entryDay = () => store.S.demo || deviceToday();
 export const waiting = () => entryDay() < store.S.start;
 export const today = () => waiting() ? store.S.start : entryDay();
 export const refresh = () => { store.E = compute(store.S, today()); };
+const fill = () => { const d = starter(); for (const k in d) if (store.S[k] === undefined) store.S[k] = d[k]; store.S.settings = { ...d.settings, ...store.S.settings }; };
 export async function load() {
   let raw = null;
   try { db = await openDb(); raw = await read(); } catch { db = null; try { raw = localStorage.getItem(DB); store.where = 'local'; } catch { store.where = 'memory'; } }
-  try { store.S = raw ? JSON.parse(raw) : null; } catch { store.S = null; }
+  try { store.S = raw ? JSON.parse(raw) : null; saw = raw; } catch { store.S = null; }
   if (!store.S?.v) store.S = sample();
-  const d = starter(); for (const k in d) if (store.S[k] === undefined) store.S[k] = d[k]; store.S.settings = { ...d.settings, ...store.S.settings };
-  refresh(); navigator.storage?.persist?.().catch(() => {});
+  fill(); refresh(); navigator.storage?.persist?.().catch(() => {});
+}
+// Another tab, or the Money planner itself, may have saved something newer. Take it, once our own saving is done.
+let saw = null; // what the saved copy looked like when we last read or wrote it
+export async function recheck() {
+  if (!db) return false; const mine = last; await mine.catch(() => {}); const raw = await read(); if (mine !== last || !raw || raw === saw) return false;
+  store.S = JSON.parse(raw); saw = raw; fill(); store.undo = []; refresh(); store.onchange(); return true;
 }
 let last = Promise.resolve();
 export function persist(mine = true) {
   const s = JSON.stringify(store.S);
-  last = last.catch(() => {}).then(async () => { if (db) { await write(s); ch?.postMessage(1); } else if (store.where === 'local') localStorage.setItem(DB, s); });
+  last = last.catch(() => {}).then(async () => { if (db) { await write(s); saw = s; ch?.postMessage(1); } else if (store.where === 'local') localStorage.setItem(DB, s); });
   if (mine) store.onsave(); last.catch(() => { store.where = 'memory'; store.onfail?.(); }); return last;
 }
 // Every change goes through here: remember the old version, change, recalculate, save, redraw.

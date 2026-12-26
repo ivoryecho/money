@@ -2,26 +2,30 @@
 // and everything written down here goes to Money first, so nothing is counted twice.
 import { store as M, commit, undo, entryDay } from './money/store.js';
 import { parse } from './money/parse.js';
-import { payNow, saveEntry } from './money/forms.js';
+import { payNow } from './money/forms.js';
 import { add } from './money/dates.js';
 import { commit as save, uid, today } from './store.js';
 import { MADE_UP } from './sample.js';
 
 // Joined once Money holds real numbers. Made-up money never mixes with real days.
 export const joined = () => !!M.S && M.S.ready && !M.S.demo;
-const AHEAD = 120; // days of bills shown on the Calendar
+const AHEAD = 366; // days of income and bills shown on the Calendar
 const mineOf = t => M.E.lines(t).reduce((a, l) => a + l.amt, 0), r2 = x => Math.round(x * 100) / 100;
 
 function copy() {
-  const spends = [], bills = [];
+  const spends = [], bills = [], comes = [];
   for (const t of M.E.past) {
     const amt = r2(mineOf(t)), base = { id: t.id, title: t.desc || 'Entry', amt, date: t.date };
     if (t.kind === 'cardpay' || t.kind === 'sip' && !t.covered) bills.push({ ...base, amt: r2(t.amt), paid: t.date, still: true, m: 1 }); // money moving, not spending
+    else if (t.kind === 'income' && t.occ) comes.push({ ...base, amt: r2(t.amt), got: t.date });
     else if (amt && t.kind === 'spend' && t.occ) bills.push({ ...base, paid: t.date, m: 1 });
     else if (amt) spends.push({ ...base, ...(t.ptrip ? { trip: t.ptrip } : {}), ...(t.trip ? { mtrip: M.S.trips.find(x => x.id === t.trip)?.name || '' } : {}) });
   }
-  for (const o of M.E.upcoming(add(M.E.today, AHEAD))) if (o.type !== 'income' && !o.open) bills.push({ id: o.occ, title: o.name, amt: r2(o.amt || 0), date: o.date, m: 1 });
-  const s = M.E.safe, d = M.E.daily; return { joined: 1, safe: Math.floor(s.amount), day: Math.floor(d.amount), until: M.E.nextSalary.date, from: entryDay() < M.S.start ? M.S.start : null, spends, bills };
+  for (const o of M.E.upcoming(add(M.E.today, AHEAD))) {
+    const x = { id: o.occ, title: o.name, amt: r2(o.amt || 0), date: o.date };
+    if (o.type === 'income') comes.push({ ...x, ...(o.guess ? { guess: 1 } : {}) }); else bills.push({ ...x, m: 1, ...(o.open ? { open: 1 } : {}) }); // open: a card bill still growing
+  }
+  const s = M.E.safe, d = M.E.daily; return { joined: 1, safe: Math.floor(s.amount), day: Math.floor(d.amount), until: M.E.nextSalary.date, from: entryDay() < M.S.start ? M.S.start : null, spends, bills, comes };
 }
 let made = null, of = null;
 // Brings S.money in step. Anything typed by hand before Money was joined is put aside in S.money.hand, never thrown away.
@@ -44,10 +48,10 @@ const drop = id => commit(s => { s.txns = s.txns.filter(t => t.id !== id); });
 // Where the newest entry went, in words.
 export const last = () => { const t = M.S.txns.at(-1); if (!t) return ''; const src = t.card ? `${M.S.cards.find(c => c.id === t.card)?.name} card` : t.payer ? `${M.S.people.find(p => p.id === t.payer)?.name} paid` : M.S.accounts.find(a => a.id === t.acct)?.name; return [M.S.cats.find(c => c.id === t.cat)?.name, src].filter(Boolean).join(', '); };
 
-// A bill, SIP or card bill from the planner. Hands back an undo, or the thing itself when Money has to ask something first.
+// A bill, SIP, card bill or income from the planner. Hands back an undo, or the thing itself when Money has to ask something first.
 export function pay(occ) {
   const o = M.E.upcoming(add(M.E.today, AHEAD)).find(o => o.occ === occ); if (!o) return null; if (!o.amt || o.guess) return { ask: o };
-  payNow(o); return { undo, name: o.name };
+  payNow(o); return { undo, name: o.name, came: o.type === 'income' };
 }
 
 // One way in for the whole planner. "also" is anything else to change with it, such as ticking a thing on the shopping list.

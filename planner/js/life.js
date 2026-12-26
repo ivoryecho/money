@@ -15,9 +15,9 @@ import { editBill, editSafe, editEvent } from './forms.js';
 import { joined, pay, takeOut } from './purse.js';
 import { page as moneyPage } from './money/page.js';
 
-// Mark a bill paid. Money asks first when it doesn’t know the amount yet.
+// Mark a bill paid, or money as come in. Money asks first when it doesn’t know the amount yet.
 export function settle(id) {
-  if (joined()) { const p = pay(id); if (p?.ask) return moneyPage.open(p.ask); if (p) toast(`${p.name} is paid.`, p.undo); return; }
+  if (joined()) { const p = pay(id); if (p?.ask) return moneyPage.open(p.ask); if (p) toast(p.came ? `${p.name} came in.` : `${p.name} is paid.`, p.undo); return; }
   const x = store.S.money.bills.find(b => b.id === id), back = commit(S => S.money.bills.find(b => b.id === id).paid = today()); toast(`${x.title} is paid.`, back);
 }
 

@@ -32,7 +32,7 @@ function starts(e, from, to) {
 }
 // Films, concerts and the like turn into something to rate once they are over.
 export const over = (x, today, now = 1440) => { if (x.seen) return true; const last = add(x.day, (x.len || 0) - (x.part || 0)); return last < today || last === today && x.start != null && x.end <= now; };
-const RANK = { event: 0, card: 1, show: 1.5, project: 2, bill: 3, hair: 4, task: 5, plan: 5, book: 5, study: 4.5, dream: 4.6, trip: 1.2, pin: 6 }, rank = x => x.run ? 0 : RANK[x.kind]; // what runs over days lies on top, so it can be one band
+const RANK = { event: 0, card: 1, show: 1.5, project: 2, bill: 3, come: 2.9, hair: 4, task: 5, plan: 5, book: 5, study: 4.5, dream: 4.6, trip: 1.2, pin: 6 }, rank = x => x.run ? 0 : RANK[x.kind]; // what runs over days lies on top, so it can be one band
 // One list per day: events, tasks, bills, head showers, project ends and pinned pictures.
 export function spread(S, from, to, today, show = { work: true, home: true }) {
   const days = new Map(), shows = e => show[e.cal] || look(e) === 'holiday'; // holidays belong to everyone, so no filter hides them
@@ -51,7 +51,8 @@ export function spread(S, from, to, today, show = { work: true, home: true }) {
   if (show.work && to > today) { const offs = daysOff(S); for (const r of S.repeats || []) if (!off(S, r)) for (let m = ym(from < today ? today : from); m <= ym(to); m = addM(m, 1)) if (!S.made.includes(`${r.id}:${m}`)) for (const x of datesIn(r, m, offs)) if (x.date > today && x.date >= (r.since || today)) { const a = x.from || x.date, run = n(x.date) - n(a); for (let i = 0; i <= run; i++) put(add(a, i), { kind: 'plan', id: r.id, title: x.text, cal: 'work', job: r.job, ahead: true, part: i, ...(run ? { run } : {}) }); } }
   if (show.work) for (const p of S.projects) if (p.due && !off(S, p)) put(p.due, { kind: 'project', id: p.id, title: p.name, cal: 'work', done: p.done });
   if (show.home) {
-    for (const b of S.money.bills) put(b.date, { kind: 'bill', id: b.id, title: b.title, cal: 'home', amt: b.amt, done: !!b.paid, money: !!b.m });
+    for (const b of S.money.bills) put(b.date, { kind: 'bill', id: b.id, title: b.title, cal: 'home', amt: b.amt, done: !!b.paid, money: !!b.m, open: !!b.open });
+    for (const c of S.money.comes || []) put(c.date, { kind: 'come', id: c.id, title: c.title, cal: 'home', amt: c.amt, got: !!c.got, guess: !!c.guess, money: true });
     for (const b of S.books || []) for (const x of datesOf(b)) put(x.date, { kind: 'book', id: `${b.id}:${x.which}`, title: x.title, cal: 'home', done: x.done, sub: b.by && `By ${b.by}` });
     for (const a of S.learn ? studyDates(S) : []) put(a.date, { kind: 'study', id: a.id, title: a.title, cal: 'home', done: a.done, s: a.s, at: a.s?.start ?? null, tone: a.s ? kindOf(a.s.kind)[2] : '', sub: a.s ? [a.s.start != null && clock(a.s.start), studySub(S, a.s)].filter(Boolean).join(', ') : 'Learning' });
     for (const a of S.goals ? aimDates(S) : []) put(a.date, { kind: 'dream', id: a.id, title: a.title, cal: 'home', done: a.done, sub: a.sub, step: !!a.step });

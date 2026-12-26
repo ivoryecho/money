@@ -175,7 +175,7 @@ export function coming(S, today) {
   for (const x of S.shows || []) { const a = nextAir(x, today); if (a) out.push({ kind: 'show', id: x.id, date: a.date, title: x.title, sub: `Episode ${a.ep}`, at: 1443, cal: 'home' }); for (const d of showDates(x)) if (typeof d.which === 'string' && d.date > today) out.push({ kind: 'show', id: x.id, date: d.date, title: d.title, sub: d.sub || 'Cinephile', at: 1443, cal: 'home' }); }
   return out.sort((a, b) => n(a.date) - n(b.date) || a.at - b.at);
 }
-export const nextBill = (S) => S.money.bills.filter(b => !b.paid).sort((a, b) => n(a.date) - n(b.date))[0];
+export const nextBill = (S) => S.money.bills.filter(b => !b.paid && !b.open).sort((a, b) => n(a.date) - n(b.date))[0];
 export const countdowns = (S, today) => S.events.filter(e => e.count).map(e => ({ id: e.id, title: e.title, date: dateOf(e, today), made: e.made || today, first: !!e.first })).filter(e => e.date >= today).sort((a, b) => b.first - a.first || n(a.date) - n(b.date)).map(e => ({ ...e, days: diff(today, e.date) }));
 
 export const rupees = x => (x < 0 ? '−' : '') + '₹' + Math.abs(Math.round(x)).toLocaleString('en-IN');
