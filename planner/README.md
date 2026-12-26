@@ -4,7 +4,7 @@ A personal planner. Plain web files, nothing to build, nothing to pay for. So fa
 
 **No personal data is in these files.** What you type stays in the browser on your own device. `js/sample.js` is made up.
 
-- Colours: `css/theme.css`, one block per look.
+- Colours: `css/theme.css`, one block per look. The glass on the buttons is there too (`--gl…`). Only buttons use it; cards and boxes stay paper.
 - Rules (head shower, streaks, what's next): `js/logic.js`. Work that comes back every month: `js/repeat.js`. Quick add: `js/parse.js`. Tests: `npm test`.
 - `js/jobs.js` holds the jobs under Work: one main job and any freelance. Finishing a job hides its open work without deleting it.
 - The menu on the left: `js/dock.js`, an upright dock after "Dock" by @ibelick on 21st.dev, written without React. Icons near the pointer grow. Phones keep the bar at the bottom.

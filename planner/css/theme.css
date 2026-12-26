@@ -59,4 +59,23 @@
   --night-lift: 0 1px 0 rgba(255, 240, 220, .16) inset, 0 4px 10px -2px rgba(0, 0, 0, .5);
   --float: 0 2px 6px rgba(92, 66, 36, .14), 0 24px 60px -16px rgba(72, 48, 22, .42);
   --veil: rgba(42, 36, 32, .42);
+
+  /* Glass, for buttons and nothing else: a clear body the page shows through, light on two corners, a bright rim */
+  --gl-shine: linear-gradient(150deg, rgba(255, 255, 255, .85), rgba(255, 255, 255, .16) 38%, rgba(255, 255, 255, .06) 62%, rgba(255, 255, 255, .55));
+  --gl: var(--gl-shine), rgba(255, 252, 246, .2);
+  --gl-glow: linear-gradient(150deg, rgba(255, 246, 234, .22), rgba(255, 246, 234, .03) 34%, rgba(255, 246, 234, 0) 66%, rgba(255, 246, 234, .15));
+  --gl-accent: var(--gl-glow), rgba(152, 58, 17, .95);
+  --gl-ink: var(--gl-glow), rgba(42, 36, 32, .88);
+  --gl-done: var(--gl-glow), rgba(74, 104, 72, .92);
+  --gl-night: var(--gl-glow), rgba(255, 240, 220, .09);
+  --gl-dark: var(--gl-glow), rgba(31, 26, 23, .55);
+  --gl-pale: linear-gradient(150deg, #fff, rgba(250, 243, 232, .9) 40%, rgba(250, 243, 232, .87) 62%, #fff);
+  --gl-lift: 1px 1.5px 1px -.5px #fff inset, -1px -1.5px 1px -.5px rgba(255, 255, 255, .95) inset, 0 0 7px 1px rgba(112, 78, 40, .17) inset, 0 0 0 .8px rgba(92, 66, 36, .3), 0 1px 2px rgba(92, 66, 36, .14), 0 7px 14px -5px rgba(92, 66, 36, .34);
+  --gl-tint-lift: 1px 1.5px 1px -.5px rgba(255, 240, 224, .62) inset, -1px -1.5px 1px -.5px rgba(255, 240, 224, .4) inset, 0 0 8px 1px rgba(20, 10, 4, .22) inset, 0 7px 14px -5px rgba(72, 40, 16, .5);
+  --gl-night-lift: 1px 1.5px 1px -.5px rgba(255, 244, 230, .55) inset, -1px -1.5px 1px -.5px rgba(255, 244, 230, .32) inset, 0 0 0 .8px rgba(255, 244, 230, .12), 0 7px 14px -5px rgba(0, 0, 0, .6);
+  --gl-press: 0 2px 6px rgba(72, 44, 18, .34) inset, 0 0 0 1px rgba(255, 255, 255, .35) inset;
+}
+/* For anyone who asked their device for less see-through */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root[data-look=sand] { --gl: var(--raised); --gl-pale: var(--on-night); --gl-accent: var(--accent); --gl-ink: var(--ink); --gl-done: var(--done); --gl-night: var(--night-raised); --gl-dark: var(--night); }
 }
