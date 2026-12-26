@@ -8,6 +8,7 @@ import { readHabit } from './shelf.js';
 import { weekEnd, monthEnd, daysIn, moodOf, firstDay, firstSpend, measures, measure, isGood, runOf, numbers, doings, leftOver, canWait, close, lookKey, nextStart, weekFor, monthFor, won, ahead } from './look.js';
 import { jobOf } from './jobs.js';
 import { tiles, openMedal } from './dream.js';
+import { wheel, mountWheel } from './wheel.js';
 import { MOOD } from './body.js';
 import { flipTask } from './plan.js';
 import { icon, mouth, moonLit, mark } from './ink.js';
@@ -108,7 +109,7 @@ export const page = {
   html: bar => `<header class="head"><h1 class="title"><b>Looking back</b></h1><p class="sum big"></p><div class="side">${bar}</div></header><div class="lk-nav">${seg('lktab', TABS, 'week')}<div class="lk-step"><button class="round" data-step="-1" aria-label="The one before">${icon('back')}</button><p aria-live="polite"><b></b><small></small></p><button class="round" data-step="1" aria-label="The next one">${icon('on')}</button></div></div><div class="lk-body"></div>`,
   mount(el) {
     root = el; shown = ''; const T = today(); at = { week: at.week || weekFor(S_(), T), month: at.month || monthFor(S_(), T), year: at.year || +T.slice(0, 4) };
-    const draw = () => this.update(el);
+    const draw = () => this.update(el); mountWheel(el, () => at.month);
     el.addEventListener('change', e => { const i = e.target; if (i.name === 'lktab') openBack(i.value); else if (i.name?.startsWith('k-')) { picks[i.name.slice(2)] = i.value; setText($('[data-close]', el), label()); } });
     on(el, 'click', '[data-step]', b => { const k = +b.dataset.step, t = tab(); day = null; all = false; picks = {}; if (t === 'week') at.week = add(at.week, 7 * k); else if (t === 'month') at.month = addM(at.month, k); else at.year += k; draw(); });
     on(el, 'click', '[data-day]', b => { day = day === b.dataset.day ? null : b.dataset.day; draw(); }); on(el, 'click', '[data-whole]', () => { day = null; draw(); }); on(el, 'click', '[data-all]', () => { all = !all; draw(); });
@@ -122,7 +123,7 @@ export const page = {
     const t = tab(), T = today(), step = $$('.lk-step .round', el), r = $(`[name=lktab][value=${t}]`, el); if (!r.checked) r.checked = true; el.dataset.tab = t;
     const w = weekStart(T), first = firstDay(S_()) || T, [b, s] = t === 'week' ? [at.week === w ? 'This week' : at.week === add(w, -7) ? 'Last week' : 'Week', span(at.week, weekEnd(at.week))] : t === 'month' ? [monthName(at.month), at.month.slice(0, 4)] : [String(at.year), 'My year'];
     setText($('.lk-step b', el), b); setText($('.lk-step small', el), s); const [y0, y1] = years(); step[0].disabled = t === 'week' ? at.week <= weekStart(first) : t === 'month' ? at.month <= ym(first) : at.year <= y0; step[1].disabled = t === 'week' ? at.week >= w : t === 'month' ? at.month >= ym(T) : at.year >= y1; setText($('.sum.big', el), sum());
-    const body = $('.lk-body', el), html = t === 'year' ? yearPanel() : `${t === 'week' ? weekPanel() : monthPanel()}<div class="lk-pair"><div>${tidyUp()}${medalRow()}</div>${done()}</div>${next()}`;
+    const body = $('.lk-body', el), html = t === 'year' ? yearPanel() : `${t === 'week' ? weekPanel() : monthPanel() + wheel(at.month)}<div class="lk-pair"><div>${tidyUp()}${medalRow()}</div>${done()}</div>${next()}`;
     if (html !== shown) { shown = html; const fk = document.activeElement?.closest?.('.lk-body') && document.activeElement.dataset.fk; body.innerHTML = html; if (fk) $(`[data-fk="${CSS.escape(fk)}"]`, body)?.focus({ preventScroll: true }); }
     if (t === 'year') { const bare = !$('.lk-yr [aria-pressed]', body); if (bare && !calm()) { const y = $('.lk-yr', body); y.classList.add('dark'); paintYear(); y.getBoundingClientRect(); requestAnimationFrame(() => y.classList.remove('dark')); } else paintYear(); }
   },
