@@ -51,7 +51,7 @@ export function spread(S, from, to, today, show = { work: true, home: true }) {
   if (show.work && to > today) { const offs = daysOff(S); for (const r of S.repeats || []) if (!off(S, r)) for (let m = ym(from < today ? today : from); m <= ym(to); m = addM(m, 1)) if (!S.made.includes(`${r.id}:${m}`)) for (const x of datesIn(r, m, offs)) if (x.date > today && x.date >= (r.since || today)) { const a = x.from || x.date, run = n(x.date) - n(a); for (let i = 0; i <= run; i++) put(add(a, i), { kind: 'plan', id: r.id, title: x.text, cal: 'work', job: r.job, ahead: true, part: i, ...(run ? { run } : {}) }); } }
   if (show.work) for (const p of S.projects) if (p.due && !off(S, p)) put(p.due, { kind: 'project', id: p.id, title: p.name, cal: 'work', done: p.done });
   if (show.home) {
-    for (const b of S.money.bills) put(b.date, { kind: 'bill', id: b.id, title: b.title, cal: 'home', amt: b.amt, done: !!b.paid });
+    for (const b of S.money.bills) put(b.date, { kind: 'bill', id: b.id, title: b.title, cal: 'home', amt: b.amt, done: !!b.paid, money: !!b.m });
     for (const b of S.books || []) for (const x of datesOf(b)) put(x.date, { kind: 'book', id: `${b.id}:${x.which}`, title: x.title, cal: 'home', done: x.done, sub: b.by && `By ${b.by}` });
     for (const a of S.learn ? studyDates(S) : []) put(a.date, { kind: 'study', id: a.id, title: a.title, cal: 'home', done: a.done, s: a.s, at: a.s?.start ?? null, tone: a.s ? kindOf(a.s.kind)[2] : '', sub: a.s ? [a.s.start != null && clock(a.s.start), studySub(S, a.s)].filter(Boolean).join(', ') : 'Learning' });
     for (const a of S.goals ? aimDates(S) : []) put(a.date, { kind: 'dream', id: a.id, title: a.title, cal: 'home', done: a.done, sub: a.sub, step: !!a.step });
@@ -92,7 +92,7 @@ export function tally(S, m, today, now, show) {
   const from = `${m}-01`, to = on(m, 31), two = () => ({ work: 0, home: 0 }), events = two(), tasks = two(), next = [];
   for (const l of spread(S, from, to, today, show).values()) for (const x of l) if (x.kind === 'event' && !x.gone && !['away', 'holiday'].includes(x.look) && !(x.look === 'wedding' && x.len)) { if (over(x, today, now)) { if (x.part === x.len) events[x.cal]++; } else if (!x.part || x.day === from) next.push(x); }
   for (const t of S.tasks) if (t.done && ym(t.done) === m && show[t.cal]) tasks[t.cal]++;
-  const sum = l => l.reduce((a, x) => a + x.amt, 0), day = sum(S.money.spends.filter(x => ym(x.date) === m)), bills = sum(S.money.bills.filter(b => b.paid && ym(b.paid) === m));
+  const sum = l => l.reduce((a, x) => a + x.amt, 0), day = sum(S.money.spends.filter(x => ym(x.date) === m)), bills = sum(S.money.bills.filter(b => b.paid && !b.still && ym(b.paid) === m));
   return { events, tasks, next, spent: day + bills, bills };
 }
 export const step = (view, d, k) => view === 'day' ? add(d, k) : view === 'week' ? add(d, 7 * k) : on(addM(ym(d), view === 'month' ? k : 12 * k), +d.slice(8));

@@ -1,4 +1,5 @@
 // Shopping: price tags for what I want, a tick list for the house, and what I got. Groceries live on Food.
+import { writeDown } from './purse.js';
 import { store, commit, today, uid } from './store.js';
 import { newThing, things, got, waited, priced, webLink } from './food.js';
 import { rupees } from './logic.js';
@@ -42,7 +43,7 @@ export const page = {
     on(el, 'click', '[data-slide]', b => row.scrollBy({ left: b.dataset.slide * row.clientWidth * .8, behavior: calm() ? 'auto' : 'smooth' })); on(el, 'click', '[data-add]', b => edit(null, b.dataset.add)); on(el, 'click', '[data-open]', b => edit(b.closest('li').dataset.k));
     on(el, 'click', '.sp-tag [data-got]', b => gotTag(b.closest('li').dataset.k)); on(el, 'click', '.sp-list .tick', b => { const li = b.closest('li'), id = li.dataset.k; b.setAttribute('aria-pressed', true); li.classList.add('done'); setTimeout(() => get(id) && !get(id).done && buy(id), calm() ? 0 : 420); });
     on(el, 'click', '.sp-got [data-back]', b => { const x = get(b.closest('li').dataset.k), back = commit(S => S.shop.find(y => y.id === x.id).done = null); toast(`${x.text} is back on the list.`, back); });
-    on(el, 'click', '[data-spent]', b => { const x = get(b.closest('li').dataset.k), back = commit(S => { const y = S.shop.find(z => z.id === x.id); y.spent = uid(); S.money.spends.push({ id: y.spent, title: y.text, amt: y.price, date: today() }); if (S.money.safe != null) S.money.safe -= y.price; }); toast(`${rupees(x.price)} counted in today’s spending.`, back); });
+    on(el, 'click', '[data-spent]', b => { const x = get(b.closest('li').dataset.k), back = writeDown({ title: x.text, amt: x.price, date: today() }, (S, id) => { S.shop.find(z => z.id === x.id).spent = id; }); toast(`${rupees(x.price)} counted in today’s spending.`, back); });
     on(el, 'click', '[data-all]', () => { all = !all; page.update(el); });
     $('.sp-home .new', el).onsubmit = e => { e.preventDefault(); const i = e.target.t, v = priced(i.value); if (!v.text) return i.focus(); i.value = ''; commit(S => S.shop.push(newThing(uid(), { ...v, text: cap(v.text), kind: 'home' }, today()))); i.focus(); };
   },

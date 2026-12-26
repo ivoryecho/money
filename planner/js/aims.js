@@ -56,7 +56,7 @@ const kinds = S => KINDS.filter(k => !k[6] || k[6](S));
 export const needOf = (S, kind, tier) => kind !== 'hair' ? TIERS[tier][1] : Math.max(1, Math.floor({ week: 7, month: 27, year: 300 }[tier] / S.settings.hair));
 export const monday = d => add(d, -((n(d) + 3) % 7));
 const bounds = (tier, d) => tier === 'week' ? [monday(d), add(monday(d), 6)] : tier === 'month' ? [`${ym(d)}-01`, `${ym(d)}-${dim(ym(d))}`] : [`${d.slice(0, 4)}-01-01`, `${d.slice(0, 4)}-12-31`];
-const spent = (S, a, b) => S.money.spends.some(x => x.date >= a && x.date <= b), logged = S => Object.keys(S.days).filter(d => !S.days[d].fake).sort();
+const spent = (S, a, b) => S.money.spends.some(x => x.date >= a && x.date <= b && x.amt > 0), logged = S => Object.keys(S.days).filter(d => !S.days[d].fake).sort();
 const groups = (tier, days) => { const by = new Map(); for (const d of days) { const [a] = bounds(tier, d); by.set(a, [...(by.get(a) || []), d]); } return by; };
 
 // The negative ones: three misses in a week, or twelve in a month. A day I wrote nothing down at all is never held against me, and neither is a skipped bath or any medicine.
@@ -88,7 +88,7 @@ export function medals(S, today) {
   }
   const [k, name, art] = CLEAR, mine = logged(S); if (S.pills.some(p => p.how === 'need')) for (const m of new Set(mine.map(ym))) if (`${m}-01` >= mine[0] && m < ym(today) && mine.filter(d => ym(d) === m).length >= 10 && !doses(S, m).length) out.push({ id: `${k}:month:${m}-01`, kind: k, name, art, tier: 'month', from: `${m}-01`, to: `${m}-${dim(m)}`, count: dim(m), unit: 'day', say: `${dim(m)} days without needing medicine`, at: `${m}-${dim(m)}` });
   // A week without spending only counts when I was writing my spending down around it.
-  const first = S.money.spends.map(x => x.date).sort()[0]; if (first) for (let a = add(monday(first), 7); add(a, 6) < today; a = add(a, 7)) if (!spent(S, a, add(a, 6)) && spent(S, add(a, -14), add(a, -1))) out.push({ id: `spend:week:${a}`, kind: 'spend', name: 'No-spend', art: 'purse', tier: 'week', from: a, to: add(a, 6), count: 7, unit: 'day', say: '7 days without spending', at: add(a, 6) });
+  const wrote = S.money.spends.map(x => x.date).sort()[0], began = logged(S)[0], first = S.money.joined && wrote < began ? began : wrote; if (first) for (let a = add(monday(first), 7); add(a, 6) < today; a = add(a, 7)) if (!spent(S, a, add(a, 6)) && spent(S, add(a, -14), add(a, -1))) out.push({ id: `spend:week:${a}`, kind: 'spend', name: 'No-spend', art: 'purse', tier: 'week', from: a, to: add(a, 6), count: 7, unit: 'day', say: '7 days without spending', at: add(a, 6) });
   for (const g of S.goals) if (g.done) out.push({ id: `goal:${g.id}`, kind: 'goal', name: g.title, art: 'flag', tier: 'goal', at: g.done, say: 'A goal I reached', count: 0 });
   for (const w of S.wishes) if (w.done && !by(S, 'goals', w.goal)) out.push({ id: `wish:${w.id}`, kind: 'wish', name: w.title, art: 'star', tier: 'wish', at: w.done, say: 'Off my bucket list', count: 0 });
   return out.sort(newest);

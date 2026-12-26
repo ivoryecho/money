@@ -14,7 +14,7 @@ export const moodOf = x => x?.mood?.pm?.[0] ?? x?.mood?.am?.[0] ?? null;
 export const firstDay = S => Object.keys(S.days).sort()[0] || null;
 // The first day any spending was written down. Before it, a day without spending says nothing.
 export const firstSpend = S => S.money.spends.map(x => x.date).sort()[0] || null;
-export const noSpend = (S, d, today) => { const a = firstSpend(S); return !!a && d >= a && d <= today && !S.money.spends.some(x => x.date === d); };
+export const noSpend = (S, d, today) => { const a = firstSpend(S); return !!a && d >= a && d <= today && !S.money.spends.some(x => x.date === d && x.amt > 0); };
 
 /* What a day can be judged by. level is 0 to 4, or null when nothing was written down. good is a day worth counting. */
 export function measures(S) {
@@ -39,7 +39,7 @@ export function runOf(S, m, from, to, today) {
 export function numbers(S, from, to, today) {
   const l = to < from ? [] : daysIn(from, to < today ? to : today), days = l.map(d => S.days[d]).filter(Boolean), sl = days.map(x => x.sleep).filter(x => x != null), st = l.map(d => S.fit[d]?.steps).filter(x => x != null), sum = a => a.reduce((x, y) => x + y, 0), inside = d => d >= from && d <= to;
   const wet = Object.keys(S.days).filter(d => S.days[d].water > 0).sort()[0] || from; // days before the first drink was ever written down don't count
-  const bills = S.money.bills.filter(b => b.paid && inside(b.paid));
+  const bills = S.money.bills.filter(b => b.paid && !b.still && inside(b.paid));
   return {
     past: l.filter(d => d >= wet).length, nights: sl.length, sleep: sl.length ? Math.round(sum(sl) / sl.length) : null, water: days.filter(x => x.water >= S.settings.goal).length, steps: st.length ? Math.round(sum(st) / st.length) : null,
     tasks: S.tasks.filter(t => t.done && inside(t.done)).length, spent: sum(S.money.spends.filter(x => inside(x.date)).map(x => x.amt)) + sum(bills.map(b => b.amt)),

@@ -117,7 +117,7 @@ export function editBill() {
 }
 export function editSafe() {
   const v = store.S.money.safe;
-  sheet('Safe to spend', `<form>${field('Amount left this month', `<input name="amt" inputmode="numeric" value="${v == null ? '' : v.toLocaleString('en-IN')}" placeholder="₹">`)}<p class="note">Type it by hand for now. Your Money planner will fill this in once the two are joined in January.</p>${foot('')}</form>`, el => {
+  sheet('Safe to spend', `<form>${field('Amount left this month', `<input name="amt" inputmode="numeric" value="${v == null ? '' : v.toLocaleString('en-IN')}" placeholder="₹">`)}<p class="note">Once your own numbers are in Money, this fills itself in.</p>${foot('')}</form>`, el => {
     const f = $('form', el); f.amt.select(); f.onsubmit = ev => { ev.preventDefault(); const s = f.amt.value.replace(/[^\d.]/g, ''); const back = commit(S => S.money.safe = s === '' ? null : +s); closeSheet(); toast('Saved.', back); };
   });
 }

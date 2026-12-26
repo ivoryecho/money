@@ -1,5 +1,6 @@
 // Travel. One trip at a time: a dotted route through its days, then the plan, the bookings, the bag and the budget.
 import { store, commit, today, uid } from './store.js';
+import { writeDown, takeOut } from './purse.js';
 import { WAYS, wayName, usual, groupsOf, detail, open, isTrip, endOf, placeOf, ahead, been, daysOf, stage, dayPlan, title, ideas, byDate, spendsOf, budget, leave, leaveRuns, longWeekends, dates, example } from './trips.js';
 import { newWish, wishes } from './aims.js';
 import { planTrip } from './dream.js';
@@ -145,7 +146,7 @@ export const page = {
     f('[data-example]', () => { const id = `demo-${uid()}`, back = commit(S => example(S, id, today(), uid)); openTrip(id); toast('A made-up trip to look around in. Take it away any time.', back); }); f('[data-away]', () => drop(cur().id));
     f('[data-tick]', b => edit(cur().id, t => { const p = t.plan.find(p => p.id === b.dataset.tick); p.done = !p.done; })); f('[data-plan]', b => editPlan(cur(), b.dataset.plan)); f('.txt[data-book], .tr-stub', b => editBook(cur(), b.dataset.book)); f('[data-event]', b => editEvent(b.dataset.event)); f('[data-addbook]', () => editBook(cur()));
     f('[data-pack]', b => { edit(cur().id, t => { const p = t.pack.find(p => p.id === b.dataset.pack); p.done = !p.done; }); }); f('[data-item]', b => editPack(cur(), b.dataset.item)); f('[data-usual]', () => { const t = detail(S_(), cur().id), back = commit(S => S.packs = t.pack.map(({ g, t }) => ({ g, t }))); toast('Your next trip starts with this list.', back); }); f('[data-empty]', () => { const back = edit(cur().id, t => t.pack.forEach(p => p.done = false)); toast('Everything is out again.', back); });
-    f('[data-budget]', () => setBudget(cur())); f('[data-unspend]', b => { const x = S_().money.spends.find(x => x.id === b.dataset.unspend), back = commit(S => { S.money.spends = S.money.spends.filter(y => y.id !== x.id); if (S.money.safe != null) S.money.safe += x.amt; }); toast(`${x.title} is taken out.`, back); }); f('[data-see]', b => see(cur(), b.dataset.see));
+    f('[data-budget]', () => setBudget(cur())); f('[data-unspend]', b => { const x = S_().money.spends.find(x => x.id === b.dataset.unspend), back = takeOut(x.id); toast(`${x.title} is taken out.`, back); }); f('[data-see]', b => see(cur(), b.dataset.see));
     f('[data-leave]', () => { const e = cur(), runs = leaveRuns(S_(), leave(S_(), e).need), back = commit(S => { for (const [a, b] of runs) S.events.push({ id: uid(), title: 'On leave', date: a, until: b > a ? b : null, start: null, end: null, cal: 'work', job: mainJob(S)?.id, place: '', note: e.title, look: 'away', travel: 0, count: false, yearly: false, made: today() }); }); toast('Your leave is on the calendar. Remember to apply for it.', back); });
     f('[data-break]', b => { const [from, to] = b.dataset.break.split('|'); editTrip(null, { from, to }); }); f('[data-wish]', b => planTrip(b.dataset.wish, openTrip));
     el.addEventListener('change', e => { if ('photos' in e.target.dataset) addPhotos(cur(), e.target); if (e.target.name === 'g') at.group = e.target.value; });
@@ -155,7 +156,7 @@ export const page = {
       if (k === 'day' || k === 'idea') { const tm = findTime(v), text = cap((tm ? tm.rest : v).replace(/\s+/g, ' ').trim()) || cap(v), d = dayAt(c); edit(c.id, t => t.plan.push({ id: uid(), text, date: k === 'day' ? d : null, start: k === 'day' && tm ? tm.start : null, note: '', done: false })); }
       else if (k === 'pack') edit(c.id, t => t.pack.push({ id: uid(), g: e.target.elements.g.value, t: cap(v), done: false }));
       else if (k === 'wish') { const p = priced(v); commit(S => S.wishes.push(newWish(uid(), { title: cap(p.text || v), area: 'travel', cost: p.price || null }))); }
-      else { const p = priced(v); if (!p.price || !p.text) { toast('Write what and how much, like Lunch 450.'); return i.focus(); } const T = today(), back = commit(S => { open(S, c.id); S.money.spends.push({ id: uid(), title: cap(p.text), amt: p.price, date: T, trip: c.id }); if (S.money.safe != null) S.money.safe -= p.price; }); toast(`${cap(p.text)}, ${rupees(p.price)}. It’s in today’s spending too.`, back); }
+      else { const p = priced(v); if (!p.price || !p.text) { toast('Write what and how much, like Lunch 450.'); return i.focus(); } const T = today(), back = writeDown({ title: cap(p.text), amt: p.price, date: T, trip: { id: c.id, name: placeOf(c) } }, S => { open(S, c.id); }); toast(`${cap(p.text)}, ${rupees(p.price)}. It’s in today’s spending too.`, back); }
       $(`[data-new=${k}] input`, el)?.focus({ preventScroll: true });
     });
   },

@@ -1,0 +1,68 @@
+// Where Money meets the rest of the planner. Money keeps the real numbers. The planner reads a copy of them in S.money,
+// and everything written down here goes to Money first, so nothing is counted twice.
+import { store as M, commit, undo, entryDay } from './money/store.js';
+import { parse } from './money/parse.js';
+import { payNow, saveEntry } from './money/forms.js';
+import { add } from './money/dates.js';
+import { commit as save, uid, today } from './store.js';
+import { MADE_UP } from './sample.js';
+
+// Joined once Money holds real numbers. Made-up money never mixes with real days.
+export const joined = () => !!M.S && M.S.ready && !M.S.demo;
+const AHEAD = 120; // days of bills shown on the Calendar
+const mineOf = t => M.E.lines(t).reduce((a, l) => a + l.amt, 0), r2 = x => Math.round(x * 100) / 100;
+
+function copy() {
+  const spends = [], bills = [];
+  for (const t of M.E.past) {
+    const amt = r2(mineOf(t)), base = { id: t.id, title: t.desc || 'Entry', amt, date: t.date };
+    if (t.kind === 'cardpay' || t.kind === 'sip' && !t.covered) bills.push({ ...base, amt: r2(t.amt), paid: t.date, still: true, m: 1 }); // money moving, not spending
+    else if (amt && t.kind === 'spend' && t.occ) bills.push({ ...base, paid: t.date, m: 1 });
+    else if (amt) spends.push({ ...base, ...(t.ptrip ? { trip: t.ptrip } : {}), ...(t.trip ? { mtrip: M.S.trips.find(x => x.id === t.trip)?.name || '' } : {}) });
+  }
+  for (const o of M.E.upcoming(add(M.E.today, AHEAD))) if (o.type !== 'income' && !o.open) bills.push({ id: o.occ, title: o.name, amt: r2(o.amt || 0), date: o.date, m: 1 });
+  const s = M.E.safe, d = M.E.daily; return { joined: 1, safe: Math.floor(s.amount), day: Math.floor(d.amount), until: M.E.nextSalary.date, from: entryDay() < M.S.start ? M.S.start : null, spends, bills };
+}
+let made = null, of = null;
+// Brings S.money in step. Anything typed by hand before Money was joined is put aside in S.money.hand, never thrown away.
+export function mirror(S) {
+  if (!joined()) { if (!S.money.joined) return false; S.money = S.money.hand || { safe: null, spends: [], bills: [] }; return true; }
+  if (of !== M.E) { made = JSON.stringify(copy()); of = M.E; }
+  const { hand, ...now } = S.money, keep = now.joined ? hand : now.safe != null || now.spends.length || now.bills.length ? S.money : undefined;
+  if (now.joined && JSON.stringify(now) === made) return false;
+  S.money = { ...JSON.parse(made), ...(keep ? { hand: keep } : {}) }; return true;
+}
+
+// Write something down. The line is read the way Money's own quick add reads it, so "swiggy 480 hdfc" lands on the card.
+function spend({ title, amt, date, trip }) {
+  const d = parse(`${title} ${amt}`, M.S, M.E, date || entryDay()), t = { id: uid(), at: Date.now(), kind: 'spend', date: date || entryDay(), desc: title, amt };
+  if (d.kind === 'spend' && d.amt === amt) { for (const k of ['desc', 'cat', 'card', 'acct', 'payer', 'splits']) if (d[k] != null) t[k] = d[k]; } else Object.assign(t, { cat: d.cat, acct: (M.S.accounts.find(a => a.main) || M.S.accounts[0]).id });
+  t.cat ||= M.S.cats[0].id; t.splits ||= [{ who: 'me', amt }]; if (trip) { const own = M.S.trips.find(x => x.name.trim().toLowerCase() === trip.name.trim().toLowerCase()); if (own) Object.assign(t, { trip: own.id, cat: 'trip' }); t.ptrip = trip.id; }
+  commit(s => s.txns.push(t)); return t.id;
+}
+const drop = id => commit(s => { s.txns = s.txns.filter(t => t.id !== id); });
+// Where the newest entry went, in words.
+export const last = () => { const t = M.S.txns.at(-1); if (!t) return ''; const src = t.card ? `${M.S.cards.find(c => c.id === t.card)?.name} card` : t.payer ? `${M.S.people.find(p => p.id === t.payer)?.name} paid` : M.S.accounts.find(a => a.id === t.acct)?.name; return [M.S.cats.find(c => c.id === t.cat)?.name, src].filter(Boolean).join(', '); };
+
+// A bill, SIP or card bill from the planner. Hands back an undo, or the thing itself when Money has to ask something first.
+export function pay(occ) {
+  const o = M.E.upcoming(add(M.E.today, AHEAD)).find(o => o.occ === occ); if (!o) return null; if (!o.amt || o.guess) return { ask: o };
+  payNow(o); return { undo, name: o.name };
+}
+
+// One way in for the whole planner. "also" is anything else to change with it, such as ticking a thing on the shopping list.
+export function writeDown(x, also) {
+  if (joined()) { const id = spend(x), back = also && save(S => also(S, id)); return () => { drop(id); back?.(); }; }
+  const id = uid(); return save(S => { S.money.spends.push({ id, title: x.title, amt: x.amt, date: x.date || today(), ...(x.trip ? { trip: x.trip.id } : {}) }); if (S.money.safe != null) S.money.safe -= x.amt; also?.(S, id); });
+}
+export function takeOut(id) {
+  if (joined()) { drop(id); return undo; }
+  return save(S => { const i = S.money.spends.findIndex(x => x.id === id); if (i < 0) return; const [x] = S.money.spends.splice(i, 1); if (S.money.safe != null) S.money.safe += x.amt; });
+}
+export const heldBack = S => S.money.joined ? (S.money.hand?.spends || []).filter(x => !MADE_UP.test(x.id)) : [];
+// "swiggy 480 hdfc" has the amount in the middle. If Money knows the card, account or kind of spending in it, it is spending.
+export function guess(line) {
+  if (!joined() || !/\d/.test(line)) return null; const d = parse(line, M.S, M.E, entryDay()), n = line.match(/\d[\d,]*(?:\.\d+)?/)[0];
+  if (d.kind !== 'spend' || !d.amt || !d.sure.src && !d.sure.cat || +n.replace(/,/g, '') !== d.amt) return null;
+  return { to: 'money', sure: true, amt: d.amt, title: line.replace(n, ' ').replace(/\s+/g, ' ').trim(), cal: 'home', date: d.date, start: null, end: null };
+}
