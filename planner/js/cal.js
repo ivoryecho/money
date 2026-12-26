@@ -9,6 +9,7 @@ import { aimDates, moveAim } from './aims.js';
 import { studyDates, moveStudy, studySub, kindOf } from './study.js';
 import { isFeast } from './feast.js';
 import { tripDates, moveTripDay } from './trips.js';
+import { rideTitle } from './ride.js';
 
 export const weekStart = d => add(d, -((n(d) + 3) % 7)); // weeks start on Monday
 export const week = d => Array.from({ length: 7 }, (_, i) => add(weekStart(d), i));
@@ -61,7 +62,7 @@ export function spread(S, from, to, today, show = { work: true, home: true }) {
     for (const x of S.shows || []) for (const a of showDates(x)) if (!(a.done && x.log?.some(l => l.date === a.date && l.a <= a.which && a.which <= l.b))) put(a.date, { kind: 'show', id: `${x.id}:${a.which}`, title: a.title, cal: 'home', done: a.done, sub: [typeof a.which === 'string' ? a.sub : 'New episode', a.which !== 'out' && x.where].filter(Boolean).join(', '), fresh: a.fresh, show: x });
     // The series I am watching: one card each, on the day I last changed where I am.
     for (const x of S.shows || []) { const d = watchDay(x); if (d) put(d, { kind: 'show', id: `${x.id}:now`, title: x.title, cal: 'home', sub: `Watching, ${place(x)}`, show: x, how: 'now' }); }
-    for (const p of S.pins) if (p.type) put(p.date, { kind: 'card', type: p.type, id: p.id, title: p.text, cal: 'home', from: p.from, courier: p.courier, state: p.state || 0, items: p.items, done: p.type === 'parcel' ? p.state === 2 : p.items.length > 0 && p.items.every(i => i.done) }); else put(p.date, { kind: 'pin', id: p.id, title: p.text || 'Picture', cal: 'home', src: p.src });
+    for (const p of S.pins) if (p.type === 'ride') put(p.date, { kind: 'card', type: 'ride', id: p.id, title: rideTitle(p), cal: 'home', at: p.start, done: false, ride: p }); else if (p.type) put(p.date, { kind: 'card', type: p.type, id: p.id, title: p.text, cal: 'home', from: p.from, courier: p.courier, state: p.state || 0, items: p.items, done: p.type === 'parcel' ? p.state === 2 : p.items.length > 0 && p.items.every(i => i.done) }); else put(p.date, { kind: 'pin', id: p.id, title: p.text || 'Picture', cal: 'home', src: p.src });
     // Done days are facts. The ones ahead count from the last real one, and wait on today if it is late.
     for (const d of S.hair.log) put(d, { kind: 'hair', id: 'hair', title: 'Head shower', cal: 'home', done: true, sub: S.hair.serum?.includes(d) ? 'Done, with serum' : '' });
     for (const d of S.hair.iron || []) put(d, { kind: 'hair', id: 'iron', title: 'Straightened hair', cal: 'home', done: true });

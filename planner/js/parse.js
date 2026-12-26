@@ -1,4 +1,5 @@
 // Quick add. Plain rules, no AI, no internet: it reads one line and decides where it belongs.
+import { rideName, rideTitle } from './ride.js';
 import { findTopic, bare as plain } from './study.js';
 import { MON, add, diff, n, clock, near, hours, short } from './dates.js';
 import { litres } from './logic.js';
@@ -118,6 +119,15 @@ export function parse(line, S, today) {
     const d = findDate(m[2], today, true), rest = tidy(d ? d.rest : m[2]), w = rest.match(/^(.*?)\s+(with .+)$/i), name = tidy((w ? w[1] : rest).replace(/^(?:the|a|an) (?=.+ (?:movie|film|anime|series|show)$)/i, '').replace(/\s+(?:movie|film|anime|series|show)$/i, ''));
     if (name) return { to: 'event', sure: m[1].toLowerCase() !== 'saw' || /\b(movie|film)\b/.test(low), title: cap(name), text: cap(raw), note: [w && cap(w[2]), sd && `Started ${short(sd.date)}`].filter(Boolean).join('. '), look: 'ticket', seen: true, cal: 'home', date: d?.date || today, start: null, end: null, pri: 0 };
   }
+  // A ride: "train to Jaipur fri 6am from Delhi", "flight AI 2745 DEL to BOM 12 jan 7:10am to 9:20am seat 15C".
+  if (m = raw.match(/^(?:my )?(flight|plane|train|metro|bus|cab|taxi|uber|ola|car|auto|rickshaw|bike|scooter|scooty|ferry|boat)\b[:, ]+(.+)$/i)) {
+    const w = m[1].toLowerCase(), way = { plane: 'flight', taxi: 'cab', uber: 'cab', ola: 'cab', car: 'cab', rickshaw: 'auto', scooter: 'bike', scooty: 'bike', boat: 'ferry' }[w] || w, r = { way, name: /^(uber|ola)$/.test(w) ? cap(w) : '' }; let q = m[2];
+    const pick = (re, k) => { const x = q.match(re); if (x) { r[k] = x[1].toUpperCase(); q = q.replace(x[0], ' '); } };
+    pick(/\b(?:pnr|booking(?: code)?) ?:? ?([a-z0-9]{5,12})\b/i, 'code'); pick(/\bseat ?:? ?(\d{1,3} ?[a-z]?)\b(?! ?(?:am|pm))/i, 'seat'); pick(/\bcoach ?:? ?([a-z]{1,2}\d{1,2})\b/i, 'coach'); pick(/\bgate ?:? ?([a-z]?\d{1,3}[a-z]?)\b/i, 'gate'); pick(/\b(?:terminal|platform) ?:? ?(\d{1,2}[a-z]?)\b/i, 'hall'); if (way === 'flight') { pick(/\b(t\d)\b/i, 'hall'); pick(/\b((?:[A-Z]{2}|\d[A-Z]|[A-Z]\d) ?-?\d{2,4})\b/, 'no'); } if (way === 'train') pick(/\b(\d{5})\b/, 'no');
+    const d = findDate(q, today); if (d) q = d.rest; const span = q.match(/\b(\d{1,2}(?:[:.]\d{2})? ?(?:am|pm)) ?(?:-|–|to|till|until|,? ?arriv\w*(?: at)?) ?(\d{1,2}(?:[:.]\d{2})? ?(?:am|pm))\b/i), a = findTime(span ? span[1] : q); if (span) { q = q.replace(span[0], ' '); a.end = findTime(span[2]).start; } else if (a) q = a.rest;
+    q = q.replace(/\s+/g, ' ').replace(/[,.;]+(?= |$)/g, '').replace(/ (?:on|at|by)$/i, '').trim(); const to = q.match(/^to (.+?)(?: from (.+))?$/i), both = !to && q.match(/^(?:from )?(.+?) to (.+)$/i), place = s => cap(tidy(s || ''));
+    if ((d || a) && (to || both)) { Object.assign(r, { from: place(to ? to[2] : both[1]), to: place(to ? to[1] : both[2]), date: d?.date || today, start: a?.start ?? null, end: a?.end ?? null, who: ['flight', 'train', 'bus', 'ferry'].includes(way) ? S.settings?.name || '' : '' }); if (r.to) return { to: 'ride', sure: true, title: rideTitle(r), text: rideTitle(r), date: r.date, ride: r }; }
+  }
   // A parcel on its way, and a list of things to carry.
   if (!findTime(raw) && !/\b(review|design|meeting|artwork|files?)\b/.test(low) && ((m = raw.match(/^(?:package|parcel|delivery)\b[: ]+(?:of |for )?(.+)$/i)) || /\b(?:parcel|package|order|amazon|flipkart|myntra|courier)\b/.test(low) && (m = raw.match(/^(.+?) (?:is )?(?:arriving|arrives|coming|to arrive)\b(.*)$/i)))) {
     const all = m.slice(1).filter(Boolean).join(' '), d = findDate(all, today), rest = tidy(d ? d.rest : all), c = rest.match(/^(.+?)\s+(?:by|via|with)\s+([\w .&-]+)$/i), f = (c ? c[1] : rest).match(/^(.*?)\s+from\s+(.+)$/i), what = tidy((f ? f[1] : c ? c[1] : rest).replace(/^(?:my|the) /i, '')); if (what) return { to: 'card', type: 'parcel', sure: true, title: cap(what), text: cap(what), from: f ? cap(tidy(f[2])) : '', courier: c ? cap(tidy(c[2])) : '', date: d?.date || today };
@@ -169,6 +179,7 @@ export function describe(p, S, today) {
   if (p.to === 'again') return `Self-care, ${p.name.toLowerCase()} once more`;
   if (p.to === 'period') return `Period log, ${p.end ? 'ended' : 'started'} ${near(p.date || today, today)}`;
   if (p.to === 'care') return `Self-care, ${p.part === 'am' ? 'morning' : 'evening'} skin done`;
+  if (p.to === 'ride') return `Calendar, a ticket for ${near(p.date, today)}, ${rideName(p.ride.way).toLowerCase()}`;
   if (p.to === 'card') return p.type === 'parcel' ? `Calendar, a parcel for ${near(p.date, today)}` : `Calendar, a list of ${p.items.length} for ${near(p.date, today)}`;
   if (p.to === 'pill') return `Medicine, ${p.title} taken`;
   if (p.to === 'habit') return `Habits, ${p.title}`;

@@ -11,6 +11,7 @@ import { ahead, open, usual } from './trips.js';
 import { newTopic, newStudy } from './study.js';
 import { plan, unplan, planOut, newThing } from './food.js';
 import { nowMin } from './dates.js';
+import { fresh } from './ride.js';
 import { icon } from './ink.js';
 import { $, esc, on, sheet } from './ui.js';
 const read = line => parse(line, store.S, today());
@@ -52,6 +53,7 @@ function put(p) {
   if (p.to === 'shop') { const id = uid(); commit(S => S.shop.push(newThing(id, { text: p.text, kind: p.kind || 'home', price: p.price || null, by: p.by || null }, T))); return without('shop', [id]); }
   const id = uid();
   if (p.to === 'money') return null; // money is only written down in the Money planner
+  if (p.to === 'ride') { commit(S => S.pins.push(fresh(id, p.ride))); return without('pins', [id]); }
   if (p.to === 'card') { commit(S => S.pins.push({ id, type: p.type, date: p.date, text: p.title, ...(p.type === 'parcel' ? { from: p.from, courier: p.courier || '', state: 0 } : { items: p.items.map(t => ({ t, done: false })) }) })); return without('pins', [id]); }
   if (p.to === 'event') { commit(S => S.events.push({ id, title: p.title, date: p.date || T, until: p.until || null, start: p.start, end: p.end, cal: p.cal, job: p.job, place: '', note: p.note || '', look: p.look || '', seen: !!p.seen, travel: 0, count: !!p.count, yearly: !!p.yearly, made: T })); return without('events', [id]); }
   commit(S => S.tasks.push({ id, text: p.text, cal: p.cal, job: p.job, project: p.project || null, date: p.date, mine: !!p.mine, done: null, top: false, pri: p.pri || 0, ord: Math.max(0, ...S.tasks.map(t => t.ord)) + 1 })); return without('tasks', [id]);

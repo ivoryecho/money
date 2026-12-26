@@ -2,7 +2,8 @@
 // Everything that belongs to it (bookings, plan, packing, budget, photos) sits in S.trips under the same id.
 import { add, n, diff, clock, short } from './dates.js';
 import { look } from './cal.js';
-export const WAYS = [['flight', 'Flight'], ['train', 'Train'], ['bus', 'Bus'], ['cab', 'Car or cab'], ['stay', 'Place to stay'], ['ticket', 'Something to do']];
+import { RIDES, isRide, rideTitle, rideSub } from './ride.js';
+export const WAYS = [...RIDES, ['stay', 'Place to stay'], ['ticket', 'Something to do']];
 export const wayName = k => WAYS.find(w => w[0] === k)?.[1] || 'Booking';
 // The ready-made setup every trip starts from, until I save a list of my own.
 const PACK = [['Papers', ['Tickets', 'ID card', 'Cards and some cash']], ['Clothes', ['A top for each day', 'Trousers or skirts', 'Underwear and socks', 'Something to sleep in', 'Comfortable shoes', 'A warm layer']], ['Wash bag', ['Toothbrush and toothpaste', 'Skincare', 'Sunscreen', 'Hairbrush and ties', 'Roll-on']], ['Bag', ['Phone charger', 'Power bank', 'Earphones', 'Medicines', 'Sketchbook and pencils', 'A book', 'Water bottle']]];
@@ -25,6 +26,7 @@ export function stage(e, today) { const z = endOf(e); return today < e.date ? { 
 export function dayPlan(S, e, d) {
   const t = detail(S, e.id), out = [];
   for (const b of t.books) { if (b.date === d) out.push({ kind: 'book', id: b.id, way: b.kind, at: b.start ?? null, text: b.kind === 'stay' ? `Check in, ${b.name}` : title(b), sub: b.kind === 'stay' ? b.place : [b.kind !== 'ticket' && b.name, b.end != null && `Arrives ${clock(b.end)}`, b.code && `Booking ${b.code}`].filter(Boolean).join(', ') }); if (b.kind === 'stay' && b.until === d) out.push({ kind: 'book', id: b.id, way: 'stay', out: true, at: null, text: `Check out, ${b.name}`, sub: '' }); }
+  for (const p of S.pins || []) if (p.type === 'ride' && p.date === d) out.push({ kind: 'ride', id: p.id, way: p.way, at: p.start, text: rideTitle(p), sub: rideSub({ ...p, start: null }) });
   for (const x of S.events) if (x.id !== e.id && x.cal !== 'work' && !x.every && x.start != null && x.date === d) out.push({ kind: 'event', id: x.id, at: x.start, text: x.title, sub: x.place || '' });
   for (const p of t.plan) if (p.date === d) out.push({ kind: 'plan', id: p.id, at: p.start ?? null, text: p.text, sub: p.note || '', done: !!p.done });
   return out.sort((a, b) => (a.out ? -1 : a.at ?? 1441) - (b.out ? -1 : b.at ?? 1441));
@@ -65,7 +67,7 @@ export function longWeekends(S, today, most = 6) {
 }
 
 /* What shows on the Calendar and Coming up */
-export const tripDates = S => S.trips.flatMap(t => { const e = S.events.find(e => e.id === t.id); return !e ? [] : [...t.books.filter(b => b.date).map(b => ({ id: `${t.id}:b:${b.id}`, trip: t.id, date: b.date, start: b.start ?? null, title: b.kind === 'stay' ? `Check in, ${b.name}` : title(b), sub: [b.start != null && clock(b.start), wayName(b.kind)].filter(Boolean).join(', '), done: false })), ...t.plan.filter(p => p.date).map(p => ({ id: `${t.id}:p:${p.id}`, trip: t.id, date: p.date, start: p.start ?? null, title: p.text, sub: [p.start != null && clock(p.start), placeOf(e)].filter(Boolean).join(', '), done: !!p.done }))]; });
+export const tripDates = S => S.trips.flatMap(t => { const e = S.events.find(e => e.id === t.id); return !e ? [] : [...t.books.filter(b => b.date).map(b => ({ id: `${t.id}:b:${b.id}`, trip: t.id, date: b.date, start: b.start ?? null, title: b.kind === 'stay' ? `Check in, ${b.name}` : title(b), sub: [b.start != null && clock(b.start), wayName(b.kind)].filter(Boolean).join(', '), done: false, ...(isRide(b.kind) ? { ride: { ...b, way: b.kind } } : {}) })), ...t.plan.filter(p => p.date).map(p => ({ id: `${t.id}:p:${p.id}`, trip: t.id, date: p.date, start: p.start ?? null, title: p.text, sub: [p.start != null && clock(p.start), placeOf(e)].filter(Boolean).join(', '), done: !!p.done }))]; });
 export function moveTripDay(S, id, to) { const [t, k, x] = id.split(':'), r = S.trips.find(y => y.id === t), y = r[k === 'b' ? 'books' : 'plan'].find(z => z.id === x); if (y.until) y.until = add(y.until, diff(y.date, to)); y.date = to; }
 export const dates = e => { const z = endOf(e); return z === e.date ? short(e.date) : e.date.slice(0, 7) === z.slice(0, 7) ? `${+e.date.slice(8)} to ${short(z)}` : `${short(e.date)} to ${short(z)}`; };
 // A made-up trip, to look around in before there is a real one.

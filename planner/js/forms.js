@@ -1,9 +1,10 @@
 // The sheets for changing one thing: an event, a task, a list of medicines or habits, a bill.
 import { STAGES } from './cards.js';
 import { store, commit, today, uid } from './store.js';
-import { hhmm, fromHhmm, near } from './dates.js';
+import { add, hhmm, fromHhmm, near } from './dates.js';
 import { $, $$, esc, sheet, closeSheet, seg, field, toggle, toast, on } from './ui.js';
 import { icon } from './ink.js';
+import { RIDES, KEYS, asks, changes, codeName, extraDays, daysOn, fresh, rideTitle } from './ride.js';
 import { nth, replan, fill, PLACES } from './repeat.js';
 import { LOOKS } from './cal.js';
 import { shrink } from './month.js';
@@ -44,6 +45,26 @@ export function editCard(type, id, date) {
     f.onsubmit = ev => { ev.preventDefault(); const text = E.text.value.trim(); if (!text) return; const was = new Map(c.items?.map(i => [i.t, i.done])), v = { type, text, date: E.date.value, ...(list ? { items: E.items.value.split('\n').map(t => t.trim()).filter(Boolean).map(t => ({ t, done: !!was.get(t) })) } : { from: E.from.value.trim(), courier: E.courier.value.trim(), state: +E.state.value }) }; if (list && !v.items.length) return;
       const back = commit(S => { const x = S.pins.find(x => x.id === id); x ? Object.assign(x, v) : S.pins.push({ id: uid(), ...v }); }); closeSheet(); toast(id ? `${text} saved.` : `Pinned to ${near(v.date, today())}.`, back); };
     const d = $('[data-del]', f); if (d) d.onclick = () => { const back = commit(S => S.pins = S.pins.filter(x => x.id !== id)); closeSheet(); toast(`${c.text} deleted.`, back); };
+  });
+}
+// What else is on a ticket. The questions change with the way of travelling, and what I already typed stays.
+const TIMES = ['board'], HINT = { hall: { flight: 'T3' }, gate: { flight: '42B' }, seat: { flight: '15C', train: '32, lower' }, coach: { train: 'B2' }, no: { flight: 'AI 2745', train: '12015', cab: 'DL 1C 1234' }, stops: { flight: 'Direct', train: 'Direct' } };
+export function rideMore(box, way, r, skip = []) {
+  const now = { ...r }; for (const i of $$('[name]', box)) now[i.name] = TIMES.includes(i.name) ? i.value && String(fromHhmm(i.value)) : i.value;
+  const ask = [...asks(way), ...(changes(way) ? [['stops', 'Stops']] : []), ['code', codeName(way)], ['long', 'How long it takes']].filter(([k]) => !skip.includes(k));
+  box.innerHTML = `<div class="two">${ask.map(([k, n]) => field(n, TIMES.includes(k) ? `<input type="time" name="${k}" value="${now[k] ? hhmm(+now[k]) : ''}">` : `<input name="${k}" value="${esc(now[k] || '')}" maxlength="60" autocomplete="off" placeholder="${k === 'long' ? 'From the times' : HINT[k]?.[way] || ''}">`)).join('')}</div>`; return now;
+}
+export const readRide = (E, was = {}) => Object.fromEntries(KEYS.map(k => [k, !E[k] ? was[k] || '' : TIMES.includes(k) ? E[k].value ? String(fromHhmm(E[k].value)) : '' : E[k].value.trim()]));
+// A ride: how, from where to where, when, and whatever else the ticket says.
+export function editRide(id, date) {
+  const r = store.S.pins.find(x => x.id === id) || fresh(null, { way: 'flight', date: date || today(), who: store.S.settings.name });
+  sheet(id ? esc(rideTitle(r)) : 'Transport', `<form><fieldset><legend>How are you going?</legend><div class="ways">${RIDES.map(([k, n]) => `<label><input type="radio" name="way" value="${k}" ${k === r.way ? 'checked' : ''}><span>${icon(k)}${n}</span></label>`).join('')}</div></fieldset>
+    <div class="two">${field('From', `<input name="from" value="${esc(r.from)}" maxlength="60" autocomplete="off">`)}${field('To', `<input name="to" value="${esc(r.to)}" maxlength="60" autocomplete="off">`)}${field('Leaves on', `<input type="date" name="date" value="${r.date}" required>`)}${field('At', `<input type="time" name="start" value="${r.start == null ? '' : hhmm(r.start)}">`)}${field('Arrives at', `<input type="time" name="end" value="${r.end == null ? '' : hhmm(r.end)}">`)}${field('On, if it’s another day', `<input type="date" name="on" value="${daysOn(r) ? add(r.date, daysOn(r)) : ''}">`)}</div>
+    <h3>What the ticket says</h3><p class="note">Fill in what you know. The rest stays off the ticket.</p><div data-more></div><p class="err" role="alert"></p>${foot(id && 'Delete', id ? 'Save' : 'Make the ticket')}</form>`, el => {
+    const f = $('form', el), E = f.elements, box = $('[data-more]', f); let kept = rideMore(box, r.way, r); if (!id) E.from.focus(); $('.ways', f).onchange = () => { kept = rideMore(box, E.way.value, kept); };
+    f.onsubmit = ev => { ev.preventDefault(); const t = k => E[k].value ? fromHhmm(E[k].value) : null, err = $('.err', f); if (!E.to.value.trim() && !E.from.value.trim()) { err.textContent = 'Where are you going?'; return E.to.focus(); } if (E.on.value && E.on.value < E.date.value) return err.textContent = 'You arrive before you leave. Change one of the days.'; if (E.on.value === E.date.value && t('start') != null && t('end') != null && t('end') <= t('start')) return err.textContent = 'You arrive before you leave. Change one of the times.';
+      const v = fresh(id || uid(), { way: E.way.value, from: E.from.value.trim(), to: E.to.value.trim(), date: E.date.value, start: t('start'), end: t('end'), days: extraDays(E.date.value, E.on.value), ...readRide(E, kept) }), back = commit(S => { const x = S.pins.find(x => x.id === id); x ? Object.assign(x, v) : S.pins.push(v); }); closeSheet(); toast(id ? 'Ticket saved.' : `Your ticket is on ${near(v.date, today())}.`, back); };
+    const d = $('[data-del]', f); if (d) d.onclick = () => { const back = commit(S => S.pins = S.pins.filter(x => x.id !== id)); closeSheet(); toast(`${rideTitle(r)} deleted.`, back); };
   });
 }
 export function editTask(id, seed) {

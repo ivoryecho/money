@@ -10,6 +10,7 @@ A personal planner. Plain web files, nothing to build, nothing to pay for. So fa
 - The menu on the left: `js/dock.js`, an upright dock after "Dock" by @ibelick on 21st.dev, written without React. Icons near the pointer grow. Phones keep the bar at the bottom.
 - The Calendar page: `js/cal.js` decides what falls on which day, `js/calendar.js` draws the day, week, month and year, `css/calendar.css` styles them.
 - Holidays: `js/feast.js` knows them by name and holds a drawing for each. An all-day event called “Holi” or “Diwali” gets one by itself; any other can be given one under “On the pinned week it is”. The look “My wedding, with garlands” dresses the wedding day and its leave. Functions such as Mehendi or Reception find their drawing by name.
+- Tickets for rides: `js/ride.js` has the rules (what each way of travelling asks for, how long it takes, codes), `js/pass.js` draws the ticket. A ride lives in `pins` with type `ride`, or in a trip's bookings; both draw the same ticket on the week.
 - Self-care: `js/care.js` has the page and its box on Today, `js/vessel.js` draws a bottle, jar or tube for each step by its name, `css/care.css` styles them. The head shower rule is `hair()` in `js/logic.js`.
 - Drinks: `js/drinks.js` has the drawings and the list, `drink()` in `js/logic.js` does the counting, all in ml. Only what counts as water fills the glass.
 - Medicine: `js/meds.js`, with `dose()` and `mixed()` in `js/logic.js`. A medicine is daily, on one weekday, only when needed, or on hold.
