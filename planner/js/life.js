@@ -5,38 +5,28 @@ import { openTrip } from './travel.js';
 import { openBook } from './library.js';
 import { openShow } from './watch.js';
 import { outToday } from './screen.js';
-import { store, commit, today } from './store.js';
+import { store, today } from './store.js';
 import { coming as ahead, countdowns, nextBill, rupees } from './logic.js';
 import { near, diff, dim, MON, weekday, short } from './dates.js';
 import { boat, mark, wave } from './ink.js';
-import { $, esc, on, toast, keyed, setText, calm } from './ui.js';
+import { $, esc, on, keyed, setText, calm } from './ui.js';
 import { openProject } from './work.js';
-import { editBill, editSafe, editEvent } from './forms.js';
-import { joined, pay, takeOut } from './purse.js';
-import { page as moneyPage } from './money/page.js';
-
-// Mark a bill paid, or money as come in. Money asks first when it doesn’t know the amount yet.
-export function settle(id) {
-  if (joined()) { const p = pay(id); if (p?.ask) return moneyPage.open(p.ask); if (p) toast(p.came ? `${p.name} came in.` : `${p.name} is paid.`, p.undo); return; }
-  const x = store.S.money.bills.find(b => b.id === id), back = commit(S => S.money.bills.find(b => b.id === id).paid = today()); toast(`${x.title} is paid.`, back);
-}
+import { editEvent } from './forms.js';
 
 export const money = {
   id: 'money', name: 'Money', cls: 'flat',
-  html: () => `<h2>Safe to spend</h2><button class="safe" aria-label="Change safe to spend"><b></b></button><p class="per"></p><ul class="spends"></ul><div class="bill"></div>`,
+  html: () => `<h2>Safe to spend</h2><button class="safe" aria-label="Open Money"><b></b></button><p class="per"></p><ul class="spends"></ul><div class="bill"></div>`,
   mount(el) {
-    $('.safe', el).onclick = () => { const m = store.S.money; joined() || m.safe == null ? location.hash = 'money' : editSafe(); }; on(el, 'click', '[data-bill]', editBill);
-    on(el, 'click', '[data-paid]', b => settle(b.dataset.paid));
-    on(el, 'click', '[data-rm]', b => { const back = takeOut(b.closest('li').dataset.k); toast('Taken out.', back); });
+    $('.safe', el).onclick = () => { location.hash = 'money'; };
   },
   update(el) {
     const { safe, spends, joined: on, day, until, from } = store.S.money, t = today(), b = $('.safe b', el), to = safe ?? 0, days = dim(t.slice(0, 7)) - +t.slice(8) + 1;
     if (safe == null) { b.textContent = 'Bring your money in'; el.classList.add('unset'); this.v = null; } else { el.classList.remove('unset'); this.count(b, to); }
     el.classList.toggle('minus', safe != null && safe < 0);
     setText($('.per', el), safe == null ? 'Your cards, bills and safe to spend, from Money.' : on ? from ? `From ${short(from)}, ${rupees(day)} a day.` : safe < 0 ? `You are ${rupees(-safe)} short until ${short(until)}.` : `${rupees(day)} a day, until ${short(until)}.` : safe < 0 ? `You are ${rupees(-safe)} over. Stop spending until the 1st.` : days === 1 ? 'Today is the last day of the month.' : `${rupees(Math.floor(safe / days))} a day, for ${days} days.`);
-    keyed($('.spends', el), spends.filter(x => x.date === t).slice(-3).reverse(), x => x.id, x => `<li><span>${esc(x.title)}</span><b>${rupees(x.amt)}</b><button class="link" data-rm>Undo</button></li>`);
+    keyed($('.spends', el), spends.filter(x => x.date === t).slice(-3).reverse(), x => x.id, x => `<li><span>${esc(x.title)}</span><b>${rupees(x.amt)}</b></li>`);
     const n = nextBill(store.S), k = n && diff(t, n.date);
-    $('.bill', el).innerHTML = n ? `<div><span>Next bill</span><b>${esc(n.title)}, ${rupees(n.amt)}</b><span class="${k <= 1 ? 'due' : ''}">${k < 0 ? `${-k} ${k === -1 ? 'day' : 'days'} late` : `Due ${near(n.date, t)}`}</span></div><button class="btn" data-paid="${n.id}">Paid</button>` : `<div><b>No bills waiting.</b></div>${on ? '<a class="btn" href="#money">Open Money</a>' : '<button class="btn" data-bill>Add a bill</button>'}`;
+    $('.bill', el).innerHTML = n ? `<div><span>Next bill</span><b>${esc(n.title)}, ${rupees(n.amt)}</b><span class="${k <= 1 ? 'due' : ''}">${k < 0 ? `${-k} ${k === -1 ? 'day' : 'days'} late` : `Due ${near(n.date, t)}`}</span></div>` : safe == null ? '' : '<div><b>No bills waiting.</b></div>'; $('.bill', el).innerHTML += '<a class="btn" href="#money">Open Money</a>';
   },
   count(b, to) { const from = this.v; this.v = to; if (from == null || from === to || calm()) return b.textContent = rupees(to); const t0 = performance.now(); cancelAnimationFrame(this.raf); const go = t => { const k = Math.min(1, Math.max(0, (t - t0) / 380)); b.textContent = rupees(from + (to - from) * (1 - (1 - k) ** 3)); if (k < 1) this.raf = requestAnimationFrame(go); }; this.raf = requestAnimationFrame(go); },
 };

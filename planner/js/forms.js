@@ -110,14 +110,3 @@ export function editList(key, title, ask, note) {
     f.onsubmit = ev => { ev.preventDefault(); const list = $$('li', ul).map(li => ({ id: li.dataset.id, name: $('[name=n]', li).value.trim(), ...(note ? { when: $('[name=w]', li).value.trim() } : {}) })).filter(x => x.name); const back = commit(S => S[key] = list); closeSheet(); toast('Saved.', back); };
   });
 }
-export function editBill() {
-  sheet('Add a bill', `<form>${field('What', '<input name="what" autocomplete="off" required>')}<div class="two">${field('Amount', '<input name="amt" inputmode="numeric" placeholder="₹" required>')}${field('Due', `<input type="date" name="date" value="${today()}" required>`)}</div><p class="err" role="alert"></p>${foot('', 'Add bill')}</form>`, el => {
-    const f = $('form', el); f.what.focus(); f.onsubmit = ev => { ev.preventDefault(); const amt = +f.amt.value.replace(/[^\d.]/g, ''); if (!amt) return $('.err', f).textContent = 'Type the amount in rupees.'; const back = commit(S => S.money.bills.push({ id: uid(), title: f.what.value.trim(), amt, date: f.date.value })); closeSheet(); toast('Bill added.', back); };
-  });
-}
-export function editSafe() {
-  const v = store.S.money.safe;
-  sheet('Safe to spend', `<form>${field('Amount left this month', `<input name="amt" inputmode="numeric" value="${v == null ? '' : v.toLocaleString('en-IN')}" placeholder="₹">`)}<p class="note">Once your own numbers are in Money, this fills itself in.</p>${foot('')}</form>`, el => {
-    const f = $('form', el); f.amt.select(); f.onsubmit = ev => { ev.preventDefault(); const s = f.amt.value.replace(/[^\d.]/g, ''); const back = commit(S => S.money.safe = s === '' ? null : +s); closeSheet(); toast('Saved.', back); };
-  });
-}

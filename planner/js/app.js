@@ -46,7 +46,7 @@ function shell() {
   $('#bar').innerHTML = `${railBtn('today', 'Today')}${railBtn('calendar', 'Calendar')}<button data-act="add" class="plus" aria-label="Add anything">${icon('add')}</button>${railBtn('notebook', 'Notebook')}${railBtn('more', 'More')}`;
   const act = b => ({ add: () => empty(), today: () => go('today'), work: () => go('work'), care: () => go('care'), fitness: () => go('fitness'), notebook: () => go('notebook'), dream: () => go('dream'), money: () => go('money'), travel: () => go('travel'), look: () => go('look'), learn: () => go('learn'), library: () => go('library'), watch: () => go('watch'), food: () => go('food'), shopping: () => go('shopping'), more, calendar: () => { if (view() === 'calendar') calPage.home($('#v-calendar')); go('calendar'); }, settings, names: () => b.setAttribute('aria-expanded', $('#rail').classList.toggle('open')) })[b.dataset.act]();
   for (const n of ['#rail', '#bar']) on($(n), 'click', '[data-act]', act);
-  addEventListener('keydown', e => { if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(e.composedPath()[0].tagName) && !$('#sheet').open) { e.preventDefault(); if (view() === 'money') return moneyPage.quick(); const q = $$('.quick textarea').find(x => x.offsetParent); q ? q.focus() : empty(); } });
+  addEventListener('keydown', e => { if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(e.composedPath()[0].tagName) && !$('#sheet').open) { e.preventDefault(); const q = $$('.quick textarea').find(x => x.offsetParent); q ? q.focus() : empty(); } });
   addEventListener('pointerdown', e => { if (!e.target.closest('#rail')) { $('#rail').classList.remove('open'); $('.names')?.setAttribute('aria-expanded', false); } });
 }
 function build() {

@@ -12,10 +12,3 @@ export const SCENES = {
   gift: ['Something nice', () => S('#DDB797', `<rect x="36" y="56" width="88" height="48" rx="4" fill="#9E4117" ${L}/><rect x="28" y="42" width="104" height="18" rx="4" fill="#9E4117" ${L}/><path d="M72 42h16v62H72z" fill="#E8B067" ${L}/><path d="M80 42q-34 0-30-18 6-14 30 18 24-32 30-18 4 18-30 18z" fill="#E8B067" ${L}/>`)],
 };
 export const scene = k => (SCENES[k] || SCENES.gift)[1]();
-
-export function celebrate(root, title, line) { // rays of ink, then gone. Never blocks a tap.
-  const el = document.createElement('div'); el.className = 'party'; let rays = '';
-  for (let i = 0; i < 34; i++) { const a = i / 34 * 6.283, r = 38 + (i * 13 % 9), z = r + 14 + (i * 7 % 5) * 6; rays += `<path d="M${(Math.cos(a) * r).toFixed(1)} ${(Math.sin(a) * r).toFixed(1)}Q${(Math.cos(a + .03) * (r + z) / 2).toFixed(1)} ${(Math.sin(a + .03) * (r + z) / 2).toFixed(1)} ${(Math.cos(a) * z).toFixed(1)} ${(Math.sin(a) * z).toFixed(1)}"/>`; }
-  el.innerHTML = `<svg class="rays" viewBox="-100 -100 200 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${rays}</svg><div class="party-in" role="status"><b></b><em></em></div>`;
-  el.querySelector('b').textContent = title; el.querySelector('em').textContent = line; root.append(el); setTimeout(() => el.classList.add('bye'), 2300); setTimeout(() => el.remove(), 2700);
-}

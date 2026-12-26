@@ -1,7 +1,7 @@
 // Quick add: type normally, one thought per line. It says where each went, with an undo.
 import { store, commit, today, uid, openDay } from './store.js';
 import { parse, describe } from './parse.js';
-import { writeDown, joined, last, guess } from './purse.js';
+import { HOME } from './money/views.js';
 import { flipDay, setCare, needed, again, cycle, drink } from './logic.js';
 import { fitOf, setFit } from './fit.js';
 import { newBook, setState } from './shelf.js';
@@ -10,10 +10,10 @@ import { newGoal, newWish } from './aims.js';
 import { ahead, open, usual } from './trips.js';
 import { newTopic, newStudy } from './study.js';
 import { plan, unplan, planOut, newThing } from './food.js';
-import { near, nowMin } from './dates.js';
+import { nowMin } from './dates.js';
 import { icon } from './ink.js';
-import { $, $$, esc, on, sheet } from './ui.js';
-const read = line => { const p = parse(line, store.S, today()); return p?.to === 'task' && !p.sure && guess(line) || p; };
+import { $, esc, on, sheet } from './ui.js';
+const read = line => parse(line, store.S, today());
 const without = (key, ids) => S => S[key] = S[key].filter(x => !ids.includes(x.id));
 
 // Do it, and hand back exactly how to take only this one thing back.
@@ -51,26 +51,26 @@ function put(p) {
   if (p.to === 'out') { let id; commit(S => { id = planOut(S, p, T, nowMin(), uid).id; }); return S => unplan(S, id); }
   if (p.to === 'shop') { const id = uid(); commit(S => S.shop.push(newThing(id, { text: p.text, kind: p.kind || 'home', price: p.price || null, by: p.by || null }, T))); return without('shop', [id]); }
   const id = uid();
-  if (p.to === 'money') { const back = writeDown({ title: p.title, amt: p.amt, date: p.date || T }); return Object.assign(() => {}, { back }); }
+  if (p.to === 'money') return null; // money is only written down in the Money planner
   if (p.to === 'card') { commit(S => S.pins.push({ id, type: p.type, date: p.date, text: p.title, ...(p.type === 'parcel' ? { from: p.from, courier: p.courier || '', state: 0 } : { items: p.items.map(t => ({ t, done: false })) }) })); return without('pins', [id]); }
   if (p.to === 'event') { commit(S => S.events.push({ id, title: p.title, date: p.date || T, until: p.until || null, start: p.start, end: p.end, cal: p.cal, job: p.job, place: '', note: p.note || '', look: p.look || '', seen: !!p.seen, travel: 0, count: !!p.count, yearly: !!p.yearly, made: T })); return without('events', [id]); }
   commit(S => S.tasks.push({ id, text: p.text, cal: p.cal, job: p.job, project: p.project || null, date: p.date, mine: !!p.mine, done: null, top: false, pri: p.pri || 0, ord: Math.max(0, ...S.tasks.map(t => t.ord)) + 1 })); return without('tasks', [id]);
 }
-const undoIt = f => f.back ? f.back() : commit(f); // Money keeps its own book, so it takes things back itself
+const undoIt = f => f && commit(f);
 const CHOICE = [['task', 'Tasks'], ['buy', 'Groceries'], ['shop', 'Shopping'], ['event', 'Calendar'], ['note', 'Notebook']];
 function results(ul, text) {
   const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
   for (const line of lines) {
     const p = read(line); if (!p) continue; let back = put(p), cur = p; const li = document.createElement('li'); ul.prepend(li);
-    const draw = ask => { const opts = [...(p.amt ? [['money', 'Money']] : []), ...CHOICE]; li.innerHTML = `<div><b>${esc(line)}</b><span>${esc(cur.to === 'money' && joined() ? `Money, ₹${cur.amt.toLocaleString('en-IN')}. ${last()}${cur.date > today() ? `. On the Calendar for ${near(cur.date, today())}` : ''}` : describe(cur, store.S, today()))}</span></div><button class="link" data-undo>Undo</button>${ask ? `<p>Not sure about this one. Is it right?</p><div class="chips">${opts.map(([k, l]) => `<button class="btn" data-to="${k}" aria-pressed="${k === cur.to}">${l}</button>`).join('')}</div>` : ''}`; };
-    draw(!p.sure);
+    const draw = ask => { const opts = CHOICE; li.innerHTML = `<div><b>${esc(line)}</b><span>${esc(describe(cur, store.S, today()))}</span></div>${back ? '<button class="link" data-undo>Undo</button>' : `<a class="link" href="${HOME}" target="_blank" rel="noopener">Open Money planner</a>`}${ask ? `<p>${back ? 'Not sure about this one. Is it right?' : 'Meant something else? Put it here:'}</p><div class="chips">${opts.map(([k, l]) => `<button class="btn" data-to="${k}" aria-pressed="${k === cur.to}">${l}</button>`).join('')}</div>` : ''}`; };
+    draw(!p.sure || !back);
     li.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
       if ('undo' in b.dataset) { undoIt(back); li.innerHTML = `<div><b class="off">${esc(line)}</b><span>Taken back</span></div>`; }
       else { const to = b.dataset.to; if (to !== cur.to) { undoIt(back); cur = { ...p, to, ...(to === 'buy' ? { items: [p.text] } : {}) }; back = put(cur); } draw(false); } });
   }
   return lines.length;
 }
-const hint = (out, v) => { const ls = v.split('\n').map(x => x.trim()).filter(Boolean), p = ls.length ? read(ls.at(-1)) : null; out.textContent = p ? (p.sure ? describe(p, store.S, today()) : `${describe(p, store.S, today())}? I’ll check with you.`) : ''; };
+const hint = (out, v) => { const ls = v.split('\n').map(x => x.trim()).filter(Boolean), p = ls.length ? read(ls.at(-1)) : null; out.textContent = p ? (p.sure || p.to === 'money' ? describe(p, store.S, today()) : `${describe(p, store.S, today())}? I’ll check with you.`) : ''; };
 
 export const bar = () => `<form class="quick" role="search"><textarea rows="1" placeholder="Type anything. Dentist tue 4pm" aria-label="Quick add" autocomplete="off" enterkeyhint="done"></textarea><button class="round go" aria-label="Add">${icon('add')}</button><div class="drop" hidden><p class="hint" aria-live="polite"></p><ul class="went"></ul><footer><span>Shift and Enter for a new line</span><button type="button" class="link" data-empty>Empty my head</button></footer></div></form>`;
 export function mountBar(root) {
@@ -84,7 +84,7 @@ export function mountBar(root) {
   f.addEventListener('focusout', () => setTimeout(() => { if (!f.contains(document.activeElement) && document.activeElement !== document.body) { drop.hidden = true; ul.innerHTML = ''; } }, 0));
 }
 export function empty(v = '') {
-  sheet('Add anything', `<form class="dump"><textarea id="dump" rows="4" placeholder="Dentist tue 4pm&#10;Milk&#10;Coffee 250" aria-label="One thought per line" autocomplete="off">${esc(v)}</textarea><p class="hint" aria-live="polite"></p><footer><span class="note">One thought per line</span><button class="btn main">Add</button></footer></form><ul class="went"></ul>`, el => {
+  sheet('Add anything', `<form class="dump"><textarea id="dump" rows="4" placeholder="Dentist tue 4pm&#10;Milk&#10;Buy sunscreen" aria-label="One thought per line" autocomplete="off">${esc(v)}</textarea><p class="hint" aria-live="polite"></p><footer><span class="note">One thought per line</span><button class="btn main">Add</button></footer></form><ul class="went"></ul>`, el => {
     const f = $('form', el), t = $('textarea', f); t.focus(); t.setSelectionRange(v.length, v.length); t.oninput = () => hint($('.hint', f), t.value); hint($('.hint', f), v);
     t.onkeydown = e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); f.requestSubmit(); } };
     f.onsubmit = e => { e.preventDefault(); if (results($('.went', el), t.value)) { t.value = ''; hint($('.hint', f), ''); } t.focus(); };

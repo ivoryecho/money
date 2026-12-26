@@ -51,10 +51,9 @@ export function spread(S, from, to, today, show = { work: true, home: true }) {
   if (show.work && to > today) { const offs = daysOff(S); for (const r of S.repeats || []) if (!off(S, r)) for (let m = ym(from < today ? today : from); m <= ym(to); m = addM(m, 1)) if (!S.made.includes(`${r.id}:${m}`)) for (const x of datesIn(r, m, offs)) if (x.date > today && x.date >= (r.since || today)) { const a = x.from || x.date, run = n(x.date) - n(a); for (let i = 0; i <= run; i++) put(add(a, i), { kind: 'plan', id: r.id, title: x.text, cal: 'work', job: r.job, ahead: true, part: i, ...(run ? { run } : {}) }); } }
   if (show.work) for (const p of S.projects) if (p.due && !off(S, p)) put(p.due, { kind: 'project', id: p.id, title: p.name, cal: 'work', done: p.done });
   if (show.home) {
-    for (const b of S.money.bills) put(b.date, { kind: 'bill', id: b.id, title: b.title, cal: 'home', amt: b.amt, done: !!b.paid, money: !!b.m, open: !!b.open, plan: !!b.plan });
-    for (const c of S.money.comes || []) put(c.date, { kind: 'come', id: c.id, title: c.title, cal: 'home', amt: c.amt, got: !!c.got, guess: !!c.guess, plan: !!c.plan, money: true });
-    // Spending already written down for a day still to come.
-    for (const x of [...S.money.spends, ...S.money.mine || []]) if (x.date > today) put(x.date, { kind: x.way === 'in' ? 'come' : 'bill', id: x.id, title: x.title, cal: 'home', amt: x.amt, plan: true, money: true });
+    const M = S.money.soon || S.money, demo = !!S.money.soon; // until Money holds real numbers, its made-up bills and income show here too, and say so
+    for (const b of M.bills) put(b.date, { demo, kind: 'bill', id: b.id, title: b.title, cal: 'home', amt: b.amt, done: !!b.paid, open: !!b.open, plan: !!b.plan });
+    for (const c of M.comes || []) put(c.date, { demo, kind: 'come', id: c.id, title: c.title, cal: 'home', amt: c.amt, got: !!c.got, guess: !!c.guess, plan: !!c.plan });
     for (const b of S.books || []) for (const x of datesOf(b)) put(x.date, { kind: 'book', id: `${b.id}:${x.which}`, title: x.title, cal: 'home', done: x.done, sub: b.by && `By ${b.by}` });
     for (const a of S.learn ? studyDates(S) : []) put(a.date, { kind: 'study', id: a.id, title: a.title, cal: 'home', done: a.done, s: a.s, at: a.s?.start ?? null, tone: a.s ? kindOf(a.s.kind)[2] : '', sub: a.s ? [a.s.start != null && clock(a.s.start), studySub(S, a.s)].filter(Boolean).join(', ') : 'Learning' });
     for (const a of S.goals ? aimDates(S) : []) put(a.date, { kind: 'dream', id: a.id, title: a.title, cal: 'home', done: a.done, sub: a.sub, step: !!a.step });
@@ -88,7 +87,7 @@ export function lanes(list) {
 export function shift(S, kind, id, from, to, start = null) {
   const by = n(to) - n(from), find = k => S[k].find(x => x.id === id);
   if (kind === 'event') { const e = single(S, id, from); e.date = add(e.date, by); if (e.until) e.until = add(e.until, by); if (start != null && e.start != null) { const len = e.end - e.start; e.start = Math.max(0, Math.min(1439 - len, start)); e.end = e.start + len; } }
-  else if (kind === 'task') { const t = find('tasks'); if (t.from) { t.from = add(t.from, by); t.date = add(t.date, by); } else t.date = to; } else if (kind === 'book') { const [b, which] = id.split(':'); S.books.find(x => x.id === b)[which] = to; } else if (kind === 'study') moveStudy(S, id, to); else if (kind === 'dream') moveAim(S, id, to); else if (kind === 'trip') moveTripDay(S, id, to); else if (kind === 'show') { const [x, which] = id.split(':'); moveShow(S.shows.find(y => y.id === x), which, to); } else if (kind === 'project') find('projects').due = to; else if (kind === 'pin' || kind === 'card') find('pins').date = to; else if (kind === 'bill') S.money.bills.find(b => b.id === id).date = to;
+  else if (kind === 'task') { const t = find('tasks'); if (t.from) { t.from = add(t.from, by); t.date = add(t.date, by); } else t.date = to; } else if (kind === 'book') { const [b, which] = id.split(':'); S.books.find(x => x.id === b)[which] = to; } else if (kind === 'study') moveStudy(S, id, to); else if (kind === 'dream') moveAim(S, id, to); else if (kind === 'trip') moveTripDay(S, id, to); else if (kind === 'show') { const [x, which] = id.split(':'); moveShow(S.shows.find(y => y.id === x), which, to); } else if (kind === 'project') find('projects').due = to; else if (kind === 'pin' || kind === 'card') find('pins').date = to;
 }
 // The month in numbers: what is over, what got done, what it cost, and what is still to come.
 export function tally(S, m, today, now, show) {

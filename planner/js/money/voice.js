@@ -17,10 +17,3 @@ export function headline(S, E) {
   return { bold: `You can spend ${rs(d.amount)} a day.`, nudge: pick(v, `All steady until ${day}.`, `Steady until ${day}. Keep it boring.`, `Fine until ${day}. Do not get creative.`), mood: 'calm' };
 }
 function topCat(E) { const o = {}; for (const b of E.S.budgets) { const L = E.S.cats.filter(c => c.budget === b.id && c.id !== 'medicine').map(c => [c.name, E.thisMonth.byCat[c.id] || 0]).sort((a, b) => b[1] - a[1]); o[b.id] = L[0]?.[1] ? L[0][0] : b.name.toLowerCase(); } return o; }
-
-const SAFE_TO_TEASE = { food: 1, shopping: 1 };
-export const afterAdd = (S, E, t) => { // one short line after saving an entry
-  const v = S.settings.voice, l = E.lines(t)[0], b = l?.budget && E.thisMonth.list.find(x => x.id === l.budget); if (!b || ym(t.date) !== ym(E.today)) return 'Saved.';
-  if (b.left < 0 && SAFE_TO_TEASE[b.id] && t.cat !== 'medicine') return `Saved. ${b.name} is now ${rs(-b.left)} over. ${pick(v, 'We can move some across.', 'We need to talk.', 'Hands off the wallet.')}`;
-  return `Saved. ${rs(Math.max(0, b.left))} left for ${b.name.toLowerCase()}.`;
-};

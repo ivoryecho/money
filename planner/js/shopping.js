@@ -1,5 +1,4 @@
 // Shopping: price tags for what I want, a tick list for the house, and what I got. Groceries live on Food.
-import { writeDown } from './purse.js';
 import { store, commit, today, uid } from './store.js';
 import { newThing, things, got, waited, priced, webLink } from './food.js';
 import { rupees } from './logic.js';
@@ -43,7 +42,6 @@ export const page = {
     on(el, 'click', '[data-slide]', b => row.scrollBy({ left: b.dataset.slide * row.clientWidth * .8, behavior: calm() ? 'auto' : 'smooth' })); on(el, 'click', '[data-add]', b => edit(null, b.dataset.add)); on(el, 'click', '[data-open]', b => edit(b.closest('li').dataset.k));
     on(el, 'click', '.sp-tag [data-got]', b => gotTag(b.closest('li').dataset.k)); on(el, 'click', '.sp-list .tick', b => { const li = b.closest('li'), id = li.dataset.k; b.setAttribute('aria-pressed', true); li.classList.add('done'); setTimeout(() => get(id) && !get(id).done && buy(id), calm() ? 0 : 420); });
     on(el, 'click', '.sp-got [data-back]', b => { const x = get(b.closest('li').dataset.k), back = commit(S => S.shop.find(y => y.id === x.id).done = null); toast(`${x.text} is back on the list.`, back); });
-    on(el, 'click', '[data-spent]', b => { const x = get(b.closest('li').dataset.k), back = writeDown({ title: x.text, amt: x.price, date: today() }, (S, id) => { S.shop.find(z => z.id === x.id).spent = id; }); toast(`${rupees(x.price)} counted in today’s spending.`, back); });
     on(el, 'click', '[data-all]', () => { all = !all; page.update(el); });
     $('.sp-home .new', el).onsubmit = e => { e.preventDefault(); const i = e.target.t, v = priced(i.value); if (!v.text) return i.focus(); i.value = ''; commit(S => S.shop.push(newThing(uid(), { ...v, text: cap(v.text), kind: 'home' }, today()))); i.focus(); };
   },
@@ -55,7 +53,7 @@ export const page = {
     setText($('.sp-sum', el), cost(H) ? rupees(cost(H)) : ''); setText($('.sp-home .left', el), H.length ? 'Tick it when it’s in the bag.' : 'Nothing needed right now.');
     keyed($('.sp-list', el), H, x => x.id, () => `<li class="task"><button class="tick" aria-pressed="false">${icon('tick')}</button><button class="txt" data-open><span></span><small></small></button><em></em></li>`, (li, x) => { li.classList.remove('done'); $('.tick', li).setAttribute('aria-pressed', false); $('.tick', li).setAttribute('aria-label', `Got it: ${x.text}`); setText($('.txt span', li), x.text); setText($('.txt small', li), x.note); setText($('em', li), x.price == null ? '' : rupees(x.price)); });
     setText($('.sp-got .left', el), G.length ? '' : 'What you buy moves here, with the day.'); $('.sp-got .left', el).hidden = G.length > 0;
-    keyed($('.sp-got ul', el), all ? G : G.slice(0, 6), x => x.id, () => '<li><button data-open><b></b><small></small></button><span></span></li>', (li, x) => { setText($('b', li), x.text); setText($('small', li), `${cap(near(x.done, t))}${x.price == null ? '' : `, ${rupees(x.price)}`}${x.spent ? ', in my spending' : ''}`); const h = `${x.price && !x.spent && x.done === t ? '<button class="link" data-spent>Count in spending</button>' : ''}<button class="link" data-back aria-label="Put back: ${esc(x.text)}">Put back</button>`; const s = $('span', li); if (s.dataset.h !== h) { s.dataset.h = h; s.innerHTML = h; } });
+    keyed($('.sp-got ul', el), all ? G : G.slice(0, 6), x => x.id, () => '<li><button data-open><b></b><small></small></button><span></span></li>', (li, x) => { setText($('b', li), x.text); setText($('small', li), `${cap(near(x.done, t))}${x.price == null ? '' : `, ${rupees(x.price)}`}`); const h = `<button class="link" data-back aria-label="Put back: ${esc(x.text)}">Put back</button>`; const s = $('span', li); if (s.dataset.h !== h) { s.dataset.h = h; s.innerHTML = h; } });
     const m = $('[data-all]', el); m.hidden = G.length <= 6; setText(m, all ? 'Show fewer' : `Show all ${G.length}`); ends();
   },
 };

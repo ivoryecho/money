@@ -22,14 +22,14 @@ export async function load() {
   let raw = null;
   try { db = await openDb(); raw = await read(); } catch { db = null; try { raw = localStorage.getItem(DB); store.where = 'local'; } catch { store.where = 'memory'; } }
   try { store.S = raw ? JSON.parse(raw) : null; saw = raw; } catch { store.S = null; }
-  if (!store.S?.v) store.S = sample();
+  if (!store.S?.v || store.S.demo) store.S = sample(); // nothing can be changed here, so made-up money is always the same
   fill(); refresh(); navigator.storage?.persist?.().catch(() => {});
 }
 // Another tab, or the Money planner itself, may have saved something newer. Take it, once our own saving is done.
 let saw = null; // what the saved copy looked like when we last read or wrote it
 export async function recheck() {
   if (!db) return false; const mine = last; await mine.catch(() => {}); const raw = await read(); if (mine !== last || !raw || raw === saw) return false;
-  store.S = JSON.parse(raw); saw = raw; fill(); store.undo = []; refresh(); store.onchange(); return true;
+  const S = JSON.parse(raw); saw = raw; if (S.demo && store.S.demo) return false; store.S = S.demo ? sample() : S; fill(); store.undo = []; refresh(); store.onchange(); return true;
 }
 let last = Promise.resolve();
 export function persist(mine = true) {

@@ -172,7 +172,7 @@ export function describe(p, S, today) {
   if (p.to === 'card') return p.type === 'parcel' ? `Calendar, a parcel for ${near(p.date, today)}` : `Calendar, a list of ${p.items.length} for ${near(p.date, today)}`;
   if (p.to === 'pill') return `Medicine, ${p.title} taken`;
   if (p.to === 'habit') return `Habits, ${p.title}`;
-  if (p.to === 'money') return `Money, ₹${p.amt.toLocaleString('en-IN')} for ${p.title}${p.date && p.date !== today ? `, ${near(p.date, today)}` : ''}`;
+  if (p.to === 'money') return 'Not saved here. Write it in your Money planner.';
   if (p.to === 'buy') return `Groceries, ${p.items.join(', ')}${p.date && p.date !== today ? `, ${near(p.date, today)}` : ''}`;
   if (p.to === 'pack') return `Travel, in the bag, ${p.items.join(', ')}`; if (p.to === 'goal') return `Dream, a goal, ${p.title}${p.date ? `, by ${near(p.date, today)}` : ''}`; if (p.to === 'wish') return `Dream, bucket list, ${p.title}${p.cost ? `, ₹${p.cost.toLocaleString('en-IN')}` : ''}`;
   if (p.to === 'learn') return `Learning, ${{ course: 'courses', work: 'work skills', history: 'history' }[p.shelf]}, ${p.title}${p.date ? `, ${near(p.date, today)}` : ''}`; if (p.to === 'study') return `Learning and Calendar, ${p.title}, ${near(p.date, today)}${p.start != null ? `, ${clock(p.start)}` : ''}`;
