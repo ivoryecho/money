@@ -3,7 +3,7 @@ import { add, diff } from './dates.js';
 export const TOTALS = ['steps', 'km', 'flights', 'stand', 'kcal'], VITALS = ['hr', 'breath', 'temp', 'o2'];
 export const KINDS = [['iwalk', 'Indoor walk'], ['walk', 'Walk'], ['lift', 'Workout'], ['cycle', 'Cycling'], ['run', 'Run'], ['yoga', 'Yoga'], ['other', 'Something else']];
 export const nameOf = m => m.name || KINDS.find(k => k[0] === m.kind)?.[1] || 'Exercise';
-export const LIMIT = { steps: [0, 99999], km: [0, 200], flights: [0, 500], stand: [0, 24], kcal: [0, 20000], hr: [25, 230], breath: [4, 60], temp: [30, 43], o2: [50, 100] };
+export const LIMIT = { steps: [0, 99999], km: [0, 200], flights: [0, 500], stand: [0, 24], kcal: [0, 20000], hr: [25, 230], lo: [25, 230], hi: [25, 230], breath: [4, 60], temp: [30, 43], o2: [50, 100] };
 const EMPTY = Object.freeze({});
 export const fitOf = (S, d) => S.fit[d] || EMPTY;
 // Writing on a made-up day keeps it, the same as everywhere else.
@@ -21,6 +21,9 @@ export function vital(S, k, today) {
   const from = add(today, -27), list = ds.filter(d => d >= from).map(d => ({ d, v: S.fit[d][k] })), before = ds.filter(d => d < last && diff(d, last) <= 28).map(d => S.fit[d][k]).sort((a, b) => a - b);
   const q = p => before[Math.round(p * (before.length - 1))]; return { d: last, v: S.fit[last][k], list, usual: before.length >= 5 ? [q(.1), q(.9)] : null };
 }
+
+// The newest day whose lowest and highest heart rate are both known.
+export function beats(S, today) { const d = Object.keys(S.fit).filter(d => d <= today && S.fit[d].lo != null && S.fit[d].hi != null).sort().at(-1); return d ? { d, lo: S.fit[d].lo, hi: S.fit[d].hi } : null; }
 
 // What came from the phone goes in here. ph and slept remember what the phone wrote, so anything typed or changed by hand can be told apart.
 export function bringIn(S, found, today) {

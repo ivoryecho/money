@@ -1,6 +1,6 @@
 // Fitness: the day's walk as a route of footprints, exercise, the readings, and the file from the iPhone. Sleep and Medicine are the same boxes as on Today.
 import { store, commit, today, uid } from './store.js';
-import { fitOf, setFit, week, movesSince, vital, bringIn, KINDS, nameOf, LIMIT, toF, readTemp } from './fit.js';
+import { fitOf, setFit, week, movesSince, vital, beats, bringIn, KINDS, nameOf, LIMIT, toF, readTemp } from './fit.js';
 import { trail, stairs, hoursUp, gear, sign, PRINTS } from './gear.js';
 import { readHealth } from './health.js';
 import { add, addM, diff, hours, long, near, short, weekday } from './dates.js';
@@ -16,13 +16,20 @@ function dots(k, x, T) {
   return `<svg class="ink spots" viewBox="0 0 ${W} ${H}" role="img" aria-label="${x.list.length} ${x.list.length === 1 ? 'reading' : 'readings'} in the last four weeks">${x.usual ? `<rect class="band" x="0" y="${(y(x.usual[1]) - 4).toFixed(1)}" width="${W}" height="${(y(x.usual[0]) - y(x.usual[1]) + 8).toFixed(1)}" rx="4"/>` : ''}<path class="hair base" d="M0 ${H - .5}H${W}"/>${x.list.map(p => `<circle class="${p.d === x.d ? 'last' : ''}" cx="${X(p.d).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="${p.d === x.d ? 4.5 : 2.4}"><title>${short(p.d)}: ${show(k, p.v)}${unit(k)}</title></circle>`).join('')}</svg>`;
 }
 
+/* Heart, lowest to highest: one bar for each day it is known */
+function spans(T) {
+  const W = 240, H = 54, from = add(T, -27), l = Object.keys(store.S.fit).filter(d => d >= from && d <= T).sort().map(d => ({ d, ...fitOf(store.S, d) })).filter(x => x.lo != null && x.hi != null); if (!l.length) return '';
+  const lo = Math.min(...l.map(x => x.lo)), gap = Math.max(40, Math.max(...l.map(x => x.hi)) - lo), y = v => H - 7 - (v - lo) / gap * (H - 14), X = d => (W - 6 - diff(d, T) * (W - 12) / 27).toFixed(1);
+  return `<svg class="ink spots" viewBox="0 0 ${W} ${H}" role="img" aria-label="${l.length} ${l.length === 1 ? 'day' : 'days'} in the last four weeks"><path class="hair base" d="M0 ${H - .5}H${W}"/>${l.map((x, i) => `<path class="span ${i === l.length - 1 ? 'last' : ''}" d="M${X(x.d)} ${y(x.lo).toFixed(1)}V${y(x.hi).toFixed(1)}"><title>${short(x.d)}: ${x.lo} to ${x.hi}</title></path>`).join('')}</svg>`;
+}
+
 /* Every number of one day, typed in or put right */
-const ASK = [['steps', 'Steps', 1], ['km', 'Distance, km', .01], ['kcal', 'Calories burned, kcal', 1], ['flights', 'Flights of stairs', 1], ['stand', 'Hours with standing', 1], ['hr', 'Resting heart, a minute', 1], ['breath', 'Breaths a minute', .1], ['temp', 'Temperature, °F or °C', .1], ['o2', 'Oxygen, %', 1]];
+const ASK = [['steps', 'Steps', 1], ['km', 'Distance, km', .01], ['kcal', 'Calories burned, kcal', 1], ['flights', 'Flights of stairs', 1], ['stand', 'Hours with standing', 1], ['hr', 'Resting heart, a minute', 1], ['lo', 'Heart, lowest of the day', 1], ['hi', 'Heart, highest of the day', 1], ['breath', 'Breaths a minute', .1], ['temp', 'Temperature, °F or °C', .1], ['o2', 'Oxygen, %', 1]];
 function typeIn(d = today(), focus) {
   const T = today(), x = fitOf(store.S, d), val = k => x[k] == null ? '' : k === 'temp' ? show(k, x[k]) : x[k];
   sheet(d === T ? 'Today’s numbers' : cap(long(d)), `<form class="numbers" novalidate><div class="hop"><button type="button" class="round" data-hop="-1" aria-label="Day before">${icon('back')}</button><span>${d === T ? `${weekday(d)}, ${short(d)}` : cap(near(d, T))}</span><button type="button" class="round" data-hop="1" aria-label="Day after" ${d === T ? 'disabled' : ''}>${icon('on')}</button></div><div class="two">${ASK.map(([k, l, s]) => field(l, `<input name="${k}" type="number" inputmode="${s < 1 ? 'decimal' : 'numeric'}" step="any" value="${val(k)}" placeholder="Not logged">`)).join('')}</div><p class="err" role="alert"></p><footer><span></span><button class="btn main">Save</button></footer></form>`, el => {
     const f = $('form', el);
-    const read = () => { const got = {}; for (const [k, l, s] of ASK) { const raw = f.elements[k].value.trim(); if (raw === '' && !f.elements[k].validity.badInput) { got[k] = null; continue; } if (raw === String(val(k))) { got[k] = x[k]; continue; } let v = Number(raw); if (k === 'temp') v = readTemp(v); else v = Math.round(v / s) * s; v = Math.round(v * 100) / 100; if (raw === '' || !(v >= LIMIT[k][0] && v <= LIMIT[k][1])) { $('.err', f).textContent = `${l.split(',')[0]} doesn’t look right. Check that number.`; f.elements[k].focus(); return null; } got[k] = v; } return got; };
+    const read = () => { const got = {}; for (const [k, l, s] of ASK) { const raw = f.elements[k].value.trim(); if (raw === '' && !f.elements[k].validity.badInput) { got[k] = null; continue; } if (raw === String(val(k))) { got[k] = x[k]; continue; } let v = Number(raw); if (k === 'temp') v = readTemp(v); else v = Math.round(v / s) * s; v = Math.round(v * 100) / 100; if (raw === '' || !(v >= LIMIT[k][0] && v <= LIMIT[k][1])) { $('.err', f).textContent = `${l.split(',')[0]} doesn’t look right. Check that number.`; f.elements[k].focus(); return null; } got[k] = v; } if (got.lo != null && got.hi != null && got.lo > got.hi) { $('.err', f).textContent = 'The lowest heart rate is above the highest. Check those two.'; f.elements.lo.focus(); return null; } return got; };
     const save = () => { const got = read(); if (!got) return null; if (ASK.every(([k]) => (x[k] ?? null) === got[k])) return () => {}; return commit(S => { for (const [k] of ASK) setFit(S, d, k, got[k]); const t = f.elements.temp.value; if (t && t !== String(val('temp'))) S.settings.unit = +t > 60 ? 'F' : 'C'; }); };
     on(el, 'click', '[data-hop]', b => { if (save()) typeIn(add(d, +b.dataset.hop)); });
     f.onsubmit = e => { e.preventDefault(); const back = save(); if (back) { closeSheet(); toast('Saved.', back); } }; if (focus) f.elements[focus].focus();
@@ -103,6 +110,9 @@ export const page = {
       const li = $(`[data-v=${k}]`, el), v = vital(S, k, T); any ||= !!v; li.classList.toggle('blank', !v); setText($('.v b', li), v ? show(k, v.v) : ''); setText($('.v i', li), v ? unit(k) : ''); const day = v && (v.d === T ? 'Today' : cap(near(v.d, T))), span = k === 'hr' && v && fitOf(S, v.d).lo ? ` ${fitOf(S, v.d).lo} to ${fitOf(S, v.d).hi} through the day.` : '';
       setText($('.how-v', li), v ? `${how ? cap(how) : 'Body temperature'}. ${day}.${span}` : 'No reading yet'); $('.plot', li).innerHTML = v ? dots(k, v, T) : ''; setText($('.usual', li), !v ? '' : v.usual ? (v.usual[0] === v.usual[1] ? `Usually ${show(k, v.usual[0])}${unit(k)} for you` : `Usually ${show(k, v.usual[0])} to ${show(k, v.usual[1])}${unit(k)} for you`) : 'Your usual shows after a few more');
     }
+    // Without a resting reading that is as new, the heart shows its lowest and highest of the day instead.
+    const r = beats(S, T), h_ = $('[data-v=hr]', el), rest = vital(S, 'hr', T), wide = !!r && (!rest || rest.d < r.d); h_.classList.toggle('wide', wide);
+    if (wide) { any = true; h_.classList.remove('blank'); setText($('.v b', h_), `${r.lo} to ${r.hi}`); setText($('.v i', h_), ''); setText($('.how-v', h_), `Beats a minute, lowest to highest. ${r.d === T ? 'Today' : cap(near(r.d, T))}.`); $('.plot', h_).innerHTML = spans(T); setText($('.usual', h_), rest ? `Resting ${rest.v}, ${near(rest.d, T)}` : ''); }
     say('#f-vitals header span', any ? 'The last four weeks' : '');
   },
   week(el) {
