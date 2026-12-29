@@ -19,9 +19,10 @@ export const noSpend = (S, d, today) => { const a = firstSpend(S); return !!a &&
 /* What a day can be judged by. level is 0 to 4, or null when nothing was written down. good is a day worth counting. */
 export function measures(S) {
   const read = readHabit(S), habit = h => ({ id: `h:${h.id}`, name: h === read ? 'Reading' : h.name, unit: h === read ? 'days with a book' : 'days done', level: (S, d) => S.days[d]?.habits?.includes(h.id) ? 4 : null });
+  const steps = h => ({ id: 'h:steps', name: h.name, unit: 'days of reaching my steps', level: (S, d) => { const k = S.fit[d]?.steps; return k == null ? null : Math.min(4, Math.floor(k / S.settings.steps * 4)); } });
   return [
     { id: 'mood', name: 'Mood', unit: 'good days', level: (S, d) => moodOf(S.days[d]), good: 3 },
-    ...(read ? [habit(read)] : []), ...S.habits.filter(h => h !== read).map(habit),
+    ...(read ? [habit(read)] : []), ...S.habits.filter(h => h !== read).map(h => h.id === 'steps' ? steps(h) : habit(h)),
     { id: 'spend', name: 'No-spend', unit: 'days without spending', level: (S, d, today) => noSpend(S, d, today) ? 4 : null },
     { id: 'water', name: 'Water', unit: 'days of finishing my water', level: (S, d) => { const w = S.days[d]?.water; return w ? Math.min(4, Math.floor(w / S.settings.goal * 4)) : null; } },
     { id: 'sleep', name: 'Sleep', unit: 'nights of seven hours or more', level: (S, d) => { const m = S.days[d]?.sleep; return m == null ? null : m < 300 ? 0 : m < 360 ? 1 : m < 420 ? 2 : m < 480 ? 3 : 4; }, good: 3 },

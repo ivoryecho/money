@@ -47,3 +47,10 @@ test('a task sits on the day it was ticked, not the day it was planned', () => {
   assert.equal(doings(S, '2027-01-11', '2027-01-17', T).get('2027-01-13').some(x => x.title === 'late'), true);
   assert.equal(doings(S, '2027-01-11', '2027-01-17', T).get('2027-01-11').length, 0);
 });
+
+test('steps fill themselves from the count, on the year and in the run', async () => {
+  const { measure, isGood } = await import('../js/look.js'), { kept, streak } = await import('../js/logic.js'), { blank } = await import('../js/sample.js');
+  const S = blank('2027-01-05'); S.fit = { '2027-01-02': { steps: 8000 }, '2027-01-03': { steps: 11204 }, '2027-01-04': { steps: 4000 } }; const m = measure(S, 'h:steps');
+  assert.deepEqual(['2027-01-01', '2027-01-02', '2027-01-03', '2027-01-04'].map(d => m.level(S, d)), [null, 4, 4, 2]); assert.equal(isGood(m, 2), false);
+  assert.equal(kept(S, 'steps', '2027-01-04'), false); assert.deepEqual(streak(S, 'steps', '2027-01-05'), { now: 0, best: 2 });
+});

@@ -156,11 +156,13 @@ export const progress = (S, id) => { const t = S.tasks.filter(t => t.project ===
 export const nextStep = (S, id) => S.tasks.filter(t => t.project === id && !t.done && t.date).map(t => t.date).sort()[0] || null;
 export const finished = (S, p) => { if (p.done || !p.rep) return !!p.done; const { done, all } = progress(S, p.id); return done === all; };
 
+// Steps are never ticked by hand: the day counts once it reaches the step goal on Fitness.
+export const kept = (S, id, d) => id === 'steps' ? S.fit[d]?.steps >= S.settings.steps : !!S.days[d]?.habits?.includes(id);
 export function streak(S, id, today) {
-  const has = d => S.days[d]?.habits.includes(id);
+  const has = d => kept(S, id, d);
   let now = 0, d = has(today) ? today : add(today, -1); while (has(d)) { now++; d = add(d, -1); }
   let best = 0, run = 0, prev = null;
-  for (const k of Object.keys(S.days).sort()) if (has(k)) { run = prev && diff(prev, k) === 1 ? run + 1 : 1; best = Math.max(best, run); prev = k; }
+  for (const k of Object.keys(id === 'steps' ? S.fit : S.days).sort()) if (has(k)) { run = prev && diff(prev, k) === 1 ? run + 1 : 1; best = Math.max(best, run); prev = k; }
   return { now, best };
 }
 

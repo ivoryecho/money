@@ -25,7 +25,7 @@ function spans(T) {
 
 /* Every number of one day, typed in or put right */
 const ASK = [['steps', 'Steps', 1], ['km', 'Distance, km', .01], ['kcal', 'Calories burned, kcal', 1], ['flights', 'Flights of stairs', 1], ['stand', 'Hours with standing', 1], ['hr', 'Resting heart, a minute', 1], ['lo', 'Heart, lowest of the day', 1], ['hi', 'Heart, highest of the day', 1], ['breath', 'Breaths a minute', .1], ['temp', 'Temperature, °F or °C', .1], ['o2', 'Oxygen, %', 1]];
-function typeIn(d = today(), focus) {
+export function typeIn(d = today(), focus) {
   const T = today(), x = fitOf(store.S, d), val = k => x[k] == null ? '' : k === 'temp' ? show(k, x[k]) : x[k];
   sheet(d === T ? 'Today’s numbers' : cap(long(d)), `<form class="numbers" novalidate><div class="hop"><button type="button" class="round" data-hop="-1" aria-label="Day before">${icon('back')}</button><span>${d === T ? `${weekday(d)}, ${short(d)}` : cap(near(d, T))}</span><button type="button" class="round" data-hop="1" aria-label="Day after" ${d === T ? 'disabled' : ''}>${icon('on')}</button></div><div class="two">${ASK.map(([k, l, s]) => field(l, `<input name="${k}" type="number" inputmode="${s < 1 ? 'decimal' : 'numeric'}" step="any" value="${val(k)}" placeholder="Not logged">`)).join('')}</div><p class="err" role="alert"></p><footer><span></span><button class="btn main">Save</button></footer></form>`, el => {
     const f = $('form', el);

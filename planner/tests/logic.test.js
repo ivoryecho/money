@@ -35,7 +35,7 @@ test('the sentence beside the sun', () => {
 });
 test('rupees, birthdays, streaks, the pad', () => {
   assert.equal(rupees(120000), '₹1,20,000'); assert.equal(yearlyNext('2024-02-29', '2027-01-01'), '2027-02-28'); assert.equal(yearlyNext('2027-01-14', '2026-12-25'), '2027-01-14');
-  assert.equal(streak(S, 'read', T).now, 12); assert.equal(streak(S, 'h3', T).now, 0); assert.equal(streak(S, 'h3', T).best, 10);
+  for (let k = 4; k < 14; k++) S.days[add(T, -k)].habits.push('h3'); assert.equal(streak(S, 'read', T).now, 12); assert.equal(streak(S, 'h3', T).now, 0); assert.equal(streak(S, 'h3', T).best, 10);
   const s = blank('2026-12-25'); assert.equal(padState(s, '2026-12-25').left, 6); assert.equal(padState(s, '2027-01-01').ended, true); assert.equal(padState(s, '2027-01-01').next, '2027-01');
 });
 import { workDay, workAhead, progress } from '../js/logic.js';

@@ -137,7 +137,7 @@ export function parse(line, S, today) {
   }
   const bare = low.replace(/^(took|taken|had|did|done)\s+(my\s+)?/, '').replace(/\s+(done|taken)$/, '');
   const pill = S.pills.find(p => p.name.toLowerCase() === bare && (p.how !== 'need' || bare !== low)); if (pill) return { to: 'pill', sure: true, id: pill.id, title: pill.name };
-  const habit = S.habits.find(h => h.name.toLowerCase() === bare || h.name.toLowerCase() === low); if (habit) return { to: 'habit', sure: true, id: habit.id, title: habit.name };
+  const habit = S.habits.find(h => h.id !== 'steps' && (h.name.toLowerCase() === bare || h.name.toLowerCase() === low)); if (habit) return { to: 'habit', sure: true, id: habit.id, title: habit.name };
   if (/^(i )?read( today)?$/.test(low)) { const h = S.habits.find(h => /\bread\b/i.test(h.name)); if (h) return { to: 'habit', sure: true, id: h.id, title: h.name }; }
 
   const pri = /!{3}\s*$/.test(t) || /!\s*$/.test(t) && !/!!\s*$/.test(t) ? 3 : /!!\s*$/.test(t) ? 2 : 0; if (pri) t = t.replace(/\s*!+\s*$/, '');

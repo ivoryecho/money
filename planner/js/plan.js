@@ -1,7 +1,7 @@
 // My plan: top 3, today's list, things to buy, habits.
 import { store, commit, today, uid, openDay, dayOf } from './store.js';
 import { live, jobOf } from './jobs.js';
-import { todayTasks, myList, streak, hair, wash, flipDay, flip, taskNote } from './logic.js';
+import { todayTasks, myList, streak, kept, hair, wash, flipDay, flip, taskNote } from './logic.js';
 const HAIR = ['hair', 'serum']; // these two come from Self-care, not from the tasks
 import { add, weekday, near, short, long, clock } from './dates.js';
 import { buyToday, forWhat, mealsOn, mealName, shopToday, slotName } from './food.js';
@@ -11,6 +11,7 @@ import { studyToday, studyName, studySub } from './study.js';
 import { editStudy, tickStudy } from './learn.js';
 import { aimsToday } from './aims.js';
 import { openAim, tickAim } from './dream.js';
+import { typeIn } from './fitness.js';
 import { icon, mark } from './ink.js';
 import { $, $$, esc, on, toast, keyed, setText, sortable } from './ui.js';
 import { editTask, editList, topFull } from './forms.js';
@@ -86,11 +87,11 @@ export const mine = {
 export const habits = {
   id: 'habits', name: 'Habits',
   html: () => `<header><h2>Habits</h2><button class="link" data-edit>Edit</button></header><div class="days" aria-hidden="true"></div><ul class="habits"></ul>`,
-  mount(el) { $('[data-edit]', el).onclick = () => editList('habits', 'Habits', 'Add a habit'); on(el, 'click', '[data-d]', b => { const id = b.closest('li').dataset.k; commit(S => { const d = openDay(S, b.dataset.d), i = d.habits.indexOf(id); i < 0 ? d.habits.push(id) : d.habits.splice(i, 1); }); }); },
+  mount(el) { $('[data-edit]', el).onclick = () => editList('habits', 'Habits', 'Add a habit'); on(el, 'click', '[data-d]', b => { const id = b.closest('li').dataset.k; if (id === 'steps') return typeIn(b.dataset.d, 'steps'); commit(S => { const d = openDay(S, b.dataset.d), i = d.habits.indexOf(id); i < 0 ? d.habits.push(id) : d.habits.splice(i, 1); }); }); },
   update(el) {
     const T = today(), days = Array.from({ length: 7 }, (_, i) => add(T, i - 6)); $('.days', el).innerHTML = days.map((d, i) => `<span class="${i === 6 ? 'is' : ''}">${weekday(d)[0]}</span>`).join('');
     keyed($('.habits', el), store.S.habits, h => h.id, () => `<li><b></b><small></small><div class="wk">${days.map(() => `<button data-d="">${icon('tick')}</button>`).join('')}</div></li>`, (li, h) => {
       setText($('b', li), h.name); const s = streak(store.S, h.id, T); setText($('small', li), s.now > 1 ? `${s.now} days in a row` : s.best > 1 ? `Best run ${s.best} days. Carry on.` : s.now ? 'Day one.' : 'Start any day.');
-      $$('[data-d]', li).forEach((b, i) => { const y = dayOf(store.S, days[i]).habits.includes(h.id); b.dataset.d = days[i]; b.setAttribute('aria-pressed', y); b.setAttribute('aria-label', `${h.name}, ${i === 6 ? 'today' : weekday(days[i])}`); }); });
+      $$('[data-d]', li).forEach((b, i) => { const y = kept(store.S, h.id, days[i]); b.dataset.d = days[i]; b.setAttribute('aria-pressed', y); b.setAttribute('aria-label', `${h.name}, ${i === 6 ? 'today' : weekday(days[i])}`); }); });
   },
 };
