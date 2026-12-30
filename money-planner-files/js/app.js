@@ -31,9 +31,19 @@ function banner() {
   el.innerHTML = store.where === 'memory' ? `<p>${icon('warn')}This browser is not letting me save. Export to Excel before you close the page.</p><button data-act="export">Export</button>` : s.demo ? `<p>${icon('info')}<span>Made-up data. It pretends today is ${short(s.demo)}.</span></p><button data-act="clear">Clear and start for real</button>` : !s.ready ? `<p>${icon('info')}<span>Set your starting balances so day one is right.</span></p><button data-act="setup">Start setup</button>` : Y.sync.state === 'ask' ? `<p>${icon('warn')}<span>${esc(Y.sync.text)}</span></p><button data-act="syncask">Choose what to keep</button>` : Y.sync.state === 'error' ? `<p>${icon('warn')}<span>Your sheet is not syncing. Everything is still saved on this device.</span></p><button data-act="go" data-to="preferences">See why</button>` : due ? `<p>${icon('down')}<span>${last ? `${diff(last, deviceToday())} days since your last backup.` : 'Your money has no backup yet.'}</span></p><button data-act="export">Save an Excel file</button><button class="x" data-act="later" aria-label="Not now">${icon('x')}</button>` : '';
 }
 const sessionStorageGet = k => { try { return sessionStorage.getItem(k); } catch { return null; } };
+// Preferences cards in even columns, in reading order. Real columns, because Safari can leave a card blank inside CSS columns.
+const wide = [matchMedia('(min-width: 1120px)'), matchMedia('(min-width: 740px)')];
+function stack() {
+  const el = $('.masonry'); if (!el) return; const L = $$('.card', el), n = wide[0].matches ? 3 : wide[1].matches ? 2 : 1;
+  const box = Array.from({ length: n }, () => Object.assign(document.createElement('div'), { className: 'mcol' })); box[0].append(...L); el.replaceChildren(...box);
+  const h = L.map(x => x.offsetHeight + 16); let best = null; // try every place to break, keep the one whose tallest column is shortest
+  const cut = (at, left, ends) => { if (left === 1) { const e = [...ends, L.length]; let a = 0, top = 0; for (const b of e) { let s = 0; for (; a < b; a++) s += h[a]; top = Math.max(top, s); } if (!best || top < best.top) best = { top, e }; return; } for (let i = at + 1; i <= L.length - left + 1; i++) cut(i, left - 1, [...ends, i]); };
+  cut(0, n, []); if (best) { let a = 0; best.e.forEach((b, i) => { box[i].append(...L.slice(a, b)); a = b; }); }
+}
+wide.forEach(q => q.addEventListener('change', stack));
 function render(dir) { // dir: 'tab', 'l', 'r' play a move; nothing means just update the numbers
   const v = $('#view'), a = document.activeElement, keep = a && v.contains(a) && a.id ? [a.id, a.selectionStart] : null, gs = $('.gantt', v)?.scrollLeft, ml = $('.mlist', v)?.scrollLeft, op = $$('details', v).map(d => d.open), tb = $$('.scroll', v).map(x => x.scrollLeft);
-  v.className = dir ? 'go-' + dir : ''; v.innerHTML = (tab === 'fy' ? FY : V)[tab](); v.dataset.tab = tab; H.reword(v, tab); settle(v); after[tab]?.(v); H.reword(v, tab); nav(); banner(); H.bar(tab);
+  v.className = dir ? 'go-' + dir : ''; v.innerHTML = (tab === 'fy' ? FY : V)[tab](); v.dataset.tab = tab; H.reword(v, tab); settle(v); after[tab]?.(v); H.reword(v, tab); nav(); banner(); H.bar(tab); stack();
   if (!dir) { $$('details', v).forEach((d, i) => { if (op[i] !== undefined) d.open = op[i]; }); const g = $('.gantt', v); if (g && gs != null) g.scrollLeft = gs; $$('.scroll', v).forEach((x, i) => { if (tb[i]) x.scrollLeft = tb[i]; }); }
   const o = $('.mlist .on', v), L = $('.mlist', v); if (o && L) { if (ml != null) L.scrollLeft = ml; L.scrollTo({ left: o.offsetLeft - (L.clientWidth - o.offsetWidth) / 2, behavior: calm() || ml == null ? 'instant' : 'smooth' }); }
   if (keep) { const e = document.getElementById(keep[0]); if (e) { e.focus({ preventScroll: true }); try { e.setSelectionRange(keep[1], keep[1]); } catch { /* not a text field */ } } }
