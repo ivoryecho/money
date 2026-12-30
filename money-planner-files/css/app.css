@@ -214,5 +214,7 @@ input[type=date] { min-width: 0; max-width: 100%; }
 .epfp dl { display: flex; justify-content: space-between; gap: 16px; margin: 0; } .epfp dl div + div { text-align: right; } .epfp dt { display: inline-flex; align-items: center; gap: 7px; font-size: 14.5px; color: var(--on-2); } .epfp dt i { width: 9px; height: 9px; border-radius: 50%; background: #fff; } .epfp dt i.co { background: var(--good); } .epfp dd { margin: 2px 0 0; font-size: 21px; font-weight: 650; }
 .epf .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; } .epf .foot .btn { margin-left: auto; }
 .epft { display: flex; justify-content: space-between; align-items: center; gap: 14px; background: var(--field); border-radius: 20px; padding: 14px 18px; } .epft small { display: block; color: var(--ink-3); } .epft b { font-size: 25px; font-weight: 650; } .epfs .set li > div { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 8px 0; } .epfs .set li > div > span:first-child { flex: 1; } .epfs .set b { display: block; font-weight: 600; } .epfs .hb { margin-top: 0; }
-@media (min-width: 740px) { .epfg { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; } }
+.pair { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); } .pair:empty { display: none; } .pair .card { display: flex; flex-direction: column; } .epf .foot { margin-top: auto; padding-top: 14px; } .invq { max-width: 44ch; margin-bottom: auto; }
+@media (min-width: 740px) { .pair > :only-child .epfg { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; } }
+@media (min-width: 1000px) { .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } .pair > :only-child { grid-column: 1/-1; } }
 .epf .foot > span { flex: 1 1 0; min-width: 60%; }
