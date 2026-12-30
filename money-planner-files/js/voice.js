@@ -32,7 +32,7 @@ export function feedback(S, E, m) { // honest notes for the month, best and wors
     } else if (b.used > 0 && b.pct < gone - .05 && SAFE_TO_TEASE[b.id]) out.push({ good: 1, id: b.id, a: `${rs(now ? b.limit * gone - b.used : b.left)} under on ${b.name.toLowerCase()}${now ? ' so far' : ''}.`, b: b.id === 'food' ? pick(v, 'Lovely, steady work.', 'Look at you, cooking like an adult.', 'Who are you and what did you do with the delivery apps?') : pick(v, 'Your cart and your account both thank you.', 'The cart was full and you closed the tab. Respect.', 'You looked at it. You left it. Growth.') });
     else if (now && b.pct > gone + .1 && SAFE_TO_TEASE[b.id]) out.push({ good: -1, id: b.id, a: `${Math.round(b.pct * 100)}% of ${b.name.toLowerCase()} is gone, ${Math.round(gone * 100)}% of the month is.`, b: `${pick(v, 'A little fast.', 'You are sprinting a marathon.', 'Slow. Down.')} Keep it to ${rs(Math.floor(Math.max(0, b.left / left)))} a day from here and it still works.` });
   }
-  const t = E.totals(m), p = E.totals(prev), hasPrev = prev >= ym(S.start);
+  const t = E.totals(m), p = E.totals(prev), hasPrev = prev >= E.first;
   if (!now && hasPrev && t.wentOut < p.wentOut * .95) out.push({ good: 1, id: 'all', a: `${rs(p.wentOut - t.wentOut)} less than ${monthName(prev)}.`, b: pick(v, 'A quieter month. Good.', 'Same life, smaller bill. Do that again.', 'See? You can do it when you want to.') });
   return out.sort((a, b) => Math.abs(b.good) - Math.abs(a.good));
 }

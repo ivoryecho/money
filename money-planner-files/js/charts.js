@@ -40,7 +40,7 @@ export function donut(el, parts, centre, key, onpick) { // round ended ring, gap
 }
 
 export function race(el, E, m, key) { // this month against last month, day by day
-  const p = addM(m, -1), run = mm => { let s = 0; const now = mm === ym(E.today), last = now ? +E.today.slice(8) : dim(mm), by = {}; for (const t of E.inMonth(mm)) for (const l of E.lines(t)) by[+t.date.slice(8)] = (by[+t.date.slice(8)] || 0) + l.amt; return Array.from({ length: last }, (_, i) => s += by[i + 1] || 0); }, A = run(m), B = p >= ym(E.S.start) ? run(p) : [], plan = E.S.budgets.filter(b => !b.save).reduce((s, b) => s + E.limitOf(b, m), 0);
+  const p = addM(m, -1), run = mm => { let s = 0; const now = mm === ym(E.today), last = now ? +E.today.slice(8) : dim(mm), by = {}; for (const t of E.inMonth(mm)) for (const l of E.lines(t)) by[+t.date.slice(8)] = (by[+t.date.slice(8)] || 0) + l.amt; return Array.from({ length: last }, (_, i) => s += by[i + 1] || 0); }, A = run(m), B = p >= ym(E.S.start) || p >= E.first && m < ym(E.S.start) ? run(p) : [], plan = E.S.budgets.filter(b => !b.save).reduce((s, b) => s + E.limitOf(b, m), 0);
   onSize(el, (W, H) => {
     const D = Math.max(dim(m), 31), hi = Math.max(plan, ...A, ...B), X = d => 8 + (d - 1) / (D - 1) * (W - 16), Y = v => H - 26 - v / hi * (H - 74), now = m === ym(E.today), rate = A.length ? A[A.length - 1] / A.length : 0, end = now ? Math.min(hi * 1.08, A[A.length - 1] + rate * (dim(m) - A.length)) : 0;
     el.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="My spending, day by day. ${rs0(A[A.length - 1] || 0)} so far."><defs><linearGradient id="fr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
@@ -68,7 +68,7 @@ export function flow(el, E, cardId) { // which month I swiped in, and which mont
 }
 
 export function inOut(el, E, cur, onpick) { // month by month, money in and out
-  const S = E.S, ms = []; const y = cur.slice(0, 4); for (let m = y === S.start.slice(0, 4) ? ym(S.start) : y + '-01'; m <= y + '-12'; m = addM(m, 1)) ms.push(m); // the calendar year you are looking at
+  const S = E.S, ms = []; const y = cur.slice(0, 4); for (let m = y === E.first.slice(0, 4) ? E.first : y + '-01'; m <= y + '-12'; m = addM(m, 1)) ms.push(m); // the calendar year you are looking at
   const D = ms.map(m => ({ m, ...E.totals(m), on: m <= ym(E.today) })), hi = Math.max(1, ...D.map(d => Math.max(d.cameIn, d.wentOut + d.saved)));
   el.innerHTML = `<div class="io">${D.map(d => `<button class="${d.m === cur ? 'sel' : ''}" data-m="${d.m}" ${d.on ? '' : 'disabled'} aria-label="${monthName(d.m)}: ${rs0(d.cameIn)} in, ${rs0(d.wentOut)} spent, ${rs0(d.saved)} saved"><span class="io-b"><i class="in" style="height:${d.cameIn / hi * 100}%"></i><i class="ou"><u style="height:${Math.max(0, d.saved) / hi * 100}%"></u><s style="height:${Math.max(0, d.wentOut) / hi * 100}%"></s></i></span><span>${MON[+d.m.slice(5) - 1]}</span></button>`).join('')}</div>`; el.onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) onpick(b.dataset.m); };
 }
