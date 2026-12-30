@@ -17,7 +17,7 @@
   --c1: #ff5c35; --c2: #7a55ee; --c3: #2f63ea; --c4: #1a9e86; --c5: #dd3a86; --c6: #f5a524; /* categories */
 
   --ember-a: #7a1f16; --ember-b: #ff6a3d; --tide-a: #14235f; --tide-b: #3f74ff; --plum-a: #45103f; --plum-b: #c13b8d;
-  --fern-a: #0f3a3a; --fern-b: #1f9b84; --amber-a: #5b3207; --amber-b: #e8921a; --dusk-a: #2a1d5c; --dusk-b: #7f5cf2; /* credit card faces */
+  --fern-a: #0f3a3a; --fern-b: #1f9b84; --amber-a: #5b3207; --amber-b: #e8921a; --dusk-a: #2a1d5c; --dusk-b: #7f5cf2; --slate-a: #1f2536; --slate-b: #6f86a8; /* card faces, for credit cards and accounts */
 
   --paper: #fffdf8; --line: #15122e;                        /* the ink drawings */
   --glow: 0 24px 50px -24px;                                /* card shadow, tinted per card */

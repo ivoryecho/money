@@ -80,3 +80,22 @@ export function allCards(E, days = 84) { // every card on one calendar
   return `<div class="gantt" tabindex="0" aria-label="All card cycles on one calendar"><div class="g-in"><div class="g-ax"><span></span><div>${ticks.map(d => `<span style="left:${X(d)}%">${short(d)}</span>`).join('')}</div></div>
     ${rows.map(({ c, L }) => `<div class="g-row"><button class="g-name" data-act="card" data-id="${c.id}">${esc(c.name.replace('Amazon ', ''))}</button><div class="g-lane"><div class="g-today" style="left:${X(E.today)}%"></div>${L.map(b => { const a = Math.max(0, X(b.start)), z = Math.min(100, X(add(b.end, 1))); return z > 0 && a < 100 ? `<button class="g-cyc s-${b.status}" data-act="card" data-id="${c.id}" data-cyc="${b.key}" ${b.status === 'future' ? 'disabled' : ''} style="left:calc(${a}% + 2px);width:calc(${z - a}% - 4px);--c:var(--${c.skin}-b)" aria-label="${esc(c.name)} cycle ${short(b.start)} to ${short(b.end)}, ${rs0(b.total)}"><span>${z - a > 11 ? `${short(b.start)} to ${short(b.end)}` : ''}</span></button>` : ''; }).join('')}${L.map(b => b.pay && b.left > 0 && b.pay >= from && X(b.pay) < 99 ? `<span class="g-pay" style="left:${X(b.pay)}%;--c:var(--${c.skin}-b)"><i></i><b>${rsk(b.left)}</b><small>${short(b.pay)}</small></span>` : '').join('')}</div></div>`).join('')}<div class="g-flag" ><span></span><div><b style="left:${X(E.today)}%">Today</b></div></div></div></div>`;
 }
+
+// One account, day by day through a month. Steps, because a balance only changes when something happens.
+export function poolLine(el, M, lock, key) {
+  const D = M.days; if (!D.length) return; let pos = null;
+  onSize(el, (W, H) => {
+    const T = 40, B = H - 24, N = +M.end.slice(8), X = d => 7 + (+d.slice(8) - 1) / Math.max(1, N - 1) * (W - 14), vals = D.map(d => d.bal), hi = Math.max(...vals, lock || 0, 1), lo = Math.min(0, ...vals), Y = v => B - 6 - (v - lo) / (hi - lo || 1) * (B - 6 - T), pts = []; D.forEach((d, i) => { if (i) pts.push([X(d.date), Y(D[i - 1].bal)]); pts.push([X(d.date), Y(d.bal)]); });
+    const last = D.at(-1), x1 = X(last.date), at0 = X(D[0].date);
+    el.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="From ${rs0(M.start)} to ${rs0(M.left)}."><defs><linearGradient id="pl-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+      ${lock ? `<line class="floor" x1="0" x2="${W}" y1="${Y(lock)}" y2="${Y(lock)}"/><text class="ax" x="${W - 4}" y="${Y(lock) + 16}" text-anchor="end">${rsk(lock)} locked</text>` : ''}
+      <path class="area" fill="url(#pl-g)" d="${P(pts)}L${x1} ${B}L${at0} ${B}z"/><path class="solid" pathLength="1" d="${P(pts)}"/>
+      <text class="ax" x="2" y="${H - 5}">${short(D[0].date)}</text><text class="ax" x="${W - 2}" y="${H - 5}" text-anchor="end">${short(M.end)}</text>
+      <circle class="halo" cx="${x1}" cy="${Y(last.bal)}" r="10"/><circle class="knob" cx="${x1}" cy="${Y(last.bal)}" r="5"/><g class="cur"></g></svg>`;
+    const svg = el.firstChild, cur = svg.querySelector('.cur'); reveal(svg, 'pool' + key);
+    const show = i => { pos = i; if (i == null) { cur.innerHTML = ''; return; } pos = i = Math.max(0, Math.min(D.length - 1, i)); const d = D[i], x = X(d.date), y = Y(d.bal); cur.innerHTML = `<line x1="${x}" x2="${x}" y1="${T - 6}" y2="${B}"/><circle class="knob" cx="${x}" cy="${y}" r="5"/>${label(x, y - 38 < 2 ? y + 12 : y - 38, rs0(d.bal), short(d.date), W)}`; };
+    const at = e => Math.round((inside(e, svg, W) - 7) / (W - 14) * (N - 1)) - (+D[0].date.slice(8) - 1);
+    svg.onpointermove = e => show(at(e)); svg.onpointerdown = e => show(at(e)); svg.onpointerleave = e => { if (e.pointerType === 'mouse') show(null); };
+    el.onkeydown = e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); show((pos ?? D.length - 1) + (e.key === 'ArrowRight' ? 1 : -1)); } if (e.key === 'Escape') show(null); };
+  });
+}

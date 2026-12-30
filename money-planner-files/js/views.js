@@ -1,4 +1,4 @@
-// The seven tabs, plus preferences. Each returns plain HTML from the engine's numbers.
+// The tabs, plus preferences. Each returns plain HTML from the engine's numbers.
 import { esc, rs, rs0, rsk, icon, roll, bar, dots, chip, BUDGET_ICON, plural, $, $$ } from './ui.js';
 import { store, entryDay, waiting } from './store.js';
 import { cat, empty, scene } from './ink.js';
@@ -12,6 +12,7 @@ import { yearPage, yearAfter, repSwitch } from './year.js';
 import { srcName, doneWord } from './forms.js';
 import { nextCycle } from './engine.js';
 import { epf } from './epf.js';
+export { acc, accAfter } from './acc.js';
 import { invested, howLong, day as fullDay } from './invested.js';
 
 export const ui = { month: null, q: '', fcat: '', fsrc: '', fwho: '', fdir: '', card: null, cyc: null, flip: false, person: null, picked: new Set(), ahead: 44, extra: {}, move: { from: 'shopping', to: 'food', amt: 500 }, aff: { name: '', price: '', date: '', src: '' }, donut: null, dueAll: false, repCard: '', trip: null, gridY: null };
@@ -31,7 +32,7 @@ const dueRow = (o, i) => { const first = i === 0, k = o.type, col = { bill: '--c
 const alertMark = t => `<i class="alert" role="img" aria-label="${esc(t)}" title="${esc(t)}">${icon('warn')}</i>`;
 function accountsCard() {
   const e = E(), L = e.accounts, many = L.length > 1;
-  return card('frost accts', `${head('wave', 'Accounts', many ? `<button class="btn sm" data-act="transfer">${icon('move')}Transfer</button>` : '')}<ul class="acl">${L.map(a => `<li class="${a.dip ? 'dipped' : ''}"><button data-act="edit-account" data-id="${a.id}"><span class="an">${a.dip ? alertMark('Into locked money') : a.lock ? `<i class="lk">${icon('lock')}</i>` : ''}<b>${esc(a.name)}</b></span>${roll('ac' + a.id, a.bal)}</button>${a.dip ? `<p class="lockline bad"><span><b>${rs0(a.dip)} into your locked ${rs0(a.lock)}.</b> Put it back when you can.</span>${many ? `<button class="btn sm" data-act="refill" data-id="${a.id}">Put back</button>` : ''}</p>` : a.lock ? `<p class="lockline">${rs0(a.lock)} is locked, ${rs0(a.free)} is free.${a.next ? ` <span class="soonlow">${icon('warn')}On ${short(a.next.date)}, ${esc(a.next.why.length > 1 ? plural(a.next.why.length, 'payment') : a.next.why[0])} would take ${rs0(a.next.short)} of the locked money.</span>` : ''}</p>` : ''}</li>`).join('')}</ul><div class="act-t"><span>Total</span>${roll('actot', e.safe.accounts)}</div>`);
+  return card('frost accts', `${head('wave', 'Accounts', many ? `<button class="btn sm" data-act="transfer">${icon('move')}Transfer</button>` : '')}<ul class="acl">${L.map(a => `<li class="${a.dip ? 'dipped' : ''}"><button data-act="goacc" data-id="${a.id}"><span class="an">${a.dip ? alertMark('Into locked money') : a.lock ? `<i class="lk">${icon('lock')}</i>` : ''}<b>${esc(a.name)}</b></span>${roll('ac' + a.id, a.bal)}</button>${a.dip ? `<p class="lockline bad"><span><b>${rs0(a.dip)} into your locked ${rs0(a.lock)}.</b> Put it back when you can.</span>${many ? `<button class="btn sm" data-act="refill" data-id="${a.id}">Put back</button>` : ''}</p>` : a.lock ? `<p class="lockline">${rs0(a.lock)} is locked, ${rs0(a.free)} is free.${a.next ? ` <span class="soonlow">${icon('warn')}On ${short(a.next.date)}, ${esc(a.next.why.length > 1 ? plural(a.next.why.length, 'payment') : a.next.why[0])} would take ${rs0(a.next.short)} of the locked money.</span>` : ''}</p>` : ''}</li>`).join('')}</ul><div class="act-t"><span>Total</span>${roll('actot', e.safe.accounts)}</div>`);
 }
 export function dashboard() {
   const many = matchMedia('(min-width:1120px)').matches ? 10 : 7, e = E(), s = e.safe, h = headline(S(), e), due = e.upcoming(add(e.today, 45)), toPay = due.filter(o => o.type !== 'income' && o.date < e.nextSalary.date), list = ui.dueAll ? due : due.slice(0, many), F = e.forecast(ui.ahead), room = F.low.bal - e.locked - e.setAside;
@@ -140,13 +141,14 @@ export function cards() {
   ${card('frost cal-card', `${head('cal', 'Every card, one calendar', '')}<p class="nudge sm">${landing()}</p>${allCards(e)}<p class="q s">Each bar is a billing cycle. Each coin is the day the cash leaves.</p>`)}</div>`;
 }
 const landing = () => { const by = {}; for (const b of E().allBills) if (b.left > 0 && b.pay) (by[b.pay] ||= []).push(b); const L = Object.entries(by).sort(([a], [b]) => a < b ? -1 : 1).slice(0, 2); return L.length ? L.map(([d, B]) => `${rs0(B.reduce((a, b) => a + b.left, 0))} leaves on ${short(d)}${B.length > 1 ? `, for ${B.length} cards at once` : ''}.`).join(' ') : 'Nothing is waiting to leave.'; };
-export function cardsAfter(r) {
-  const rack = $('[data-rack]', r); if (!rack) return; const el = $(`[data-pc="${ui.card}"]`, rack), go = b => { if (el) rack.scrollTo({ left: el.offsetLeft - (rack.clientWidth - el.offsetWidth) / 2, behavior: b }); }; go('instant');
+export function cardsAfter(r) { rackMoves(r, () => ui.card, id => { ui.card = id; ui.cyc = null; ui.flip = false; }, S().cards); const g = $('.gantt', r); if (g) g.scrollLeft = 0; }
+// Swiping, tilting and arrow keys for a row of cards. Cards and Acc share it.
+export function rackMoves(r, cur, set, L) {
+  const rack = $('[data-rack]', r); if (!rack) return; const el = $(`[data-pc="${cur()}"]`, rack), go = b => { if (el) rack.scrollTo({ left: el.offsetLeft - (rack.clientWidth - el.offsetWidth) / 2, behavior: b }); }; go('instant');
   const pose = () => { const mid = rack.scrollLeft + rack.clientWidth / 2; for (const p of rack.children) { const d = Math.max(-1.500, Math.min(1.500, (p.offsetLeft + p.offsetWidth / 2 - mid) / p.offsetWidth)); p.style.setProperty('--d', d.toFixed(3)); p.style.setProperty('--ad', Math.abs(d).toFixed(3)); } };
-  pose(); let tm; const settle = () => { const mid = rack.scrollLeft + rack.clientWidth / 2; let bestE = null, bd = 1e9; for (const p of rack.children) { const d = Math.abs(p.offsetLeft + p.offsetWidth / 2 - mid); if (d < bd) { bd = d; bestE = p; } } if (bestE && bestE.dataset.pc !== ui.card && rack.isConnected && rack.scrollWidth > rack.clientWidth + 4 && rack._user) { ui.card = bestE.dataset.pc; ui.cyc = null; ui.flip = false; store.onchange(); } };
+  pose(); let tm; const settle = () => { const mid = rack.scrollLeft + rack.clientWidth / 2; let bestE = null, bd = 1e9; for (const p of rack.children) { const d = Math.abs(p.offsetLeft + p.offsetWidth / 2 - mid); if (d < bd) { bd = d; bestE = p; } } if (bestE && bestE.dataset.pc !== cur() && rack.isConnected && rack.scrollWidth > rack.clientWidth + 4 && rack._user) { set(bestE.dataset.pc); store.onchange(); } };
   for (const ev of ['pointerdown', 'wheel', 'touchstart']) rack.addEventListener(ev, () => rack._user = true, { passive: true });
-  rack.addEventListener('scroll', () => { requestAnimationFrame(pose); clearTimeout(tm); tm = setTimeout(settle, 110); }, { passive: true }); rack.addEventListener('keydown', e => { if (['ArrowRight', 'ArrowLeft'].includes(e.key)) { e.preventDefault(); const L = S().cards, i = L.findIndex(c => c.id === ui.card) + (e.key === 'ArrowRight' ? 1 : -1); if (L[i]) { ui.card = L[i].id; ui.cyc = null; ui.flip = false; store.onchange(); $('[data-rack]')?.focus(); } } });
-  const g = $('.gantt', r); if (g) g.scrollLeft = 0;
+  rack.addEventListener('scroll', () => { requestAnimationFrame(pose); clearTimeout(tm); tm = setTimeout(settle, 110); }, { passive: true }); rack.addEventListener('keydown', e => { if (['ArrowRight', 'ArrowLeft'].includes(e.key)) { e.preventDefault(); const i = L.findIndex(c => c.id === cur()) + (e.key === 'ArrowRight' ? 1 : -1); if (L[i]) { set(L[i].id); store.onchange(); $('[data-rack]')?.focus(); } } });
 }
 
 /* ---------- 4. savings ---------- */
