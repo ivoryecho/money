@@ -7,7 +7,7 @@ import { fyReport, fyName, fyOf, ASK, LINE, STANDARD, CARD_LINE, GIFT_LINE, add2
 export { ASK, fyName };
 
 const years = () => { const a = fyOf(store.S.start), z = fyOf(store.E.today), out = []; for (let y = z; y >= a; y--) out.push(y); return out; };
-const pick = () => { const L = years(); if (!L.includes(ui.fy)) ui.fy = L[0]; return ui.fy; };
+const pick = () => { const L = years(); if (!L.includes(ui.fy)) ui.fy = L.length > 1 && store.E.today < `${L[0]}-08-01` ? L[1] : L[0]; return ui.fy; }; // April to July is filing time, so the finished year opens first
 
 export function fy() {
   const S = store.S, y = pick(), R = fyReport(S, store.E, y), n = R.months.length, over = R.months.filter(m => !m.inBudget), gifts = R.income.find(x => x.k === 'gift')?.total || 0, free = R.income.find(x => x.k === 'freelance'), unsure = R.income.filter(x => !R.taxed.includes(x.k)), answered = ASK.filter(([k]) => R.answers[k]?.a).length;

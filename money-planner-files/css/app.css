@@ -219,3 +219,8 @@ input[type=date] { min-width: 0; max-width: 100%; }
 @media (min-width: 1000px) { .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } .pair > :only-child { grid-column: 1/-1; } }
 .epf .foot > span { flex: 1 1 0; min-width: 60%; }
 .yr { display: inline-flex; margin-left: auto; margin-right: 6px; } .yr button:disabled { opacity: .3; }
+
+/* year report */
+.yrf dt { display: block; } .yrf dt small { display: block; font-size: 13.500px; font-weight: 450; color: var(--ink-3); } .yrf dd { flex: none; padding-left: 12px; } .yrf dd .link { min-height: 30px; font: inherit; font-weight: 650; }
+.oldm { padding: 22px 0 0; } .oldm p + p { margin-top: 16px; max-width: 46ch; } .oldm .kv > div { border-color: var(--glass-line); }
+.ready { display: inline-flex; align-items: center; gap: 10px; min-height: 46px; margin-top: 12px; padding: 0 16px; border-radius: 99px; background: var(--good); color: var(--good-ink); font-weight: 600; font-size: 15px; text-align: left; }

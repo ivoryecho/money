@@ -55,7 +55,7 @@ export function saveEntry(t, isNew) {
 }
 export function entryForm(t0, isNew = !t0?.id) {
   const main = S().accounts.find(a => a.main) || S().accounts[0];
-  let t = structuredClone(t0 || {}); t.kind ||= 'spend'; t.date ||= entryDay(); t.splits ||= [{ who: 'me', amt: t.amt || 0 }]; if (!t.card && !t.acct && !t.payer) t.acct = main.id;
+  let t = structuredClone(t0 || {}); t.kind ||= 'spend'; t.date ||= entryDay(); t.splits ||= [{ who: 'me', amt: t.amt || 0 }]; if (!t.card && !t.acct && !t.payer && !t.old) t.acct = main.id;
   let refund = t.kind === 'spend' && t.amt < 0; if (refund) { t.amt = -t.amt; t.splits = t.splits.map(s => ({ ...s, amt: -s.amt })); }
   const KINDS = [['spend', 'Spent'], ['income', 'Came in'], ['back', 'Paid back'], ['move', 'Transfer'], ['save', 'Saved']], fixed = !KINDS.some(k => k[0] === t.kind);
   const grab = d => { const g = n => $(`[name=${n}]`, d)?.value; if (g('amt') !== undefined) t.amt = num(g('amt')); if (g('tds') !== undefined) t.tds = num(g('tds')) || undefined; if (g('desc') !== undefined) t.desc = g('desc'); if (g('date')) t.date = g('date'); if (g('cat')) t.cat = g('cat'); if (g('src')) setSrc(t, g('src')); if (g('acct') !== undefined) t.acct = g('acct') || undefined; if (g('intype')) setIn(t, g('intype')); for (const k of ['to', 'who', 'dir', 'goal', 'trip', 'notes']) if (g(k) !== undefined) t[k] = g(k) || undefined; if (t.kind === 'save') t.out = !!$('[name=out]', d)?.checked; if ($('[name=refund]', d)) refund = $('[name=refund]', d).checked; };
@@ -75,7 +75,7 @@ export function entryForm(t0, isNew = !t0?.id) {
   const names = { cardpay: 'Card bill paid', sip: 'SIP', open: 'Carried in', dip: 'Locked money', cover: 'Let go', fix: 'Balance fix' };
   const draw = () => { openSheet({ title: isNew ? 'Add to your money' : fixed ? names[t.kind] : 'Edit entry', cls: 'entry', save: isNew ? 'Save' : 'Save changes', onDelete: isNew ? null : () => { commit(s => { s.txns = s.txns.filter(x => x.id !== t.id); }); toast('Deleted.', true); }, extra: isNew || fixed ? '' : `<button type="button" class="btn ghost" data-dup>${icon('copy')}Duplicate</button>`,
     body: (fixed || !isNew ? '' : `<div class="seg" role="group" aria-label="Kind">${KINDS.map(([a, b]) => `<button type="button" data-kind="${a}" class="${t.kind === a ? 'on' : ''}" aria-pressed="${t.kind === a}">${b}</button>`).join('')}</div>`) + fields(),
-    onSave: (_, form) => { grab(form); if (t.amt <= 0 && t.kind !== 'dip' && t.kind !== 'fix') return 'Add an amount first.'; const c = { id: t.id || uid(), kind: t.kind, date: t.date, amt: t.amt, at: t.at }, keep = (...ks) => ks.forEach(k => { if (t[k] !== undefined && t[k] !== '') c[k] = t[k]; });
+    onSave: (_, form) => { grab(form); if (t.amt <= 0 && t.kind !== 'dip' && t.kind !== 'fix') return 'Add an amount first.'; const c = { id: t.id || uid(), kind: t.kind, date: t.date, amt: t.amt, at: t.at, ...(t.old && t.date < S().start ? { old: true } : {}) }, keep = (...ks) => ks.forEach(k => { if (t[k] !== undefined && t[k] !== '') c[k] = t[k]; });
       keep('notes', 'occ'); if (t.kind === 'spend') { balanceSplits(); const tot = r2(t.splits.reduce((a, s) => a + s.amt, 0)); if (t.splits.some(s => s.amt < 0)) return 'The parts add up to more than the total. Lower one of them.'; if (Math.abs(tot - t.amt) > .01) return `The parts add up to ${rs(tot)}, but the total is ${rs(t.amt)}.`; keep('card', 'acct', 'payer', 'trip'); c.cat = t.cat || 'dineout'; c.desc = (t.desc || '').trim() || S().cats.find(x => x.id === c.cat)?.name; c.splits = t.splits.filter(s => s.amt || t.splits.length === 1); if (refund) { c.amt = -c.amt; c.splits = c.splits.map(s => ({ ...s, amt: -s.amt })); } }
       else if (t.kind === 'income') { t.type ||= 'other'; keep('acct', 'type', 'tds', 'who'); c.desc = (t.desc || '').trim() || inName(t); } else if (t.kind === 'back') { keep('acct', 'who', 'dir', 'alloc'); if (!c.acct) c.outside = true; if (!c.who) return 'Add a person first, on the People tab.'; const n = S().people.find(p => p.id === c.who).name; c.desc = c.dir === 'out' ? `I paid ${n} back` : `${n} paid back`; }
       else if (t.kind === 'move') { keep('acct', 'to'); if (c.acct === c.to) return 'Pick two different accounts.'; c.desc = `${S().accounts.find(a => a.id === c.acct).name} to ${S().accounts.find(a => a.id === c.to).name}`; } else if (t.kind === 'save') { keep('acct', 'goal', 'out'); if (c.goal === undefined) delete c.goal; c.desc = 'Kept aside'; }
@@ -93,7 +93,7 @@ export function entryForm(t0, isNew = !t0?.id) {
   };
   draw();
 }
-export function duplicate(tid) { const t = S().txns.find(x => x.id === tid); if (!t) return; const c = { ...structuredClone(t), id: uid(), date: entryDay(), at: Date.now() }; delete c.occ; delete c.alloc; commit(s => s.txns.push(c)); toast(`Duplicated ${t.desc || 'entry'} for today.`, true); }
+export function duplicate(tid) { const t = S().txns.find(x => x.id === tid); if (!t) return; const c = { ...structuredClone(t), id: uid(), date: entryDay(), at: Date.now() }; delete c.occ; delete c.alloc; delete c.old; commit(s => s.txns.push(c)); toast(`Duplicated ${t.desc || 'entry'} for today.`, true); }
 export function removeEntry(tid) { commit(s => { s.txns = s.txns.filter(x => x.id !== tid); }); toast('Deleted.', true); }
 
 export function goalCheck(run) { // if a goal fills up because of this change, make some noise
