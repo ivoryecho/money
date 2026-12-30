@@ -218,3 +218,4 @@ input[type=date] { min-width: 0; max-width: 100%; }
 @media (min-width: 740px) { .pair > :only-child .epfg { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; } }
 @media (min-width: 1000px) { .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } .pair > :only-child { grid-column: 1/-1; } }
 .epf .foot > span { flex: 1 1 0; min-width: 60%; }
+.yr { display: inline-flex; margin-left: auto; margin-right: 6px; } .yr button:disabled { opacity: .3; }
