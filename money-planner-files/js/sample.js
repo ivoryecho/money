@@ -4,7 +4,7 @@ import { compute, cycleRef } from './engine.js';
 export const DEMO = '2027-03-18';
 export function sample() {
   const S = starter(); S.demo = DEMO; S.ready = true; let k = 0; const id = () => 's' + (++k);
-  S.settings.sipPlan = 15000;
+  S.settings.sipPlan = 15000; S.settings.epf = { me: 41200, co: 41200, upto: '2026-12', rates: { '2027-01': { me: 1800, co: 1800 } }, fix: {} };
   S.accounts = [['kotak', 'Kotak'], ['pnb', 'PNB'], ['rbl', 'RBL'], ['canara', 'Canara'], ['cash', 'Cash'], ['wallet', 'Wallet'], ['giftcard', 'Gift card']].map(([id, name], i) => ({ id, name, open: 0, main: !i }));
   const cd = (id, name, start, pay, due, limit, skin, x) => ({ id, name, start, pay, due, limit, from: 'kotak', skin, ...x });
   S.cards = [cd('amex', 'Amex', 10, 26, 28, 4000, 'ember'), cd('sbi', 'SBI', 14, 3, 5, 8000, 'tide'), cd('axis', 'Axis', 21, 3, null, 3000, 'plum'), cd('yes', 'Yes', 17, 3, null, 6000, 'fern'), cd('later', 'Pay Later', 1, 1, null, 0, 'amber', { later: true })];

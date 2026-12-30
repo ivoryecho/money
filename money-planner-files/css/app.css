@@ -209,3 +209,10 @@ label.btn { position: relative; }
 /* iPhone and iPad give a date box its own fixed width unless told not to, so it ran into the box beside it */
 input[type=date] { min-width: 0; max-width: 100%; }
 @supports (-webkit-touch-callout: none) { input[type=date] { -webkit-appearance: none; appearance: none; } input[type=date]::-webkit-date-and-time-value { text-align: left; margin: 0; min-height: 1.2em; } }
+.top .hb { margin: 0; } .epfbtn { background: var(--solid); }
+.epfg { display: grid; gap: 18px; } .epfg .sub { margin-top: 8px; } .epfp { display: grid; gap: 12px; align-content: center; } .epfb { display: flex; gap: 3px; height: 12px; } .epfb i { border-radius: 99px; background: #fff; } .epfb i + i { background: var(--good); }
+.epfp dl { display: flex; justify-content: space-between; gap: 16px; margin: 0; } .epfp dl div + div { text-align: right; } .epfp dt { display: inline-flex; align-items: center; gap: 7px; font-size: 14.5px; color: var(--on-2); } .epfp dt i { width: 9px; height: 9px; border-radius: 50%; background: #fff; } .epfp dt i.co { background: var(--good); } .epfp dd { margin: 2px 0 0; font-size: 21px; font-weight: 650; }
+.epf .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; } .epf .foot .btn { margin-left: auto; }
+.epft { display: flex; justify-content: space-between; align-items: center; gap: 14px; background: var(--field); border-radius: 20px; padding: 14px 18px; } .epft small { display: block; color: var(--ink-3); } .epft b { font-size: 25px; font-weight: 650; } .epfs .set li > div { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 8px 0; } .epfs .set li > div > span:first-child { flex: 1; } .epfs .set b { display: block; font-weight: 600; } .epfs .hb { margin-top: 0; }
+@media (min-width: 740px) { .epfg { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; } }
+.epf .foot > span { flex: 1 1 0; min-width: 60%; }

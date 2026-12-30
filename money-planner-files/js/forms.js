@@ -23,7 +23,7 @@ const dayOk = d => { const x = Math.round(num(d)); return x >= 1 && x <= 31 ? x 
 
 const dlg = () => $('#sheet');
 export function openSheet({ title, sub = '', body, save = 'Save', onSave, onDelete, delText = 'Delete', extra = '', cls = '', after }) {
-  const d = dlg(); d.className = cls;
+  const d = dlg(); d.className = cls; d.oninput = d.onchange = null; // the form before this one stops listening
   d.innerHTML = `<form method="dialog" novalidate><header><div><h2>${title}</h2>${sub ? `<p>${sub}</p>` : ''}</div><button type="button" class="ib" data-close aria-label="Close">${icon('x')}</button></header><div class="body">${body}<p class="err" role="alert" hidden></p></div>${onSave || onDelete || extra ? `<footer>${onDelete ? `<button type="button" class="btn ghost" data-del>${icon('trash')}${delText}</button>` : ''}${extra}<span></span>${onSave ? `<button class="btn" data-save>${save}</button>` : ''}</footer>` : ''}</form>`;
   if (!d.open) d.showModal(); const form = $('form', d);
   form.onsubmit = e => { e.preventDefault(); if (!onSave) return; const data = Object.fromEntries(new FormData(form)); const err = onSave(data, form); if (typeof err === 'string') { const p = $('.err', d); p.textContent = err; p.hidden = false; p.scrollIntoView({ block: 'nearest' }); } else if (err !== false) closeSheet(); };
