@@ -223,7 +223,7 @@ input[type=date] { min-width: 0; max-width: 100%; }
 /* year report */
 .yrf dt { display: block; } .yrf dt small { display: block; font-size: 13.500px; font-weight: 450; color: var(--ink-3); } .yrf dd { flex: none; padding-left: 12px; } .yrf dd .link { min-height: 30px; font: inherit; font-weight: 650; }
 .oldm { padding: 22px 0 0; } .oldm p + p { margin-top: 16px; max-width: 46ch; } .oldm .kv > div { border-color: var(--glass-line); }
-.ready { display: inline-flex; align-items: center; gap: 10px; min-height: 46px; margin-top: 12px; padding: 0 16px; border-radius: 99px; background: var(--good); color: var(--good-ink); font-weight: 600; font-size: 15px; text-align: left; }
+.yrdone { display: inline-flex; align-items: center; gap: 10px; min-height: 46px; margin-top: 12px; padding: 0 16px; border-radius: 99px; background: var(--good); color: var(--good-ink); font-weight: 600; font-size: 15px; text-align: left; }
 
 /* Acc: accounts as cards */
 .pc-l { position: absolute; left: 20px; top: 52px; display: inline-flex; align-items: center; gap: 6px; font-size: 13.500px; font-weight: 550; background: rgba(255, 255, 255, .18); border-radius: 99px; padding: 3px 11px 3px 9px; } .pc-l .i { font-size: 13px; } .pc-l.bad { background: var(--bad); color: var(--bad-ink); }
@@ -235,3 +235,4 @@ input[type=date] { min-width: 0; max-width: 100%; }
   .racc .pc:not(.mine1):not(:last-child) .pc-t b { max-width: 66px; font-size: 16px; line-height: 1.150; } .racc .pc:not(.mine1) .pc-t, .racc .pc:not(.mine1) .pc-b { left: 14px; } .racc .pc:not(.mine1):not(:last-child) .pc-b strong { font-size: 16px; } .racc .pc:not(.mine1):not(:last-child) .pc-l { opacity: 0; }
 }
 @media (min-width: 1120px) and (max-width: 1339px) { .racc .pc:last-child { flex-basis: 278px; } .racc .pc.mine1 { flex-basis: 314px; } .racc .pc-in { width: 300px; } .racc .pc:last-child:not(.mine1) .pc-in { width: 278px; } .racc .pc:not(.mine1):not(:last-child) .pc-b strong { font-size: 15px; } .racc .pc:not(.mine1) .pc-t, .racc .pc:not(.mine1) .pc-b { left: 12px; } }
+@media (min-width: 1120px) { .racc .pc:not(.mine1):not(:last-child) .mio { opacity: 0; } } /* covered by the next card, so only half would show */
