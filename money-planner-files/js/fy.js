@@ -1,16 +1,21 @@
 // The financial year tab, laid out the way a chartered accountant asks for it. A record, not a tax return.
 import { esc, rs, rs0, icon, roll, bar, dots, plural } from './ui.js';
-import { store, commit } from './store.js';
+import { store, commit, pk, side } from './store.js';
 import { card, head, pill, ui } from './views.js';
 import { monthName, short } from './dates.js';
+import { nameOf } from './two.js';
 import { fyReport, fyName, fyOf, ASK, LINE, STANDARD, CARD_LINE, GIFT_LINE, add2 } from './fydata.js';
 export { ASK, fyName };
 
-const years = () => { const a = fyOf(store.S.start), z = fyOf(store.E.today), out = []; for (let y = z; y >= a; y--) out.push(y); return out; };
+const years = () => { const a = fyOf(store.V.start), z = fyOf(store.E.today), out = []; for (let y = z; y >= a; y--) out.push(y); return out; };
 const pick = () => { const L = years(); if (!L.includes(ui.fy)) ui.fy = L.length > 1 && store.E.today < `${L[0]}-08-01` ? L[1] : L[0]; return ui.fy; }; // April to July is filing time, so the finished year opens first
 
+const pickOne = () => { const y = pick(), row = v => { const { V, E } = side(v), R = fyReport(V, E, y); return card('frost', `${head('report', esc(nameOf(store.S, v)))}<dl class="kv"><div><dt>Came in</dt><dd class="num">${rs0(R.cameIn)}</dd></div><div><dt>TDS cut</dt><dd class="num">${rs0(R.tds)}</dd></div><div><dt>Invested and saved</dt><dd class="num">${rs0(R.saved)}</dd></div><div><dt>Taxable, my estimate</dt><dd class="num">${rs0(R.estimate)}</dd></div></dl><div class="hb"><button class="btn" data-act="view" data-v="${v}">Open this report</button></div>`); };
+  return `<div class="page fy"><div class="top"><div><h1>${fyName(y)}, one person at a time.</h1><p class="nudge">Tax is separate for each of you, so your CA needs two files.</p></div></div><div class="two">${row('me')}${row('them')}</div></div>`; };
+
 export function fy() {
-  const S = store.S, y = pick(), R = fyReport(S, store.E, y), n = R.months.length, over = R.months.filter(m => !m.inBudget), gifts = R.income.find(x => x.k === 'gift')?.total || 0, free = R.income.find(x => x.k === 'freelance'), unsure = R.income.filter(x => !R.taxed.includes(x.k)), answered = ASK.filter(([k]) => R.answers[k]?.a).length;
+  if (store.V.view === 'both') return pickOne();
+  const S = store.V, y = pick(), R = fyReport(S, store.E, y), n = R.months.length, over = R.months.filter(m => !m.inBudget), gifts = R.income.find(x => x.k === 'gift')?.total || 0, free = R.income.find(x => x.k === 'freelance'), unsure = R.income.filter(x => !R.taxed.includes(x.k)), answered = ASK.filter(([k]) => R.answers[k]?.a).length;
   const yr = years().length > 1 ? `<span class="sel pillsel fyp"><select data-act-change="fy" id="fyy" aria-label="Financial year">${years().map(x => `<option value="${x}" ${x === y ? 'selected' : ''}>${fyName(x)}</option>`).join('')}</select>${icon('right')}</span>` : '';
   const amounts = (v, cls = '') => `<td class="n ${cls}">${rs0(v)}</td>`;
   return `<div class="page fy"><div class="top"><div><h1>${R.name}, ready for your CA.</h1><p class="nudge">${R.done ? 'April to March, complete.' : `1 April to ${short(R.to)}. ${plural(Math.max(0, 12 - ((+R.to.slice(5, 7) + 8) % 12) - 1), 'month')} to go.`}</p></div><div class="fya">${yr}<button class="btn" data-act="ca">${icon('down')}File for my CA</button></div></div>
@@ -34,4 +39,4 @@ export function fy() {
     ${R.income.some(x => x.k === 'interest') ? '<li><b>Interest.</b> It counts as income even when it is small. Your bank can give a yearly interest certificate.</li>' : ''}
     <li><b>Papers to collect after March.</b> Form 130 from your employer, Form 131 from each client who cut TDS, Form 168 (the old 26AS) from the tax website, and the yearly statement of your funds.</li></ul><p class="sub">This is your own record, not tax advice. Tax rules here were checked for FY 2026-27. Your CA has the last word.</p>`)}</div>`;
 }
-export const answer = (y, k, x) => commit(s => { const f = (s.fy ||= {})[y] ||= {}; f[k] = { ...f[k], ...x }; });
+export const answer = (y, k, x) => commit(s => { const f = (s.fy ||= {})[pk('fy') === 'fy2' ? y + '@them' : y] ||= {}; f[k] = { ...f[k], ...x }; });

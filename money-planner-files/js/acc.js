@@ -6,6 +6,8 @@ import { empty } from './ink.js';
 import { poolLine } from './charts.js';
 import { short, monthName } from './dates.js';
 import { accountMonth, accountMonths } from './accdata.js';
+import { ownTag } from './home.js';
+import { label } from './two.js';
 
 const SKINS = ['tide', 'ember', 'dusk', 'plum', 'fern', 'amber', 'slate'];
 const ART = [
@@ -16,14 +18,14 @@ const ART = [
   '<circle cx="292" cy="62" r="52"/><circle cx="222" cy="150" r="34"/><circle cx="302" cy="176" r="24"/><circle cx="160" cy="78" r="16"/>',
   '<path d="M170 230V150h34v80zM216 230V112h34v118zM262 230V74h34v156zM308 230V36h34v194z"/>',
   '<path d="M340-10A170 170 0 0 1 170 160M340 40A120 120 0 0 1 220 160M340 90a70 70 0 0 1-70 70M340-60A220 220 0 0 1 120 160" fill="none" stroke="currentColor" stroke-width="14"/>'];
-const S = () => store.S, E = () => store.E, skin = i => SKINS[i % SKINS.length];
+const S = () => store.V, E = () => store.E, skin = i => SKINS[i % SKINS.length];
 const NUM = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 
 const plastic = (a, i) => { const M = accountMonth(S(), E(), a.id, accountMonths(S(), E()).at(-1)), on = ui.acc === a.id;
-  return `<div class="pc ${on ? 'mine1' : ''} ${on && ui.accflip ? 'flip' : ''}" data-pc="${a.id}" style="--a:var(--${skin(i)}-a);--b:var(--${skin(i)}-b)"><button class="pc-in" data-act="accflip" data-id="${a.id}" aria-label="${esc(a.name)}, ${rs(a.bal)}. ${on ? 'Tap to turn it over.' : 'Tap to open it.'}"><span class="pc-f"><svg class="art" viewBox="0 0 340 214" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${ART[i % ART.length]}</svg><span class="pc-t"><b>${esc(a.name)}</b>${icon('flip')}</span>${a.dip ? `<span class="pc-l bad">${icon('warn')}${rs0(a.dip)} into locked</span>` : a.lock ? `<span class="pc-l">${icon('lock')}${rs0(a.lock)} locked</span>` : ''}<span class="pc-b"><span><small>Balance</small><strong class="num">${rs0(a.bal)}</strong></span><span class="r mio"><small>${monthName(M.m)}</small><span class="num">${icon('in')}${rs0(M.came)}</span><span class="num">${icon('out')}${rs0(M.went)}</span></span></span></span>
+  return `<div class="pc ${on ? 'mine1' : ''} ${on && ui.accflip ? 'flip' : ''}" data-pc="${a.id}" style="--a:var(--${skin(i)}-a);--b:var(--${skin(i)}-b)"><button class="pc-in" data-act="accflip" data-id="${a.id}" aria-label="${esc(a.name)}, ${rs(a.bal)}. ${on ? 'Tap to turn it over.' : 'Tap to open it.'}"><span class="pc-f"><svg class="art" viewBox="0 0 340 214" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${ART[i % ART.length]}</svg><span class="pc-t"><b>${esc(a.name)}${ownTag(a)}</b>${icon('flip')}</span>${a.dip ? `<span class="pc-l bad">${icon('warn')}${rs0(a.dip)} into locked</span>` : a.lock ? `<span class="pc-l">${icon('lock')}${rs0(a.lock)} locked</span>` : ''}<span class="pc-b"><span><small>Balance</small><strong class="num">${rs0(a.bal)}</strong></span><span class="r mio"><small>${monthName(M.m)}</small><span class="num">${icon('in')}${rs0(M.came)}</span><span class="num">${icon('out')}${rs0(M.went)}</span></span></span></span>
     <span class="pc-k"><span class="stripe"></span><dl><div><dt>Free to use</dt><dd>${rs0(a.free)}</dd></div><div><dt>Locked</dt><dd>${a.lock ? rs0(a.lock) : 'Nothing'}</dd></div><div><dt>${short(S().start)} balance</dt><dd>${rs0(a.open || 0)}</dd></div><div><dt>Main account</dt><dd>${a.main ? 'Yes' : 'No'}</dd></div></dl></span></button></div>`; };
 
-const row = ({ t, x, left }, id) => { const e = S(), bud = t.kind === 'spend' ? e.budgets.find(b => b.id === e.cats.find(c => c.id === t.cat)?.budget) : null, name = k => e.accounts.find(a => a.id === k)?.name || 'another account', f = facts(t), who = f.who.map(w => w.name).join(' and ');
+const row = ({ t, x, left }, id) => { const e = S(), bud = t.kind === 'spend' ? e.budgets.find(b => b.id === e.cats.find(c => c.id === t.cat)?.budget) : null, name = k => store.S.accounts.find(a => a.id === k)?.name || 'another account', f = facts(t), who = f.who.map(w => w.name).join(' and ');
   const sub = t.kind === 'move' ? (x > 0 ? `From ${name(t.acct)}` : `To ${name(t.to)}`) : t.kind === 'cardpay' ? `${e.cards.find(c => c.id === t.card)?.name || 'Card'} bill` : f.cat;
   return `<li class="tx" data-id="${t.id}"><button class="tx-m pb" data-act="edit" data-id="${t.id}">${chip(x > 0 ? '--c4' : bud?.colour || '--c3', t.kind === 'move' ? 'move' : x > 0 ? 'in' : KIND_ICON[t.kind] || 'out')}<span class="tx-d"><b>${esc(t.desc || sub)}</b><small>${esc([short(t.date), sub !== t.desc && sub, who].filter(Boolean).join(', '))}</small></span><span class="num tx-a ${x > 0 ? 'in' : ''}">${x > 0 ? '+' : '−'}${rs(Math.abs(x))}${left === undefined ? '' : `<small>${rs(left)} left</small>`}</span></button></li>`; };
 
@@ -36,7 +38,7 @@ export function acc() {
   const step = (m, ic, label) => `<button class="ib g" data-act="accm" data-m="${m || ''}" ${m ? '' : 'disabled'} aria-label="${label}">${icon(ic)}</button>`, yr = M.m.slice(0, 4) !== e.today.slice(0, 4);
   return `<div class="page cardsp accp"><div class="top"><div><h1>${rs0(tot)} in ${L.length === 1 ? 'one account' : `${NUM[L.length] || L.length} accounts`}.</h1><p class="nudge">${L.length > 1 && tot > 0 && most.bal > 0 ? `${esc(most.name)} holds ${most.bal >= tot ? 'all' : `${rs0(most.bal)}`} of it.` : 'Tap a card to see what moved.'}</p></div><button class="btn ghost" data-act="edit-account">${icon('plus')}Add account</button></div>
   <div class="rack racc ${L.length > 8 ? 'lots' : ''}" data-rack tabindex="0" aria-label="Your accounts, swipe or use arrow keys">${L.map(plastic).join('')}</div>
-  <div class="cdots" role="tablist" aria-label="Pick an account">${L.map(x => `<button role="tab" aria-selected="${x.id === a.id}" class="${x.id === a.id ? 'on' : ''}" data-act="acc" data-id="${x.id}">${esc(x.name)}</button>`).join('')}</div>
+  <div class="cdots" role="tablist" aria-label="Pick an account">${L.map(x => `<button role="tab" aria-selected="${x.id === a.id}" class="${x.id === a.id ? 'on' : ''}" data-act="acc" data-id="${x.id}">${esc(x.name)}${L.some(y => y !== x && y.name === x.name) && x.own ? ` (${esc(label(store.S, x.own))})` : ''}</button>`).join('')}</div>
   <div class="cg">
   ${card('cyc', `<header class="ch cy-h">${step(Ms[k - 1], 'left', 'Month before')}<div class="cy-t" aria-live="polite"><h2>${monthName(M.m)}${yr ? ' ' + M.m.slice(0, 4) : ''}</h2></div>${step(Ms[k + 1], 'right', 'Month after')}</header>
     <div class="cy-main"><div><p class="sub">${M.live ? `In ${esc(a.name)} now` : `In ${esc(a.name)} on ${short(M.end)}`}</p>${dots('acc' + a.id, M.left, { h: 'clamp(40px,4.600vw,54px)' })}<div class="cy-s">${net > 0 ? pill(`${rs0(net)} more came in than went out`, 'good', 'in') : net < 0 ? pill(`${rs0(-net)} more went out than came in`, 'warn', 'out') : pill(M.rows.length ? 'As much in as out' : 'Nothing moved', 'plain')}</div></div><div class="acb">${L.length > 1 ? `<button class="btn lt" data-act="accmove" data-id="${a.id}">${icon('move')}Transfer</button>` : ''}<button class="btn glass" data-act="edit-account" data-id="${a.id}">${icon('edit')}Edit balance</button></div></div>

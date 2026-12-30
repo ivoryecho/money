@@ -1,7 +1,7 @@
 // Provident fund (EPF): what is already there, plus your part and the company's part each month.
 // It never touches your accounts, spending or safe to spend, because it is cut before the salary reaches you.
 import { esc, icon, rs, toast } from './ui.js';
-import { store, commit } from './store.js';
+import { store, commit, mineV, pk } from './store.js';
 import { openSheet, f, num } from './forms.js';
 import { ym, addM, monthName } from './dates.js';
 
@@ -17,7 +17,7 @@ export function epf(S, today) {
   const got = months.filter(x => x.in), me = r2((p.me || 0) + got.reduce((a, x) => a + x.me, 0)), co = r2((p.co || 0) + got.reduce((a, x) => a + x.co, 0)), last = months.at(-1);
   return { me, co, total: r2(me + co), months, upto: got.length ? got.at(-1).m : p.upto, wait: last && !last.in && last.me + last.co > 0 ? last : null, rate: rate(now), next: Object.keys(p.rates || {}).find(k => k > now), open: p };
 }
-const mine = () => epf(store.S, store.E.today), set = fn => commit(s => { const p = structuredClone(s.settings.epf || {}); p.rates ||= {}; p.fix ||= {}; s.settings = { ...s.settings, epf: fn(p) || p }; });
+const mine = () => epf(mineV(), store.E.today), set = fn => commit(s => { const p = structuredClone(s.settings[pk('epf')] || {}); p.rates ||= {}; p.fix ||= {}; s.settings = { ...s.settings, [pk('epf')]: fn(p) || p }; });
 const pair = (a, b, me, co, cls) => `<div class="row2">${f.money(a, FROM_YOU, me, '', cls)}${f.money(b, FROM_CO, co, '', cls)}</div>`;
 const pick = (from, to, v) => { const L = []; for (let m = to; m >= from; m = addM(m, -1)) L.push([m, name(m)]); return f.sel('m', 'Up to the end of', L, v); };
 

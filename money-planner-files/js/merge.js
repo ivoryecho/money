@@ -1,7 +1,7 @@
 // Puts two sets of changes together. "base" is what both sides last agreed on, so only real changes move across.
 export const LISTS = ['accounts', 'cards', 'budgets', 'cats', 'people', 'bills', 'incomes', 'sips', 'goals', 'pots', 'trips', 'txns'];
 const MAPS = ['settings', 'moves', 'skips', 'amounts', 'fy'], ONE = ['start', 'copy'];
-export const OWN = ['theme', 'changes', 'lastBackup', 'backupEvery']; // each device keeps its own
+export const OWN = ['theme', 'changes', 'lastBackup', 'backupEvery', 'view', 'who']; // each device keeps its own
 const plain = v => v && typeof v === 'object' && !Array.isArray(v), blank = v => v === undefined || v === null || v === '' || v === false;
 const tidy = v => Array.isArray(v) ? v.map(tidy) : plain(v) ? Object.fromEntries(Object.keys(v).sort().filter(k => !blank(v[k])).map(k => [k, tidy(v[k])])) : v;
 export const same = (a, b) => a === b || JSON.stringify(tidy(a)) === JSON.stringify(tidy(b));

@@ -12,7 +12,7 @@ export const repSwitch = () => `<div class="seg" role="group" aria-label="Which 
 const listed = L => L.length > 1 ? `${L.slice(0, -1).join(', ')} and ${L.at(-1)}` : L[0];
 
 export function yearPage() {
-  const y = pick(), R = yearReport(store.S, store.E, y), Y = years(), left = diff(R.to, R.end), n = v => `<td class="n">${rs0(v)}</td>`, hi = Math.max(1, ...R.cats.slice(0, 10).map(c => c.v)), kept = R.cameIn ? Math.round(R.saved / R.cameIn * 100) : 0, first = R.late ? R.late + '-01' : R.from;
+  const y = pick(), R = yearReport(store.V, store.E, y), Y = years(), left = diff(R.to, R.end), n = v => `<td class="n">${rs0(v)}</td>`, hi = Math.max(1, ...R.cats.slice(0, 10).map(c => c.v)), kept = R.cameIn ? Math.round(R.saved / R.cameIn * 100) : 0, first = R.late ? R.late + '-01' : R.from;
   const yr = Y.length > 1 ? `<span class="sel pillsel fyp"><select data-act-change="year" id="yry" aria-label="Year">${Y.map(x => `<option value="${x}" ${x === y ? 'selected' : ''}>${x}</option>`).join('')}</select>${icon('right')}</span>` : '';
   const fact = (t, v, s, m) => `<div><dt>${t}<small>${s}</small></dt><dd class="num">${m ? `<button class="link" data-act="fymonth" data-m="${m}">${v}</button>` : v}</dd></div>`;
   return `<div class="page rep yrp"><div class="top"><div><h1>${R.saved > 0 ? `${rs0(R.saved)} invested in ${y}.` : `Your ${y}, month by month.`}</h1><p class="nudge">${short(first)} to ${short(R.to)}, ${R.done ? 'the whole year.' : `${plural(left, 'day')} to go.`}</p></div><div class="fya">${repSwitch()}${yr}<button class="btn" data-act="yearfile">${icon('down')}Save as Excel</button></div></div>
@@ -28,6 +28,6 @@ export function yearPage() {
   ${R.who.length ? card('frost', `${head('people', 'Money that passed through me')}<div class="scroll"><table class="tb"><thead><tr><th class="name">Name</th><th class="n">I paid for them</th><th class="n">Cash I gave</th><th class="n">They paid back</th><th class="n">Gifts from me</th></tr></thead><tbody>${R.who.map(p => `<tr><td class="name">${esc(p.name)}</td>${n(p.paid)}${n(p.gave)}${n(p.back)}${n(p.gift)}</tr>`).join('')}</tbody></table></div><p class="q s">Only gifts count as your spending. The rest is neither income nor spending. What someone paid back can be for an earlier year, so the columns need not match.</p>`) : ''}</div>`;
 }
 export function yearAfter(r, open) {
-  const y = ui.year, R = yearReport(store.S, store.E, y); inOut($('[data-chart=yio]', r), store.E, `${y}-00`, open);
+  const y = ui.year, R = yearReport(store.V, store.E, y); inOut($('[data-chart=yio]', r), store.E, `${y}-00`, open);
   donut($('[data-chart=ywhere]', r), R.spend.map(p => ({ id: p.id, name: p.name, v: p.v, colour: p.colour })), `<b class="num">${rs0(R.spent)}</b><em>spent</em>`, 'yw' + y);
 }
