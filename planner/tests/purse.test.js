@@ -52,3 +52,8 @@ test('an expense written down for a later day in the Money planner is on the Cal
   put(real()); commit(s => s.txns.push({ id: 'mine1', kind: 'spend', date: '2027-04-07', desc: 'New glasses', amt: 2400, cat: 'eyes', acct: 'kotak', splits: [{ who: 'me', amt: 2400 }] })); const S = blank('2027-01-04'); mirror(S);
   assert.deepEqual(spread(S, '2027-04-07', '2027-04-07', '2027-03-18').get('2027-04-07').filter(x => x.kind === 'bill' && x.plan).map(x => [x.title, x.amt]), [['New glasses', 2400]]); assert.ok(!nextBill(S)?.plan);
 });
+test('older months only fill the past: safe to spend, what is coming and who owes what stay the same', () => {
+  const S = blank('2027-01-04'), s = real(); put(s); mirror(S); const was = structuredClone(S.money), owed = M.E.owedToMe, day = `${+s.start.slice(0, 4) - 1}-02-10`;
+  put({ ...s, txns: [...s.txns, { id: 'old-1', kind: 'spend', old: true, date: day, desc: 'Old dinner', amt: 100, cat: s.cats[0].id, acct: s.accounts[0].id, splits: [{ who: 'me', amt: 60 }, { who: s.people[0].id, amt: 40, tag: 'back' }] }] }); mirror(S);
+  assert.deepEqual([S.money.safe, S.money.day, S.money.until, S.money.bills, S.money.comes], [was.safe, was.day, was.until, was.bills, was.comes]); assert.deepEqual(M.E.owedToMe, owed); assert.equal(S.money.spends.length, was.spends.length + 1); assert.equal(S.money.spends.find(x => x.id === 'old-1').amt, 60);
+});

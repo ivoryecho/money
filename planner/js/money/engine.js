@@ -26,7 +26,9 @@ export const mine = t => t.kind === 'cover' ? t.amt : t.kind === 'spend' ? sum(t
 export const theirs = t => t.kind === 'spend' ? sum(t.splits || [], s => s.who !== 'me' && OWED.has(s.tag) ? s.amt : 0) : 0;
 
 export function compute(S, today) {
-  const T = S.txns, byId = a => Object.fromEntries(a.map(x => [x.id, x]));
+  const isOld = t => !!t.old && t.date < S.start;
+  // Earlier months brought in from an old sheet (old: true) fill the reports. They never touch balances, cards or who owes what: those began on the start date.
+  const T = S.txns.filter(t => !isOld(t)), older = S.txns.filter(isOld), early = S.settings.past || {}, byId = a => Object.fromEntries(a.map(x => [x.id, x]));
   const accts = byId(S.accounts), cards = byId(S.cards), cats = byId(S.cats), budgets = byId(S.budgets), people = byId(S.people);
   const past = T.filter(t => t.date <= today);
   const occDone = new Map();
@@ -113,7 +115,8 @@ export function compute(S, today) {
   const daysToSalary = Math.max(1, diff(today, nextSalary.date));
 
   /* budgets */
-  const tripOf = t => t.trip && (S.trips || []).some(x => x.id === t.trip);
+  const first = older.reduce((m, t) => ym(t.date) < m ? ym(t.date) : m, ym(S.start)); // the first month there is anything to report on
+  const tripOf = t => t.old && t.cat === 'trip' || t.trip && (S.trips || []).some(x => x.id === t.trip);
   function lines(t) { // where my part of an entry counts
     if (t.kind === 'cover') return [{ cat: 'gifts', budget: null, amt: t.amt }];
     if (t.kind !== 'spend') return [];
@@ -123,10 +126,10 @@ export function compute(S, today) {
       return COVERED.has(s.tag) ? [{ cat: 'gifts', budget: null, amt: s.amt }] : [];
     });
   }
-  const inMonth = (m, upto = today) => T.filter(t => ym(t.date) === m && t.date <= upto);
+  const inMonth = (m, upto = today) => (m < ym(S.start) ? [...older, ...T] : T).filter(t => ym(t.date) === m && t.date <= upto);
   const extraSaved = m => sum(inMonth(m).filter(t => t.kind === 'save'), t => t.amt);
-  const sipDone = m => sum(S.sips, s => sum(T.filter(t => t.kind === 'sip' && t.sip === s.id && (t.occ ? t.occ.endsWith('@' + m) : ym(t.date) === m) && (t.covered || t.date <= today)), t => t.amt));
-  const limitOf = (b, m) => r2(b.limit + (S.moves?.[m]?.[b.id] || 0));
+  const sipDone = m => sum(S.sips, s => sum((m < ym(S.start) ? [...older, ...T] : T).filter(t => t.kind === 'sip' && t.sip === s.id && (t.occ ? t.occ.endsWith('@' + m) : ym(t.date) === m) && (t.covered || t.date <= today)), t => t.amt));
+  const limitOf = (b, m) => early[m]?.limits?.[b.id] ?? r2(b.limit + (S.moves?.[m]?.[b.id] || 0));
   function budgetMonth(m, upto = today) {
     const spent = {}, byCat = {};
     for (const t of inMonth(m, upto)) for (const l of lines(t)) { const k = l.budget || 'none'; spent[k] = (spent[k] || 0) + l.amt; byCat[l.cat] = (byCat[l.cat] || 0) + l.amt; }
@@ -334,5 +337,5 @@ export function compute(S, today) {
     return { ...tr, list: L, all: sum(L, t => t.amt), mine: my, left: r2(tr.total - my), byPayer: Object.entries(L.reduce((o, t) => { const k = t.payer || 'me'; o[k] = r2((o[k] || 0) + t.amt); return o; }, {})) };
   });
 
-  return { S, today, accts, cards, cats, budgets, people, past, balance, inAccounts, history, bill, cycles, allBills, onCards, bestCard, upcoming, occurrences, pending, nextSalary, daysToSalary, lines, budgetMonth, thisMonth, monthGone, totals, suggestions, pots, locked, accounts, goals, setAside, safe, daily, ledger, personYear, everyone, owedToMe, iOweAll, usual, forecast, guesses, afford, allowance, sipAlerts, sipDone, extraSaved, trips, mine, limitOf, inMonth };
+  return { S, today, accts, cards, cats, budgets, people, past, balance, inAccounts, history, bill, cycles, allBills, onCards, bestCard, upcoming, occurrences, pending, nextSalary, daysToSalary, lines, budgetMonth, thisMonth, monthGone, totals, suggestions, pots, locked, accounts, goals, setAside, safe, daily, ledger, personYear, everyone, owedToMe, iOweAll, usual, forecast, guesses, afford, allowance, sipAlerts, sipDone, extraSaved, trips, mine, limitOf, inMonth, first, older, early };
 }
