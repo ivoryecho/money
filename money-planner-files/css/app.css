@@ -252,3 +252,4 @@ input[type=date] { min-width: 0; max-width: 100%; }
 @media (max-width: 739px) { #duo { margin-bottom: 12px; } .seg.duo { display: flex; width: 100%; } .seg.duo button { flex: 1 1 0; padding: 0 6px; } .duo-n { padding: 0 4px; } #view:not([data-tab=dashboard]) .none { } .forseg button { padding: 0 6px; } }
 @media (min-width: 740px) { .hg { grid-template-columns: 1fr 1fr; } .steps4 { grid-template-columns: repeat(4, 1fr); } .guides { grid-template-columns: 1fr 1fr; } }
 @media (min-width: 1120px) { .hg, .guides { gap: 16px; } .guides { grid-template-columns: repeat(4, 1fr); } }
+.trip .tx-a.in { color: var(--good); filter: none; }
